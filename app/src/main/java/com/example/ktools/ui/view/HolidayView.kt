@@ -13,12 +13,12 @@ import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,12 +27,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MailOutline
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.pullToRefresh
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +52,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ktools.enums.DragAnchors
 import com.example.ktools.model.HolidayDTO
+import com.example.ktools.ui.compose.DraggableFloatingButton
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
@@ -67,56 +70,77 @@ fun HolidayView() {
         )
     }
 
+    // holidays状态变量，用于存储节假日列表，remember 用于在重组（recomposition） 时记住这个状态
     var holidays by remember { mutableStateOf(getHolidayData()) }
     // 刷新状态
     var refreshing by remember { mutableStateOf(false) }
     // 下拉刷新状态
     val pullRefreshState = rememberPullToRefreshState()
+    val scope = rememberCoroutineScope()
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .pullToRefresh(isRefreshing = refreshing, state = pullRefreshState) {
-                holidays = getHolidayData() + holidays
-                refreshing = false
-            }
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp)
+        PullToRefreshBox(
+            modifier = Modifier.align(Alignment.TopCenter),
+            state = pullRefreshState,
+            isRefreshing = refreshing,
+            onRefresh = {
+                refreshing = true
+                scope.launch {
+                    delay(500)
+                    holidays = getHolidayData() + holidays
+                    refreshing = false
+                }
+            }
         ) {
-            items(items = holidays) { holiday ->
-                SwipeItem(holiday)
+            // LazyColumn 是一个可滚动的列表，类似于 RecyclerView，但更高效
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                items(items = holidays) { holiday ->
+                    SwipeItem(holiday)
+                }
             }
         }
+        DraggableFloatingButton(modifier = Modifier, onClick = {})
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SwipeItem(holiday: HolidayDTO) {
+    // 获取当前屏幕的密度，用于进行像素和 dp 之间的转换。
     val density = LocalDensity.current
     var itemWidth by remember { mutableIntStateOf(0) }
     val endActionWidth = 120.dp
     val endActionWidthPx = with(density) { endActionWidth.toPx() }
+    // 拖动操作的锚点
     val anchors = DraggableAnchors {
         DragAnchors.START at 0f
         DragAnchors.END at -endActionWidthPx
     }
     val state = remember {
+        // 管理锚点拖动的状态
         AnchoredDraggableState(
             initialValue = DragAnchors.START,
             anchors = anchors,
+            // 设置位置阈值，当拖动距离超过一半时，会触发切换到下一个锚点。
             positionalThreshold = { distance: Float -> distance * 0.5f },
+            // 设置速度阈值，当拖动速度超过这个值时，也会触发切换到下一个锚点。
             velocityThreshold = { with(density) { 100.dp.toPx() } },
+            // 设置吸附动画的参数。
             snapAnimationSpec = spring(
                 stiffness = Spring.StiffnessMediumLow,
                 visibilityThreshold = 0.5f
             ),
+            // 设置衰减动画的参数。
             decayAnimationSpec = exponentialDecay(),
         )
     }
 
+    // 用于在协程中执行副作用操作，当 state.currentValue 改变时，会重新执行其中的代码
     LaunchedEffect(key1 = state.currentValue) {
         if (state.currentValue == DragAnchors.END) {
             state.animateTo(DragAnchors.START)
@@ -129,8 +153,54 @@ fun SwipeItem(holiday: HolidayDTO) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.LightGray)
-                .padding(16.dp),
+                .offset {
+                    IntOffset(
+                        x = state.requireOffset().roundToInt(),
+                        y = 0
+                    )
+                }
+                .anchoredDraggable(state, Orientation.Horizontal)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .requiredHeight(height = 75.dp)
+                    .background(Color.DarkGray)
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Outlined.MailOutline,
+                    contentDescription = "",
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                ) {
+                    Text(
+                        text = holiday.title,
+                        modifier = Modifier.fillMaxWidth(),
+                        fontSize = 14.sp
+                    )
+                    Text(
+                        text = holiday.desc(),
+                        modifier = Modifier.fillMaxWidth(),
+                        fontSize = 12.sp
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier
+                .requiredHeight(height = 75.dp)
+                // 将按钮组偏移到右侧，完全隐藏
+                .offset { IntOffset(x = itemWidth + state.requireOffset().roundToInt(), y = 0) }
+                .background(Color.LightGray),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -154,50 +224,7 @@ fun SwipeItem(holiday: HolidayDTO) {
                     modifier = Modifier.size(24.dp)
                 )
             }
-            Card(
-                modifier = Modifier
-                    .offset {
-                        IntOffset(
-                            x = state.requireOffset().roundToInt(),
-                            y = 0
-                        )
-                    }
-                    .anchoredDraggable(state, Orientation.Horizontal)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.Start,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Outlined.MailOutline,
-                        contentDescription = "",
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(
-                                CircleShape
-                            )
-                    )
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
-                    ) {
-                        Text(
-                            text = holiday.title,
-                            modifier = Modifier.fillMaxWidth(),
-                            fontSize = 14.sp
-                        )
-                        Text(
-                            text = holiday.desc(),
-                            modifier = Modifier.fillMaxWidth(),
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-            }
+
         }
     }
 }
