@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -82,10 +83,7 @@ fun HolidayView(navController: NavHostController) {
     val pullRefreshState = rememberPullToRefreshState()
     val scope = rememberCoroutineScope()
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         PullToRefreshBox(
             modifier = Modifier.align(Alignment.TopCenter),
             state = pullRefreshState,
@@ -100,17 +98,15 @@ fun HolidayView(navController: NavHostController) {
             }
         ) {
             // LazyColumn 是一个可滚动的列表，类似于 RecyclerView，但更高效
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-            ) {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
                 items(items = holidays) { holiday ->
                     SwipeItem(navController, holiday)
                 }
             }
+            DraggableFloatingButton(modifier = Modifier, onClick = {
+                navController.navigate("holiday_editor")
+            })
         }
-        DraggableFloatingButton(modifier = Modifier, onClick = {
-            navController.navigate("holiday_editor")
-        })
     }
 }
 
@@ -205,30 +201,33 @@ fun SwipeItem(navController: NavHostController, holiday: HolidayDTO) {
         Row(
             modifier = Modifier
                 .requiredHeight(height = 75.dp)
+                .requiredWidth(endActionWidth)
                 // 将按钮组偏移到右侧，完全隐藏
                 .offset { IntOffset(x = itemWidth + state.requireOffset().roundToInt(), y = 0) }
                 .background(Color.LightGray),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = {
-                navController.navigate("holiday_editor?${holiday.id}")
-            }) {
+            IconButton(modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
+                onClick = {
+                    navController.navigate("holiday_editor?${holiday.id}")
+                }) {
                 Icon(
                     Icons.Outlined.Edit,
                     contentDescription = "Edit",
                     tint = Color.White,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(27.dp)
                 )
             }
-            IconButton(onClick = {
+            IconButton(modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
+                onClick = {
 
-            }) {
+                }) {
                 Icon(
                     Icons.Outlined.Delete,
                     contentDescription = "Delete",
                     tint = Color.White,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(27.dp)
                 )
             }
 
