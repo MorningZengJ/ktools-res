@@ -1,4 +1,4 @@
-package com.example.ktools.enums
+package com.morningzeng.ktools.enums
 
 /**
  * @author Morning Zeng

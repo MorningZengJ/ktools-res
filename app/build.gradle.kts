@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.ktools"
+    namespace = "com.morningzeng.ktools"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.ktools"
+        applicationId = "com.morningzeng.ktools"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

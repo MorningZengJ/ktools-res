@@ -1,4 +1,4 @@
-package com.example.ktools.ui.theme
+package com.morningzeng.ktools.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

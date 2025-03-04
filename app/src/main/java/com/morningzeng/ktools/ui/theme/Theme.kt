@@ -1,6 +1,5 @@
-package com.example.ktools.ui.theme
+package com.morningzeng.ktools.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme

@@ -1,9 +1,11 @@
-package com.example.ktools
+package com.morningzeng.ktools
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,16 +46,15 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.ktools.enums.DrawerNavigationEnum
-import com.example.ktools.ui.theme.KToolsTheme
+import com.morningzeng.ktools.enums.DrawerNavigationEnum
+import com.morningzeng.ktools.ui.theme.KToolsTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -125,15 +126,10 @@ class MainActivity : ComponentActivity() {
                             },
                             modifier = Modifier.fillMaxSize()
                         ) { innerPadding ->
-                            NavHost(
-                                navController = navController,
-                                startDestination = "holiday",
-                                modifier = Modifier.padding(innerPadding)
-                            ) {
-                                DrawerNavigationEnum.entries.forEach { nav ->
-                                    composable(nav.route) { nav.component() }
-                                }
-                            }
+                            DrawerNavigationEnum.NavHostWithHolidayNav(
+                                modifier = Modifier.padding(innerPadding),
+                                navController = navController
+                            )
                         }
                     }
                 )

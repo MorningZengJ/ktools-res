@@ -1,14 +1,15 @@
-package com.example.ktools.enums
+package com.morningzeng.ktools.enums
 
 import android.content.Context
 import android.widget.ImageView
-import com.example.ktools.utils.DrawUtils
+import com.morningzeng.ktools.utils.DrawUtils
+import java.io.Serializable
 
 /**
  * @author Morning Zeng
  * @since 2025-02-18
  */
-enum class HolidayType(code: Int, name: String) {
+enum class HolidayType(code: Int, name: String) : Serializable {
     /**
      * 生日
      */

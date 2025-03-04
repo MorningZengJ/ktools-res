@@ -1,4 +1,4 @@
-package com.example.ktools.utils
+package com.morningzeng.ktools.utils
 
 import android.content.Context
 import android.graphics.Bitmap

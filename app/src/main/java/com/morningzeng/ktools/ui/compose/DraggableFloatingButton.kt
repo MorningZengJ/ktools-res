@@ -1,4 +1,4 @@
-package com.example.ktools.ui.compose
+package com.morningzeng.ktools.ui.compose
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -40,6 +40,7 @@ fun DraggableFloatingButton(modifier: Modifier = Modifier, onClick: () -> Unit =
 
     Layout(
         modifier = modifier
+            .size(56.dp)
             .pointerInput(Unit) {
                 detectDragGestures(
                     onDragStart = {

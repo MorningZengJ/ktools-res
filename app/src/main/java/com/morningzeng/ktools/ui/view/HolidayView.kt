@@ -1,5 +1,7 @@
-package com.example.ktools.ui.view
+package com.morningzeng.ktools.ui.view
 
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
@@ -50,9 +52,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ktools.enums.DragAnchors
-import com.example.ktools.model.HolidayDTO
-import com.example.ktools.ui.compose.DraggableFloatingButton
+import androidx.navigation.NavHostController
+import com.morningzeng.ktools.enums.DragAnchors
+import com.morningzeng.ktools.model.HolidayDTO
+import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -61,12 +64,13 @@ import kotlin.math.roundToInt
  * @author Morning Zeng
  * @since 2025-02-26
  */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HolidayView() {
+fun HolidayView(navController: NavHostController) {
     fun getHolidayData(): List<HolidayDTO> {
         return listOf(
-            HolidayDTO(title = "元旦", day = 1, month = 1),
+            HolidayDTO(id = 11111122222, title = "元旦", day = 1, month = 1),
         )
     }
 
@@ -100,17 +104,20 @@ fun HolidayView() {
                 modifier = Modifier.fillMaxSize(),
             ) {
                 items(items = holidays) { holiday ->
-                    SwipeItem(holiday)
+                    SwipeItem(navController, holiday)
                 }
             }
         }
-        DraggableFloatingButton(modifier = Modifier, onClick = {})
+        DraggableFloatingButton(modifier = Modifier, onClick = {
+            navController.navigate("holiday_editor")
+        })
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SwipeItem(holiday: HolidayDTO) {
+fun SwipeItem(navController: NavHostController, holiday: HolidayDTO) {
     // 获取当前屏幕的密度，用于进行像素和 dp 之间的转换。
     val density = LocalDensity.current
     var itemWidth by remember { mutableIntStateOf(0) }
@@ -205,7 +212,7 @@ fun SwipeItem(holiday: HolidayDTO) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = {
-
+                navController.navigate("holiday_editor?${holiday.id}")
             }) {
                 Icon(
                     Icons.Outlined.Edit,

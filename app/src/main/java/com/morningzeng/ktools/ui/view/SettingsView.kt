@@ -1,4 +1,4 @@
-package com.example.ktools.ui.view
+package com.morningzeng.ktools.ui.view
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
