@@ -34,6 +34,28 @@ data class HolidayDTO(
         this.holidayType.render(context, imageView)
     }
 
+    fun dateString(): String {
+        return "$year-$month-$day"
+    }
+
+    fun dateString(date: String) {
+        date.split("-").let {
+            if (it.size == 3) {
+                year = it[0].toInt()
+                month = it[1].toInt()
+                day = it[2].toInt()
+            } else {
+                month = it[0].toInt()
+                day = it[1].toInt()
+            }
+        }
+    }
+
+    fun dateMillis(): Long {
+        // 返回rememberDatePickerState可以使用initialSelectedDateMillis的值
+        return 0
+    }
+
     fun desc(): String {
         return "$year-$month-$day"
     }

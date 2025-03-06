@@ -98,7 +98,10 @@ fun HolidayView(navController: NavHostController) {
             }
         ) {
             // LazyColumn 是一个可滚动的列表，类似于 RecyclerView，但更高效
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
                 items(items = holidays) { holiday ->
                     SwipeItem(navController, holiday)
                 }
