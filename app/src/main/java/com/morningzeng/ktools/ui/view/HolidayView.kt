@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -153,9 +152,10 @@ fun SwipeItem(navController: NavHostController, holiday: HolidayDTO) {
         }
     }
 
-    Box(modifier = Modifier
-        .fillMaxWidth()
-        .onGloballyPositioned { itemWidth = it.size.width }) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { itemWidth = it.size.width }) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -177,8 +177,9 @@ fun SwipeItem(navController: NavHostController, holiday: HolidayDTO) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    Icons.Outlined.MailOutline,
-                    contentDescription = "",
+                    painter = holiday.holidayType.painter(),
+                    contentDescription = holiday.holidayType.desc,
+                    tint = Color.Unspecified,
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
@@ -211,7 +212,8 @@ fun SwipeItem(navController: NavHostController, holiday: HolidayDTO) {
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
+            IconButton(
+                modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
                 onClick = {
                     navController.navigate("holiday_editor?${holiday.id}")
                 }) {
@@ -222,7 +224,8 @@ fun SwipeItem(navController: NavHostController, holiday: HolidayDTO) {
                     modifier = Modifier.size(27.dp)
                 )
             }
-            IconButton(modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
+            IconButton(
+                modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
                 onClick = {
 
                 }) {
