@@ -61,4 +61,6 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
 
     implementation(libs.navigation.compose)
+
+    implementation(libs.time4j.time4a)
 }

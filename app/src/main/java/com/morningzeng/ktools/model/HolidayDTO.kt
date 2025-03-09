@@ -1,11 +1,14 @@
 package com.morningzeng.ktools.model
 
-import android.content.Context
 import android.os.Parcel
 import android.os.Parcelable
-import android.widget.ImageView
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.HolidayType
+import net.time4j.PlainDate
+import net.time4j.calendar.ChineseCalendar
+import net.time4j.format.expert.ChronoFormatter
+import net.time4j.format.expert.PatternType
+import java.util.Locale
 
 /**
  * @author Morning Zeng
@@ -30,30 +33,20 @@ data class HolidayDTO(
         CalendarType.valueOf(parcel.readString().toString())
     )
 
-    fun icon(context: Context, imageView: ImageView) {
-        this.holidayType.render(context, imageView)
-    }
-
     fun dateString(): String {
-        return "$year-$month-$day"
-    }
-
-    fun dateString(date: String) {
-        date.split("-").let {
-            if (it.size == 3) {
-                year = it[0].toInt()
-                month = it[1].toInt()
-                day = it[2].toInt()
-            } else {
-                month = it[0].toInt()
-                day = it[1].toInt()
-            }
+        return if (calendarType == CalendarType.SOLAR) {
+            if (year == null) "$month-$day" else "$year-$month-$day"
+        } else {
+            val plainDate = PlainDate.of(year!!, month!!, day!!)
+            val calendar = plainDate.transform(ChineseCalendar::class.java)
+            val formatter = ChronoFormatter.ofPattern(
+                "YYYY年MM月dd",
+                PatternType.CLDR,
+                Locale.CHINESE,
+                ChineseCalendar.axis()
+            )
+            formatter.format(calendar)
         }
-    }
-
-    fun dateMillis(): Long {
-        // 返回rememberDatePickerState可以使用initialSelectedDateMillis的值
-        return 0
     }
 
     fun desc(): String {

@@ -1,11 +1,12 @@
 package com.morningzeng.ktools.ui.view
 
-import android.icu.text.SimpleDateFormat
+import android.util.Log
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,7 +29,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,16 +38,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.enums.CalendarType
-import com.morningzeng.ktools.enums.setYear
+import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.model.HolidayDTO
 import kotlinx.coroutines.flow.filter
 import java.time.LocalDate
+import java.time.Year
 import java.time.YearMonth
-import java.util.Locale
 
 /**
  * @author Morning Zeng
@@ -55,7 +56,7 @@ import java.util.Locale
  */
 @Composable
 fun HolidayEditorView(holidayId: Long?) {
-    val holiday = remember {
+    var holiday = remember {
         if (holidayId!! > 0) HolidayDTO(
             id = holidayId,
             title = "元旦",
@@ -77,9 +78,30 @@ fun HolidayEditorView(holidayId: Long?) {
             modifier = Modifier.fillMaxWidth()
         )
 
-        Row {
-            CalendarPickerDialog(holiday)
-        }
+        CalendarPickerDialog(holiday) { holiday = it }
+        DropdownMenuT(
+            modifier = Modifier.fillMaxWidth(), "节日类型",
+            holiday.holidayType,
+            HolidayType.entries,
+            { holiday.holidayType = it },
+            readOnly = true,
+            textConvert = { it.desc },
+            itemContent = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Log.e("TAG", "itemContent: ${it.painter().intrinsicSize}")
+                    Icon(
+                        painter = it.painter(),
+                        contentDescription = it.desc,
+                        tint = Color.Unspecified,
+                    )
+                    Text(it.desc)
+                }
+            }
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -100,30 +122,41 @@ fun HolidayEditorView(holidayId: Long?) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CalendarPickerDialog(holiday: HolidayDTO) {
+fun CalendarPickerDialog(holiday: HolidayDTO, onValueChange: (HolidayDTO) -> Unit) {
     var showDatePicker by remember { mutableStateOf(false) }
     var dateText by remember { mutableStateOf(holiday.dateString()) }
     var ignoreYear by remember { mutableStateOf(false) }
     var calendarType by remember { mutableStateOf(holiday.calendarType) }
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = holiday.dateMillis())
     val interactionSource = remember { MutableInteractionSource() }
+
+    val now = LocalDate.now()
+    var year by remember { mutableIntStateOf(holiday.year ?: now.year) }
+    var month by remember { mutableIntStateOf(holiday.month ?: now.monthValue) }
+    var day by remember { mutableIntStateOf(holiday.day ?: now.dayOfMonth) }
+    val date by remember(year, month, day, ignoreYear, calendarType) {
+        mutableStateOf(
+            holiday.copy(
+                year = if (ignoreYear) null else year,
+                month = month,
+                day = day,
+                calendarType = calendarType
+            ).dateString()
+        )
+    }
 
     LaunchedEffect(interactionSource) {
         interactionSource.interactions
             .filter { it is PressInteraction.Release }
             .collect { showDatePicker = true }
     }
-    Column(
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = dateText,
             onValueChange = { },
             readOnly = true,
             label = { Text(calendarType.desc) },
             interactionSource = interactionSource,
-            modifier = Modifier
-                .fillMaxWidth()
+            modifier = Modifier.fillMaxWidth()
         )
 
         if (showDatePicker) {
@@ -132,22 +165,14 @@ fun CalendarPickerDialog(holiday: HolidayDTO) {
                 confirmButton = {
                     OutlinedButton(onClick = {
                         showDatePicker = false
-                        val selectedDateMillis = datePickerState.selectedDateMillis
-                        if (selectedDateMillis != null) {
-                            val calendar = calendarType.calendarInstance()
-                            calendar.timeInMillis = selectedDateMillis
-                            if (ignoreYear) {
-                                calendar.setYear(calendarType, 1900)
-                            }
-
-                            val date = calendar.time
-                            val dateFormat = if (!ignoreYear) {
-                                SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                            } else {
-                                SimpleDateFormat("MM-dd", Locale.getDefault())
-                            }
-                            dateText = dateFormat.format(date)
-                        }
+                        val copy = holiday.copy(
+                            year = if (ignoreYear) null else year,
+                            month = month,
+                            day = day,
+                            calendarType = calendarType
+                        )
+                        onValueChange(copy)
+                        dateText = copy.dateString()
                     }) {
                         Icon(Icons.Filled.Done, contentDescription = "Save")
                         Text("确定")
@@ -163,7 +188,7 @@ fun CalendarPickerDialog(holiday: HolidayDTO) {
                 Column(
                     modifier = Modifier,
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -190,7 +215,16 @@ fun CalendarPickerDialog(holiday: HolidayDTO) {
                             )
                         }
                     }
-                    CalendarPicker(holiday, ignoreYear)
+
+                    Text(date)
+                    CalendarPicker(year, month, day, ignoreYear) { y, m, d ->
+                        year = y
+                        month = m
+                        day = d
+                        val endDay = YearMonth.of(year, month).lengthOfMonth()
+                        if (day > endDay) day = endDay
+                    }
+                    Spacer(Modifier.height(16.dp))
                 }
             }
         }
@@ -198,12 +232,14 @@ fun CalendarPickerDialog(holiday: HolidayDTO) {
 }
 
 @Composable
-fun CalendarPicker(holiday: HolidayDTO, ignoreYear: Boolean) {
-    val now = LocalDate.now()
-    var year by remember { mutableIntStateOf(holiday.year ?: now.year) }
-    var month by remember { mutableIntStateOf(holiday.month ?: now.monthValue) }
-    var day by remember { mutableIntStateOf(holiday.day ?: now.dayOfMonth) }
-
+fun CalendarPicker(
+    year: Int,
+    month: Int,
+    day: Int,
+    ignoreYear: Boolean,
+    onValueChange: (Int, Int, Int) -> Unit
+) {
+    val maxYear = Year.now().value
     val dayRange by remember(year, month) {
         val lengthOfMonth = YearMonth.of(year, month).lengthOfMonth()
         mutableStateOf((1..lengthOfMonth).toList())
@@ -215,55 +251,75 @@ fun CalendarPicker(holiday: HolidayDTO, ignoreYear: Boolean) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (!ignoreYear) {
-            val years = (now.year - 50..now.year).toList()
-            DropdownMenuT("年", year, years, {
-                year = it
-                val endDay = YearMonth.of(year, month).lengthOfMonth()
-                if (day > endDay) day = endDay
-            })
+            val years = (maxYear - 50..maxYear).toList()
+            DropdownMenuT(
+                modifier = Modifier.width(100.dp),
+                "年",
+                year,
+                years,
+                { onValueChange(it, month, day) })
         }
-        DropdownMenuT("月", month, (1..12).toList(), {
-            month = it
-            val endDay = YearMonth.of(year, month).lengthOfMonth()
-            if (day > endDay) day = endDay
-        }, true)
-        DropdownMenuT("日", day, dayRange, { day = it }, true)
+        DropdownMenuT(
+            modifier = Modifier.width(100.dp),
+            "月",
+            month,
+            (1..12).toList(),
+            { onValueChange(year, it, day) },
+            true
+        )
+        DropdownMenuT(
+            modifier = Modifier.width(100.dp),
+            "日",
+            day,
+            dayRange,
+            { onValueChange(year, month, it) },
+            true
+        )
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> DropdownMenuT(
+    modifier: Modifier = Modifier,
     title: String,
     value: T,
     values: List<T>,
     onValueChange: (T) -> Unit,
-    readOnly: Boolean = false
+    readOnly: Boolean = false,
+    textConvert: (T) -> String = { it.toString() },
+    itemContent: @Composable (T) -> Unit = { Text(it.toString()) },
 ) {
     var expanded by remember { mutableStateOf(false) }
-    var filters by remember(values) { mutableStateOf(values) }
-    var text by remember { mutableStateOf(value.toString()) }
+    var text by remember { mutableStateOf(textConvert(value)) }
+    val filters by remember(values, text) {
+        mutableStateOf(
+            if (readOnly) values else {
+                if (text.isBlank()) {
+                    values
+                } else {
+                    values.filter { v -> v.toString().startsWith(text) }
+                }
+            })
+    }
     val itemHeight = 43.dp
 
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = !expanded },
-        modifier = Modifier.width(100.dp)
+        modifier = modifier
     ) {
         OutlinedTextField(
             value = text,
             onValueChange = {
                 if (!readOnly) {
                     text = it.toIntOrNull()?.toString() ?: ""
-                    filters = if (it.isBlank()) {
-                        values
-                    } else {
-                        values.filter { v -> v.toString().startsWith(it) }
-                    }
                 }
             },
             readOnly = readOnly,
-            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryEditable),
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(MenuAnchorType.PrimaryEditable),
             label = { Text(title) },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number,
@@ -278,11 +334,11 @@ fun <T> DropdownMenuT(
             filters.forEach {
                 DropdownMenuItem(
                     modifier = Modifier.height(itemHeight),
-                    text = { Text(it.toString()) },
+                    text = { itemContent(it) },
                     onClick = {
                         onValueChange(it)
                         expanded = false
-                        text = it.toString()
+                        text = textConvert(it)
                     },
                     contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
                 )
