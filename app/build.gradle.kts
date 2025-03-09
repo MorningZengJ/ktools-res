@@ -62,5 +62,4 @@ dependencies {
 
     implementation(libs.navigation.compose)
 
-    implementation(libs.time4j.time4a)
 }

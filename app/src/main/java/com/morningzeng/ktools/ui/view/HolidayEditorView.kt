@@ -197,7 +197,8 @@ fun CalendarPickerDialog(holiday: HolidayDTO, onValueChange: (HolidayDTO) -> Uni
                         Text("年")
                         Switch(
                             checked = !ignoreYear,
-                            onCheckedChange = { ignoreYear = !ignoreYear }
+                            onCheckedChange = { ignoreYear = !ignoreYear },
+                            enabled = calendarType == CalendarType.SOLAR
                         )
                         Row(
                             horizontalArrangement = Arrangement.Center,

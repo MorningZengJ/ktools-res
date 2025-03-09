@@ -4,11 +4,8 @@ import android.os.Parcel
 import android.os.Parcelable
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.HolidayType
-import net.time4j.PlainDate
-import net.time4j.calendar.ChineseCalendar
-import net.time4j.format.expert.ChronoFormatter
-import net.time4j.format.expert.PatternType
-import java.util.Locale
+import com.morningzeng.ktools.utils.ChineseCalendar
+import java.time.LocalDate
 
 /**
  * @author Morning Zeng
@@ -37,20 +34,22 @@ data class HolidayDTO(
         return if (calendarType == CalendarType.SOLAR) {
             if (year == null) "$month-$day" else "$year-$month-$day"
         } else {
-            val plainDate = PlainDate.of(year!!, month!!, day!!)
-            val calendar = plainDate.transform(ChineseCalendar::class.java)
-            val formatter = ChronoFormatter.ofPattern(
-                "YYYY年MM月dd",
-                PatternType.CLDR,
-                Locale.CHINESE,
-                ChineseCalendar.axis()
-            )
-            formatter.format(calendar)
+            ChineseCalendar(year!!, month!!, day!!).lunar.toString()
         }
     }
 
     fun desc(): String {
-        return "$year-$month-$day"
+        val now = LocalDate.now()
+        val holiday = LocalDate.of(year ?: now.year, month!!, day!!)
+        val calendar = ChineseCalendar(
+            year ?: (now.year + if (now.isAfter(holiday)) 1 else 0), month!!, day!!
+        )
+        val nowCC = ChineseCalendar(now)
+        val distance = nowCC.distance(calendar)
+        if (distance == 0) {
+            return "今天是$title"
+        }
+        return "距离${title}【${dateString()}】还有 $distance 天"
     }
 
     override fun writeToParcel(parcel: Parcel, flags: Int) {
