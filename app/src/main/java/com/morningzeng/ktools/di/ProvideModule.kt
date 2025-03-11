@@ -1,0 +1,40 @@
+package com.morningzeng.ktools.di
+
+import android.content.Context
+import androidx.datastore.preferences.preferencesDataStore
+import com.morningzeng.ktools.config.DatabaseConfig
+import com.morningzeng.ktools.config.KeyStoreManager
+import com.morningzeng.ktools.dao.HolidayDAO
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+/**
+ * @author Morning Zeng
+ * @since 2025-03-10
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+object ProvideModule {
+    private val Context.dataStore by preferencesDataStore(name = "k_tools_preference")
+
+    @Provides
+    @Singleton
+    fun provideDataStore(@ApplicationContext context: Context) = context.dataStore
+
+    @Provides
+    @Singleton
+    fun provideHolidayDAO(databaseConfig: DatabaseConfig): HolidayDAO {
+        return databaseConfig.holidayDAO()
+    }
+
+    @Provides
+    @Singleton
+    fun provideDatabaseConfig(@ApplicationContext context: Context): DatabaseConfig {
+        val key = KeyStoreManager.getDatabasePassphrase(context)
+        return DatabaseConfig.getDatabase(context, key)
+    }
+}

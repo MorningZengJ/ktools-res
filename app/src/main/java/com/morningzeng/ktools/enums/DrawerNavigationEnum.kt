@@ -45,7 +45,7 @@ enum class DrawerNavigationEnum(
                 })
             ) { entry ->
                 val holidayId = entry.arguments?.getLong("holidayId")
-                HolidayEditorView(holidayId)
+                HolidayEditorView(navController, holidayId)
             }
         }
     },

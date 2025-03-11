@@ -37,11 +37,10 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,12 +51,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.morningzeng.ktools.enums.DragAnchors
-import com.morningzeng.ktools.model.HolidayDTO
+import com.morningzeng.ktools.model.Holiday
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import com.morningzeng.ktools.vm.HolidayViewModel
 import kotlin.math.roundToInt
 
 /**
@@ -67,34 +66,26 @@ import kotlin.math.roundToInt
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HolidayView(navController: NavHostController) {
-    fun getHolidayData(): List<HolidayDTO> {
-        return listOf(
-            HolidayDTO(id = 11111122222, title = "元旦", day = 1, month = 1),
-        )
-    }
-
+fun HolidayView(navController: NavHostController, viewModel: HolidayViewModel = hiltViewModel()) {
     // holidays状态变量，用于存储节假日列表，remember 用于在重组（recomposition） 时记住这个状态
-    var holidays by remember { mutableStateOf(getHolidayData()) }
+    val holidays by viewModel.allHoliday.collectAsState()
     // 刷新状态
-    var refreshing by remember { mutableStateOf(false) }
+    val refreshing by viewModel.refreshing.collectAsState()
     // 下拉刷新状态
     val pullRefreshState = rememberPullToRefreshState()
-    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshTrigger.collect {
+            viewModel.refresh()
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         PullToRefreshBox(
             modifier = Modifier.align(Alignment.TopCenter),
             state = pullRefreshState,
             isRefreshing = refreshing,
-            onRefresh = {
-                refreshing = true
-                scope.launch {
-                    delay(500)
-                    holidays = getHolidayData() + holidays
-                    refreshing = false
-                }
-            }
+            onRefresh = { viewModel.refresh() }
         ) {
             // LazyColumn 是一个可滚动的列表，类似于 RecyclerView，但更高效
             LazyColumn(
@@ -102,7 +93,7 @@ fun HolidayView(navController: NavHostController) {
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 items(items = holidays) { holiday ->
-                    SwipeItem(navController, holiday)
+                    SwipeItem(navController, holiday, viewModel)
                 }
             }
             DraggableFloatingButton(modifier = Modifier, onClick = {
@@ -115,7 +106,7 @@ fun HolidayView(navController: NavHostController) {
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SwipeItem(navController: NavHostController, holiday: HolidayDTO) {
+fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: HolidayViewModel) {
     // 获取当前屏幕的密度，用于进行像素和 dp 之间的转换。
     val density = LocalDensity.current
     var itemWidth by remember { mutableIntStateOf(0) }
@@ -227,7 +218,7 @@ fun SwipeItem(navController: NavHostController, holiday: HolidayDTO) {
             IconButton(
                 modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
                 onClick = {
-
+                    viewModel.deleteHoliday(holiday)
                 }) {
                 Icon(
                     Icons.Outlined.Delete,

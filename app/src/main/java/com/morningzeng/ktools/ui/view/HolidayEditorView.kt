@@ -1,6 +1,5 @@
 package com.morningzeng.ktools.ui.view
 
-import android.util.Log
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +30,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,9 +42,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavHostController
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.HolidayType
-import com.morningzeng.ktools.model.HolidayDTO
+import com.morningzeng.ktools.model.Holiday
+import com.morningzeng.ktools.vm.HolidayViewModel
 import kotlinx.coroutines.flow.filter
 import java.time.LocalDate
 import java.time.Year
@@ -55,74 +58,80 @@ import java.time.YearMonth
  * @since 2025-03-03
  */
 @Composable
-fun HolidayEditorView(holidayId: Long?) {
-    var holiday = remember {
-        if (holidayId!! > 0) HolidayDTO(
-            id = holidayId,
-            title = "元旦",
-            month = 1,
-            day = 1
-        ) else HolidayDTO(id = 12)
+fun HolidayEditorView(
+    navController: NavHostController,
+    holidayId: Long?,
+    viewModel: HolidayViewModel = hiltViewModel()
+) {
+    LaunchedEffect(Unit) {
+        viewModel.getHoliday(holidayId!!)
     }
+    val holidayN by viewModel.holiday.collectAsState()
+    holidayN?.let { holiday ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            var title by remember { mutableStateOf(holiday.title) }
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
+                label = { Text("名称") },
+                modifier = Modifier.fillMaxWidth()
+            )
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        OutlinedTextField(
-            value = holiday.title,
-            onValueChange = { holiday.title = it },
-            label = { Text("名称") },
-            modifier = Modifier.fillMaxWidth()
-        )
+            CalendarPickerDialog(holiday) { }
+            DropdownMenuT(
+                modifier = Modifier.fillMaxWidth(), "节日类型",
+                holiday.holidayType,
+                HolidayType.entries,
+                { holiday.holidayType = it },
+                readOnly = true,
+                textConvert = { it.desc },
+                itemContent = {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painter = it.painter(),
+                            contentDescription = it.desc,
+                            tint = Color.Unspecified,
+                        )
+                        Text(it.desc)
+                    }
+                }
+            )
 
-        CalendarPickerDialog(holiday) { holiday = it }
-        DropdownMenuT(
-            modifier = Modifier.fillMaxWidth(), "节日类型",
-            holiday.holidayType,
-            HolidayType.entries,
-            { holiday.holidayType = it },
-            readOnly = true,
-            textConvert = { it.desc },
-            itemContent = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Log.e("TAG", "itemContent: ${it.painter().intrinsicSize}")
-                    Icon(
-                        painter = it.painter(),
-                        contentDescription = it.desc,
-                        tint = Color.Unspecified,
-                    )
-                    Text(it.desc)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(onClick = {
+                    holiday.title = title
+                    if (holidayId!! > 0) {
+                        viewModel.updateHoliday(holiday)
+                    } else {
+                        viewModel.insertHoliday(holiday)
+                    }
+                    viewModel.triggerRefresh()
+                    navController.popBackStack()
+                }) {
+                    Icon(Icons.Filled.Done, contentDescription = "Save")
+                    Text("保存")
                 }
             }
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-
-            OutlinedButton(onClick = {
-
-            }) {
-                Icon(Icons.Filled.Done, contentDescription = "Save")
-                Text("保存")
-            }
         }
-
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CalendarPickerDialog(holiday: HolidayDTO, onValueChange: (HolidayDTO) -> Unit) {
+fun CalendarPickerDialog(holiday: Holiday, onValueChange: (Holiday) -> Unit) {
     var showDatePicker by remember { mutableStateOf(false) }
     var dateText by remember { mutableStateOf(holiday.dateString()) }
     var ignoreYear by remember { mutableStateOf(false) }
@@ -165,14 +174,12 @@ fun CalendarPickerDialog(holiday: HolidayDTO, onValueChange: (HolidayDTO) -> Uni
                 confirmButton = {
                     OutlinedButton(onClick = {
                         showDatePicker = false
-                        val copy = holiday.copy(
-                            year = if (ignoreYear) null else year,
-                            month = month,
-                            day = day,
-                            calendarType = calendarType
-                        )
-                        onValueChange(copy)
-                        dateText = copy.dateString()
+                        holiday.year = if (ignoreYear) null else year
+                        holiday.month = month
+                        holiday.day = day
+                        holiday.calendarType = calendarType
+                        onValueChange(holiday)
+                        dateText = holiday.dateString()
                     }) {
                         Icon(Icons.Filled.Done, contentDescription = "Save")
                         Text("确定")
@@ -207,12 +214,14 @@ fun CalendarPickerDialog(holiday: HolidayDTO, onValueChange: (HolidayDTO) -> Uni
                             Text("公历")
                             RadioButton(
                                 selected = calendarType == CalendarType.SOLAR,
-                                onClick = { calendarType = CalendarType.SOLAR }
+                                onClick = { calendarType = CalendarType.SOLAR },
+                                enabled = !ignoreYear
                             )
                             Text("农历")
                             RadioButton(
                                 selected = calendarType == CalendarType.LUNAR,
-                                onClick = { calendarType = CalendarType.LUNAR }
+                                onClick = { calendarType = CalendarType.LUNAR },
+                                enabled = !ignoreYear
                             )
                         }
                     }
