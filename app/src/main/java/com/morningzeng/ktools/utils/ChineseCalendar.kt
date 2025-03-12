@@ -200,7 +200,7 @@ data class Lunar(
             loopend = month - if (month < leap || leap == 0) 1 else 0
         }
         var offset = 0
-        (0..loopend).forEach {
+        (0..<loopend).forEach {
             offset += if (getBitInt(days, 1, 12 - it) == 1) 30 else 29
         }
         offset += day
@@ -228,9 +228,14 @@ data class Lunar(
     }
 
     override fun toString(): String {
+        return toString(false)
+    }
+
+    @Suppress("MemberVisibilityCanBePrivate")
+    fun toString(showYear: Boolean = false): String {
         val year = this.year.toString().map {
             lunarYearBase[it.toString().toInt()]
         }.joinToString(separator = "")
-        return "${year}年${lunarMonth[this.month - 1]}月${lunarDay[if (this.day > lunarDay.size) 0 else this.day - 1]}"
+        return "${if (showYear) "${year}年" else ""}${lunarMonth[this.month - 1]}${if (leap) "润" else ""}月${lunarDay[if (this.day > lunarDay.size) 0 else this.day - 1]}"
     }
 }

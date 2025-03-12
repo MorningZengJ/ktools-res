@@ -49,7 +49,6 @@ class HolidayViewModel @Inject constructor(
     val refreshing: StateFlow<Boolean> = _refreshing
 
     private val _loadState = MutableStateFlow(LoadState.LOADING)
-    val loadState: StateFlow<LoadState> = _loadState
 
     private val _refreshTrigger = MutableStateFlow(Unit)
     val refreshTrigger: SharedFlow<Unit> = _refreshTrigger.asSharedFlow()
@@ -60,7 +59,7 @@ class HolidayViewModel @Inject constructor(
             try {
                 val start = SystemClock.currentThreadTimeMillis()
                 holidayRepository.getAllHolidays().collectLatest {
-                    _allHolidays.value = it.sortedBy { holiday -> holiday.distance() }
+                    _allHolidays.value = it.sortedBy(Holiday::distance)
                     _loadState.value = LoadState.FINISH
                     val end = SystemClock.currentThreadTimeMillis()
                     if (end - start < 100) {

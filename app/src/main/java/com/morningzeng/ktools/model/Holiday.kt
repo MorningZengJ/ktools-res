@@ -25,6 +25,9 @@ data class Holiday(
     @ColumnInfo(name = "holiday_type") var holidayType: HolidayType = HolidayType.BIRTHDAY,
     @ColumnInfo(name = "calendar_type") var calendarType: CalendarType = CalendarType.SOLAR
 ) : Parcelable {
+    @Transient
+    var distanceValue = -1
+
     constructor(parcel: Parcel) : this(
         parcel.readLong(),
         parcel.readString().toString(),
@@ -99,17 +102,20 @@ data class Holiday(
     }
 
     fun distance(): Int {
-        val now = LocalDate.now()
-        var year: Int = if (year == null) now.year else {
-            if (year!! < now.year) now.year else year!!
+        if (distanceValue == -1) {
+            val now = LocalDate.now()
+            var year: Int = if (year == null) now.year else {
+                if (year!! < now.year) now.year else year!!
+            }
+            val holiday = ChineseCalendar(year, month!!, day!!, calendarType).date
+            year += if (now.isAfter(holiday)) 1 else 0
+            val calendar = ChineseCalendar(
+                year, month!!, day!!, calendarType
+            )
+            val nowCC = ChineseCalendar(now)
+            distanceValue = nowCC.distance(calendar)
         }
-        val holiday = LocalDate.of(year, month!!, day!!)
-        year += if (now.isAfter(holiday)) 1 else 0
-        val calendar = ChineseCalendar(
-            year, month!!, day!!
-        )
-        val nowCC = ChineseCalendar(now)
-        return nowCC.distance(calendar)
+        return distanceValue
     }
 
     override fun writeToParcel(parcel: Parcel, flags: Int) {

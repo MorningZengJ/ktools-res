@@ -1,6 +1,7 @@
 package com.morningzeng.ktools
 
-import org.junit.Assert.assertEquals
+import com.morningzeng.ktools.enums.CalendarType
+import com.morningzeng.ktools.model.Holiday
 import org.junit.Test
 
 /**
@@ -11,6 +12,18 @@ import org.junit.Test
 class ExampleUnitTest {
     @Test
     fun addition_isCorrect() {
-        assertEquals(4, 2 + 2)
+        val list = listOf(
+            Holiday(
+                27, "zxq", 1966, 3, 11, calendarType = CalendarType.LUNAR
+            ),
+            Holiday(
+                19, "ssj", null, 3, 3, calendarType = CalendarType.LUNAR
+            ),
+            Holiday(
+                59, "wjl", 1996, 4, 13, calendarType = CalendarType.LUNAR
+            ),
+        )
+        list.sortedBy(Holiday::distance).forEach { println(it.desc()) }
+
     }
 }

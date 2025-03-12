@@ -44,7 +44,3 @@ enum class CalendarType(val code: Int, val desc: String) : Serializable {
     abstract fun setYear(calendar: Calendar, year: Int)
 
 }
-
-fun Calendar.setYear(calendarType: CalendarType, year: Int) {
-    calendarType.setYear(this, year)
-}
