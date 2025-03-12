@@ -10,8 +10,8 @@ class ChineseCalendar(
     day: Int,
     calendarType: CalendarType = CalendarType.SOLAR
 ) {
-    private val date: LocalDate
-    private val solar: Solar
+    val date: LocalDate
+    val solar: Solar
     val lunar: Lunar
 
     init {
@@ -167,6 +167,11 @@ data class Solar(override val year: Int, override val month: Int, override val d
         }
         return Lunar(lunarY, lunarM, lunarD)
     }
+
+    override fun toString(): String {
+        return "$year-$month-$day"
+    }
+
 }
 
 data class Lunar(
@@ -223,10 +228,9 @@ data class Lunar(
     }
 
     override fun toString(): String {
-        lunarMonth[this.month - 1] + "月"
         val year = this.year.toString().map {
             lunarYearBase[it.toString().toInt()]
         }.joinToString(separator = "")
-        return "${year}年${lunarMonth[this.month - 1]}月${lunarDay[this.day - 1]}"
+        return "${year}年${lunarMonth[this.month - 1]}月${lunarDay[if (this.day > lunarDay.size) 0 else this.day - 1]}"
     }
 }

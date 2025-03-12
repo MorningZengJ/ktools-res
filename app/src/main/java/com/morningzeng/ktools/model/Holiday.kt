@@ -42,11 +42,38 @@ data class Holiday(
         calendarType: CalendarType = this.calendarType
     ): String {
         return if (calendarType == CalendarType.SOLAR) {
-            if (year == null) "${month ?: ""}-${day ?: ""}"
-            else "$year-${month ?: ""}-${day ?: ""}"
+            solar(year, month, day, calendarType)
         } else {
-            ChineseCalendar(year ?: Year.now().value, month!!, day!!).lunar.toString()
+            lunar(year, month, day, calendarType)
         }
+    }
+
+    fun solar(
+        year: Int? = this.year,
+        month: Int? = this.month,
+        day: Int? = this.day,
+        calendarType: CalendarType = this.calendarType
+    ): String {
+        val msg = if (month == null || day == null) "" else {
+            val chineseCalendar =
+                ChineseCalendar(year ?: Year.now().value, month, day, calendarType)
+            chineseCalendar.solar.toString()
+        }
+        return "阳历：$msg"
+    }
+
+    fun lunar(
+        year: Int? = this.year,
+        month: Int? = this.month,
+        day: Int? = this.day,
+        calendarType: CalendarType = this.calendarType
+    ): String {
+        val msg = if (month == null || day == null) "" else {
+            val chineseCalendar =
+                ChineseCalendar(year ?: Year.now().value, month, day, calendarType)
+            chineseCalendar.lunar.toString()
+        }
+        return "阴历：$msg"
     }
 
     fun desc(): String {
@@ -54,10 +81,10 @@ data class Holiday(
         var year: Int = if (year == null) now.year else {
             if (year!! < now.year) now.year else year!!
         }
-        val holiday = LocalDate.of(year, month!!, day!!)
+        val holiday = ChineseCalendar(year, month!!, day!!, calendarType).date
         year += if (now.isAfter(holiday)) 1 else 0
         val calendar = ChineseCalendar(
-            year, month!!, day!!
+            year, month!!, day!!, calendarType
         )
         val nowCC = ChineseCalendar(now)
         val distance = nowCC.distance(calendar)
@@ -68,7 +95,7 @@ data class Holiday(
         if (distance == 0) {
             return "今天是$title$anniversary"
         }
-        return "距离${title}【${dateString(year)}$anniversary】还有 $distance 天"
+        return "距离${title}【阳历：${calendar.solar}，阴历：${calendar.lunar}$anniversary】还有 $distance 天"
     }
 
     fun distance(): Int {

@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -133,6 +134,7 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
             decayAnimationSpec = exponentialDecay(),
         )
     }
+    val height = 105.dp
 
     // 用于在协程中执行副作用操作，当 state.currentValue 改变时，会重新执行其中的代码
     LaunchedEffect(key1 = state.currentValue) {
@@ -155,44 +157,40 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
                     )
                 }
                 .anchoredDraggable(state, Orientation.Horizontal)
+                .requiredHeight(height = height)
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
+            Icon(
+                painter = holiday.holidayType.painter(),
+                contentDescription = holiday.holidayType.desc,
+                tint = Color.Unspecified,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+            )
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .requiredHeight(height = 75.dp)
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(16.dp)
             ) {
-                Icon(
-                    painter = holiday.holidayType.painter(),
-                    contentDescription = holiday.holidayType.desc,
-                    tint = Color.Unspecified,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
+                Text(
+                    text = holiday.title,
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp)
-                ) {
-                    Text(
-                        text = holiday.title,
-                        modifier = Modifier.fillMaxWidth(),
-                        fontSize = 14.sp
-                    )
-                    Text(
-                        text = holiday.desc(),
-                        modifier = Modifier.fillMaxWidth(),
-                        fontSize = 12.sp
-                    )
-                }
+                Text(
+                    text = holiday.desc(),
+                    modifier = Modifier.fillMaxWidth(),
+                    fontSize = 12.sp
+                )
             }
         }
         Row(
             modifier = Modifier
-                .requiredHeight(height = 75.dp)
+                .requiredHeight(height = height)
                 .requiredWidth(endActionWidth)
                 // 将按钮组偏移到右侧，完全隐藏
                 .offset { IntOffset(x = itemWidth + state.requireOffset().roundToInt(), y = 0) },

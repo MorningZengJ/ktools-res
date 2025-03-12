@@ -144,12 +144,9 @@ fun CalendarPickerDialog(holiday: Holiday, onValueChange: (Holiday) -> Unit) {
     var day by remember { mutableIntStateOf(holiday.day ?: now.dayOfMonth) }
     val date by remember(year, month, day, ignoreYear, calendarType) {
         mutableStateOf(
-            holiday.copy(
-                year = if (ignoreYear) null else year,
-                month = month,
-                day = day,
-                calendarType = calendarType
-            ).dateString()
+            holiday.solar(year, month, day, calendarType) +
+                    "\n" +
+                    holiday.lunar(year, month, day, calendarType)
         )
     }
 
@@ -205,7 +202,6 @@ fun CalendarPickerDialog(holiday: Holiday, onValueChange: (Holiday) -> Unit) {
                         Switch(
                             checked = !ignoreYear,
                             onCheckedChange = { ignoreYear = !ignoreYear },
-                            enabled = calendarType == CalendarType.SOLAR
                         )
                         Row(
                             horizontalArrangement = Arrangement.Center,
