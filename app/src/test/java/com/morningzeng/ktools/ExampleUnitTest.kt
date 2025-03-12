@@ -1,7 +1,7 @@
 package com.morningzeng.ktools
 
 import com.morningzeng.ktools.enums.CalendarType
-import com.morningzeng.ktools.model.Holiday
+import com.morningzeng.ktools.model.entity.Holiday
 import org.junit.Test
 
 /**

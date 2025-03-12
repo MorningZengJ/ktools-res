@@ -49,6 +49,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.morningzeng.ktools.enums.DrawerNavigationEnum
+import com.morningzeng.ktools.model.seal.IconType
 import com.morningzeng.ktools.ui.theme.KToolsTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -152,7 +153,7 @@ fun DrawerNavigation(
     DrawerNavigationEnum.entries.forEach { nav ->
         NavigationDrawerItem(
             label = { Text(text = nav.title) },
-            icon = { Icon(nav.icon, nav.title) },
+            icon = { IconTypeCompose(nav) },
             selected = currentDestination?.hierarchy?.any { it.route == nav.route } == true,
             onClick = {
                 navController.navigate(nav.route) {
@@ -167,5 +168,13 @@ fun DrawerNavigation(
                 }
             }
         )
+    }
+}
+
+@Composable
+fun IconTypeCompose(nav: DrawerNavigationEnum) {
+    when (nav.icon) {
+        is IconType.VI -> Icon(nav.icon.iv, nav.title)
+        is IconType.PI -> Image(painterResource(nav.icon.id), nav.title)
     }
 }

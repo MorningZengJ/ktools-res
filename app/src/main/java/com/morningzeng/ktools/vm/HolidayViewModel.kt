@@ -7,9 +7,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.enums.LoadState
-import com.morningzeng.ktools.model.Holiday
+import com.morningzeng.ktools.model.entity.Holiday
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,8 +51,12 @@ class HolidayViewModel @Inject constructor(
 
     private val _loadState = MutableStateFlow(LoadState.LOADING)
 
-    private val _refreshTrigger = MutableStateFlow(Unit)
+    private val _refreshTrigger = MutableSharedFlow<Unit>()
     val refreshTrigger: SharedFlow<Unit> = _refreshTrigger.asSharedFlow()
+
+    init {
+        refresh()
+    }
 
     private fun getHolidays() {
         _loadState.value = LoadState.LOADING
@@ -69,6 +74,7 @@ class HolidayViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 _loadState.value = LoadState.FAILED
+                _refreshing.value = false
                 e.printStackTrace()
             }
         }

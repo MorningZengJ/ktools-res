@@ -7,13 +7,14 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.morningzeng.ktools.R
+import com.morningzeng.ktools.model.seal.IconType
 import com.morningzeng.ktools.ui.view.HolidayEditorView
 import com.morningzeng.ktools.ui.view.HolidayView
 import com.morningzeng.ktools.ui.view.SettingsView
@@ -24,20 +25,15 @@ import com.morningzeng.ktools.ui.view.SettingsView
  */
 enum class DrawerNavigationEnum(
     val title: String,
-    val icon: ImageVector,
+    val icon: IconType,
     val route: String,
     val component: @Composable (navController: NavHostController) -> Unit
 ) {
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    Holiday("Holiday", Icons.Outlined.DateRange, "holiday", { navController ->
-        HolidayView(navController)
-    }) {
-        override fun childrenNav(
-            navGraphBuilder: NavGraphBuilder,
-            navController: NavHostController
-        ) {
-            navGraphBuilder.composable(
+    Holiday("Holiday", IconType.VI(Icons.Outlined.DateRange), "holiday", { HolidayView(it) }) {
+        override fun childrenNav(builder: NavGraphBuilder, navController: NavHostController) {
+            builder.composable(
                 "holiday_editor?{holidayId}",
                 arguments = listOf(navArgument("holidayId") {
                     type = NavType.LongType
@@ -49,17 +45,22 @@ enum class DrawerNavigationEnum(
             }
         }
     },
-    Settings("Settings", Icons.Outlined.Settings, "settings", { SettingsView() }) {
-        override fun childrenNav(
-            navGraphBuilder: NavGraphBuilder,
-            navController: NavHostController
-        ) {
+    JustMySocks(
+        "Just My Socks",
+        IconType.PI(R.drawable.outline_vpn_key_24),
+        "just_my_socks",
+        {}) {
+        override fun childrenNav(builder: NavGraphBuilder, navController: NavHostController) {
+        }
+    },
+    Settings("Settings", IconType.VI(Icons.Outlined.Settings), "settings", { SettingsView() }) {
+        override fun childrenNav(builder: NavGraphBuilder, navController: NavHostController) {
         }
     },
 
     ;
 
-    abstract fun childrenNav(navGraphBuilder: NavGraphBuilder, navController: NavHostController)
+    abstract fun childrenNav(builder: NavGraphBuilder, navController: NavHostController)
 
     companion object {
         @RequiresApi(Build.VERSION_CODES.TIRAMISU)

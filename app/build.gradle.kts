@@ -77,4 +77,9 @@ dependencies {
     implementation(libs.android.hilt.navigation.compose)
     kapt(libs.android.hilt.compiler)
 
+    implementation(libs.squareup.retrofit2)
+    implementation(libs.squareup.retrofit2.converter.moshi)
+    implementation(libs.squareup.moshi.kotlin)
+    ksp(libs.squareup.moshi.kotlin.codegen)
+
 }

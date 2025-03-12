@@ -1,4 +1,4 @@
-package com.morningzeng.ktools.model
+package com.morningzeng.ktools.model.entity
 
 import android.os.Parcel
 import android.os.Parcelable

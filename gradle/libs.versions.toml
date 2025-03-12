@@ -20,6 +20,9 @@ sqlcipher = "4.5.4"
 google-hilt = "2.51.1"
 android-hilt = "1.2.0"
 
+squareup-retrofit2 = "2.11.0"
+squareup-moshi-kotlin = "1.15.1"
+
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -47,10 +50,17 @@ androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = 
 android-security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "security-crypto" }
 zetetic-database-sqlcipher = { group = "net.zetetic", name = "android-database-sqlcipher", version.ref = "sqlcipher" }
 
+# hilt
 google-dagger-hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "google-hilt" }
 google-dagger-hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "google-hilt" }
 android-hilt-navigation-compose = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "android-hilt" }
 android-hilt-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "android-hilt" }
+
+# retrofit
+squareup-retrofit2 = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "squareup-retrofit2" }
+squareup-retrofit2-converter-moshi = { group = "com.squareup.retrofit2", name = "converter-moshi", version.ref = "squareup-retrofit2" }
+squareup-moshi-kotlin = { group = "com.squareup.moshi", name = "moshi-kotlin", version.ref = "squareup-moshi-kotlin" }
+squareup-moshi-kotlin-codegen = { group = "com.squareup.moshi", name = "moshi-kotlin-codegen", version.ref = "squareup-moshi-kotlin" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

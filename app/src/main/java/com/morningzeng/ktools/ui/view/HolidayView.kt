@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.morningzeng.ktools.enums.DragAnchors
-import com.morningzeng.ktools.model.Holiday
+import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.vm.HolidayViewModel
 import kotlin.math.roundToInt

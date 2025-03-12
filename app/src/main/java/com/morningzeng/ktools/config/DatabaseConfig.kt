@@ -5,7 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.morningzeng.ktools.dao.HolidayDAO
-import com.morningzeng.ktools.model.Holiday
+import com.morningzeng.ktools.model.entity.Holiday
 import net.sqlcipher.database.SQLiteDatabase
 import net.sqlcipher.database.SupportFactory
 
