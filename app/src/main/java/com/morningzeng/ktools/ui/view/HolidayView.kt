@@ -6,7 +6,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
@@ -90,7 +89,6 @@ fun HolidayView(navController: NavHostController, viewModel: HolidayViewModel = 
             // LazyColumn 是一个可滚动的列表，类似于 RecyclerView，但更高效
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 items(items = holidays) { holiday ->
                     SwipeItem(navController, holiday, viewModel)
@@ -162,7 +160,6 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
                 modifier = Modifier
                     .fillMaxWidth()
                     .requiredHeight(height = 75.dp)
-                    .background(Color.DarkGray)
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically
@@ -198,8 +195,7 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
                 .requiredHeight(height = 75.dp)
                 .requiredWidth(endActionWidth)
                 // 将按钮组偏移到右侧，完全隐藏
-                .offset { IntOffset(x = itemWidth + state.requireOffset().roundToInt(), y = 0) }
-                .background(Color.LightGray),
+                .offset { IntOffset(x = itemWidth + state.requireOffset().roundToInt(), y = 0) },
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {

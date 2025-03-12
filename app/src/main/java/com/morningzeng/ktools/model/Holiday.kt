@@ -9,6 +9,7 @@ import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.utils.ChineseCalendar
 import java.time.LocalDate
+import java.time.Year
 
 /**
  * @author Morning Zeng
@@ -44,23 +45,44 @@ data class Holiday(
             if (year == null) "${month ?: ""}-${day ?: ""}"
             else "$year-${month ?: ""}-${day ?: ""}"
         } else {
-            ChineseCalendar(year!!, month!!, day!!).lunar.toString()
+            ChineseCalendar(year ?: Year.now().value, month!!, day!!).lunar.toString()
         }
     }
 
     fun desc(): String {
         val now = LocalDate.now()
-        val holiday = LocalDate.of(year ?: now.year, month!!, day!!)
-        val year = now.year + if (now.isAfter(holiday)) 1 else 0
+        var year: Int = if (year == null) now.year else {
+            if (year!! < now.year) now.year else year!!
+        }
+        val holiday = LocalDate.of(year, month!!, day!!)
+        year += if (now.isAfter(holiday)) 1 else 0
         val calendar = ChineseCalendar(
             year, month!!, day!!
         )
         val nowCC = ChineseCalendar(now)
         val distance = nowCC.distance(calendar)
-        if (distance == 0) {
-            return "今天是$title"
+
+        val anniversary = if (this.year == null) "" else {
+            "，${year - this.year!!} 周年"
         }
-        return "距离${title}【${dateString(year)}】还有 $distance 天"
+        if (distance == 0) {
+            return "今天是$title$anniversary"
+        }
+        return "距离${title}【${dateString(year)}$anniversary】还有 $distance 天"
+    }
+
+    fun distance(): Int {
+        val now = LocalDate.now()
+        var year: Int = if (year == null) now.year else {
+            if (year!! < now.year) now.year else year!!
+        }
+        val holiday = LocalDate.of(year, month!!, day!!)
+        year += if (now.isAfter(holiday)) 1 else 0
+        val calendar = ChineseCalendar(
+            year, month!!, day!!
+        )
+        val nowCC = ChineseCalendar(now)
+        return nowCC.distance(calendar)
     }
 
     override fun writeToParcel(parcel: Parcel, flags: Int) {

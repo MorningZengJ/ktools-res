@@ -215,13 +215,11 @@ fun CalendarPickerDialog(holiday: Holiday, onValueChange: (Holiday) -> Unit) {
                             RadioButton(
                                 selected = calendarType == CalendarType.SOLAR,
                                 onClick = { calendarType = CalendarType.SOLAR },
-                                enabled = !ignoreYear
                             )
                             Text("农历")
                             RadioButton(
                                 selected = calendarType == CalendarType.LUNAR,
                                 onClick = { calendarType = CalendarType.LUNAR },
-                                enabled = !ignoreYear
                             )
                         }
                     }
@@ -267,7 +265,8 @@ fun CalendarPicker(
                 "年",
                 year,
                 years,
-                { onValueChange(it, month, day) })
+                { onValueChange(it, month, day) },
+                tConvert = { it.toIntOrNull() ?: maxYear })
         }
         DropdownMenuT(
             modifier = Modifier.width(100.dp),
@@ -298,6 +297,7 @@ fun <T> DropdownMenuT(
     onValueChange: (T) -> Unit,
     readOnly: Boolean = false,
     textConvert: (T) -> String = { it.toString() },
+    tConvert: (String) -> T = { value },
     itemContent: @Composable (T) -> Unit = { Text(it.toString()) },
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -308,7 +308,8 @@ fun <T> DropdownMenuT(
                 if (text.isBlank()) {
                     values
                 } else {
-                    values.filter { v -> v.toString().startsWith(text) }
+                    val filter = values.filter { v -> v.toString().startsWith(text) }
+                    filter.ifEmpty { listOf(tConvert(text)) }
                 }
             })
     }

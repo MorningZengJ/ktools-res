@@ -60,7 +60,7 @@ class HolidayViewModel @Inject constructor(
             try {
                 val start = SystemClock.currentThreadTimeMillis()
                 holidayRepository.getAllHolidays().collectLatest {
-                    _allHolidays.value = it
+                    _allHolidays.value = it.sortedBy { holiday -> holiday.distance() }
                     _loadState.value = LoadState.FINISH
                     val end = SystemClock.currentThreadTimeMillis()
                     if (end - start < 100) {
