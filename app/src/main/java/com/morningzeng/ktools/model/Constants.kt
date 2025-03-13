@@ -8,9 +8,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
  */
 object Constants {
 
+    const val DEFAULT_JUST_MY_SOCKS_HOST = "justmysocks6.net"
 
     object JustMySocks {
-        val justMySocksHostKey = stringPreferencesKey("just-my-socks-host")
+        val hostKey = stringPreferencesKey("just-my-socks-host")
         val serviceKey = stringPreferencesKey("service")
         val idKey = stringPreferencesKey("id")
     }

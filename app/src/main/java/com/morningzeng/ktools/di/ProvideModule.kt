@@ -51,6 +51,10 @@ object ProvideModule {
     @Singleton
     fun provideOkhttpClient(): OkHttpClient {
         return OkHttpClient.Builder()
+//            .addInterceptor {
+//                Log.e("http", it.request().url().toString())
+//                it.proceed(it.request())
+//            }
             .build()
     }
 
@@ -62,7 +66,9 @@ object ProvideModule {
         dataStore: DataStore<Preferences>
     ): Retrofit {
         val host = runBlocking {
-            dataStore.data.first()[Constants.JustMySocks.justMySocksHostKey] ?: "justmysocks6.net"
+            dataStore.data.first()[Constants.JustMySocks.hostKey]
+                ?.ifBlank { Constants.DEFAULT_JUST_MY_SOCKS_HOST }
+                ?: Constants.DEFAULT_JUST_MY_SOCKS_HOST
         }
         return Retrofit.Builder()
             .baseUrl("https://$host/")
