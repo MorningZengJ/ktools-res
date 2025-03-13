@@ -75,8 +75,8 @@ class JustMySocksViewModel @Inject constructor(
                 _loadState.value = LoadState.FINISH
             } catch (e: Exception) {
                 Log.e("TAG", "searchJustMySocks: ", e)
-                e.message?.let { _error.emit(it) }
                 _loadState.value = LoadState.FAILED
+                e.message?.let { _error.emit(it) }
             }
         }
     }
