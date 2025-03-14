@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -31,6 +30,7 @@ import androidx.navigation.NavHostController
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
+import com.morningzeng.ktools.ui.compose.LinearProgressIndicatorText
 import com.morningzeng.ktools.utils.timeHumanReadable
 import com.morningzeng.ktools.vm.JustMySocksViewModel
 import kotlinx.coroutines.delay
@@ -74,8 +74,9 @@ fun JustMySocksView(
         }
 
         val data by viewModel.data.collectAsState()
+        val refreshState by viewModel.refreshing.collectAsState()
         val loadState by viewModel.loadState.collectAsState()
-        if (loadState == LoadState.LOADING) {
+        if (!refreshState && loadState == LoadState.LOADING) {
             CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.Center)
             )
@@ -89,8 +90,8 @@ fun JustMySocksView(
         PullToRefreshBox(
             modifier = Modifier.align(Alignment.TopCenter),
             state = pullRefreshState,
-            isRefreshing = loadState == LoadState.LOADING,
-            onRefresh = { viewModel.execute() }
+            isRefreshing = refreshState,
+            onRefresh = { viewModel.refresh() }
         ) {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item {
@@ -115,16 +116,7 @@ fun ProgressCompose(modifier: Modifier = Modifier, data: JustMySocksDTO) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Box {
-            LinearProgressIndicator(
-                progress = { data.progress() },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .align(Alignment.Center),
-            )
-            Text(data.percent(), modifier = Modifier.align(Alignment.Center))
-        }
+        LinearProgressIndicatorText(data.progress())
         var countdown by remember { mutableLongStateOf(data.countdown()) }
         LaunchedEffect(Unit) {
             while (true) {

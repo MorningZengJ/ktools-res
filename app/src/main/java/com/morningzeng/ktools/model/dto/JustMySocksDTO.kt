@@ -6,7 +6,6 @@ import com.squareup.moshi.JsonClass
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
-import java.util.Locale
 
 /**
  * {"monthly_bw_limit_b":500000000000,"bw_counter_b":43235397571,"bw_reset_day_of_month":4}
@@ -21,11 +20,7 @@ data class JustMySocksDTO(
 ) {
 
     fun progress(): Float {
-        return counter.toFloat() / total.toFloat()
-    }
-
-    fun percent(): String {
-        return String.format(Locale.getDefault(), "%.2f%%", progress() * 100)
+        return counter.toFloat().div(total.toFloat())
     }
 
     fun countdown(): Long {

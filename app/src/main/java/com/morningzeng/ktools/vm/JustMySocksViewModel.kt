@@ -43,6 +43,8 @@ class JustMySocksViewModel @Inject constructor(
 
     private val _loadState = MutableStateFlow(LoadState.LOADING)
     val loadState: StateFlow<LoadState> = _loadState
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing: StateFlow<Boolean> = _refreshing
 
     private val _refreshTrigger = MutableSharedFlow<Unit>()
     val refreshTrigger: SharedFlow<Unit> = _refreshTrigger.asSharedFlow()
@@ -77,8 +79,15 @@ class JustMySocksViewModel @Inject constructor(
                 Log.e("TAG", "searchJustMySocks: ", e)
                 _loadState.value = LoadState.FAILED
                 e.message?.let { _error.emit(it) }
+            } finally {
+                _refreshing.value = false
             }
         }
+    }
+
+    fun refresh() {
+        _refreshing.value = true
+        execute()
     }
 
     fun triggerRefresh() {

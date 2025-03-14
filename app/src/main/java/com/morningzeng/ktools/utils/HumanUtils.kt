@@ -20,8 +20,19 @@ fun Long.sizeHumanReadable(fractionDigits: Int = 2): String {
 
 fun Long.timeHumanReadable(): String {
     val seconds = this.rem(60)
-    val minutes = (this.rem(3_600)).div(60)
-    val hours = this.div(3_600)
+    val minutes = this.rem(3_600).div(60)
+    val hours = this.rem(86_400).div(3_600)
+    val days = this.div(86_400)
+    if (days > 0) {
+        return String.format(
+            Locale.getDefault(),
+            "%d天%02d:%02d:%02d",
+            days,
+            hours,
+            minutes,
+            seconds
+        )
+    }
     return String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds)
 }
 
