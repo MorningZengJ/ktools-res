@@ -39,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -134,7 +135,7 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
             decayAnimationSpec = exponentialDecay(),
         )
     }
-    val height = 105.dp
+    val height = remember { mutableStateOf(0.dp) }
 
     // 用于在协程中执行副作用操作，当 state.currentValue 改变时，会重新执行其中的代码
     LaunchedEffect(key1 = state.currentValue) {
@@ -150,6 +151,7 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .onGloballyPositioned { height.value = with(density) { it.size.height.toDp() } }
                 .offset {
                     IntOffset(
                         x = state.requireOffset().roundToInt(),
@@ -157,7 +159,6 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
                     )
                 }
                 .anchoredDraggable(state, Orientation.Horizontal)
-                .requiredHeight(height = height)
                 .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically
@@ -190,8 +191,8 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
         }
         Row(
             modifier = Modifier
-                .requiredHeight(height = height)
                 .requiredWidth(endActionWidth)
+                .requiredHeight(height.value)
                 // 将按钮组偏移到右侧，完全隐藏
                 .offset { IntOffset(x = itemWidth + state.requireOffset().roundToInt(), y = 0) },
             horizontalArrangement = Arrangement.End,
