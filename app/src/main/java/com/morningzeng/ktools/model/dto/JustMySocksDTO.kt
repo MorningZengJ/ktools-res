@@ -34,6 +34,9 @@ data class JustMySocksDTO(
     }
 
     override fun toString(): String {
+        if (total == -1L) {
+            return ""
+        }
         return "总共${total.sizeHumanReadable()}, 已使用${counter.sizeHumanReadable()}, 下月${reset}号重置"
     }
 }
