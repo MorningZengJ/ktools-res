@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -98,7 +99,9 @@ fun HolidayView(navController: NavHostController, viewModel: HolidayViewModel = 
             }
             DraggableFloatingButton(modifier = Modifier, onClick = {
                 navController.navigate("holiday_editor")
-            })
+            }) {
+                Icon(Icons.Outlined.Add, contentDescription = "Add")
+            }
         }
     }
 }

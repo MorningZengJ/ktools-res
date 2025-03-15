@@ -7,10 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -36,6 +33,7 @@ import kotlin.math.roundToInt
 fun DraggableFloatingButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
+    content: @Composable () -> Unit
 ) {
     val density = LocalDensity.current
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
@@ -114,7 +112,7 @@ fun DraggableFloatingButton(
                 .size(56.dp)
                 .clip(CircleShape)
         ) {
-            Icon(Icons.Filled.Add, contentDescription = "Add")
+            content
         }
     }
 }
