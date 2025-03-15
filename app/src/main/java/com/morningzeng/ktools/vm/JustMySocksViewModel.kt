@@ -70,6 +70,9 @@ class JustMySocksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val config = _config.value!!
+                if (config.service.isBlank() || config.id.isBlank()) {
+                    throw IllegalArgumentException("service or id is blank")
+                }
                 val client = retrofit.create(JustMySocksService::class.java)
                 val response = client.search(config.service, config.id)
 

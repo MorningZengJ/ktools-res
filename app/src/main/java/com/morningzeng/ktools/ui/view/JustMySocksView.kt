@@ -34,7 +34,6 @@ import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.ui.compose.LinearProgressIndicatorText
-import com.morningzeng.ktools.utils.timeHumanReadable
 import com.morningzeng.ktools.vm.JustMySocksViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -129,6 +128,6 @@ fun ProgressCompose(modifier: Modifier = Modifier, data: JustMySocksDTO) {
                 delay(1000)
             }
         }
-        Text("$data，距离重置剩余时间：${countdown.timeHumanReadable()}")
+        Text(data.toString(countdown))
     }
 }

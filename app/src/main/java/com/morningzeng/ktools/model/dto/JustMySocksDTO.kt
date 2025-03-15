@@ -1,6 +1,7 @@
 package com.morningzeng.ktools.model.dto
 
 import com.morningzeng.ktools.utils.sizeHumanReadable
+import com.morningzeng.ktools.utils.timeHumanReadable
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 import java.time.LocalDateTime
@@ -33,10 +34,10 @@ data class JustMySocksDTO(
         return now.until(resetDate, ChronoUnit.SECONDS)
     }
 
-    override fun toString(): String {
+    fun toString(countdown: Long): String {
         if (total == -1L) {
             return ""
         }
-        return "总共${total.sizeHumanReadable()}, 已使用${counter.sizeHumanReadable()}, 下月${reset}号重置"
+        return "总共${total.sizeHumanReadable()}, 已使用${counter.sizeHumanReadable()}, 下月${reset}号重置，距离重置剩余时间：${countdown.timeHumanReadable()}"
     }
 }

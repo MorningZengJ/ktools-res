@@ -33,7 +33,7 @@ import kotlin.math.roundToInt
 fun DraggableFloatingButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
-    content: @Composable () -> Unit
+    content: @Composable (() -> Unit)
 ) {
     val density = LocalDensity.current
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
@@ -112,7 +112,7 @@ fun DraggableFloatingButton(
                 .size(56.dp)
                 .clip(CircleShape)
         ) {
-            content
+            content()
         }
     }
 }
