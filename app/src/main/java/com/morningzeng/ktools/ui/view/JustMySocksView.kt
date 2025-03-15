@@ -29,12 +29,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavHostController
+import com.morningzeng.ktools.enums.DrawerNavigationEnum
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.ui.compose.LinearProgressIndicatorText
 import com.morningzeng.ktools.vm.JustMySocksViewModel
+import com.morningzeng.ktools.vm.MainViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
@@ -45,9 +46,10 @@ import kotlinx.coroutines.flow.collectLatest
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JustMySocksView(
-    navController: NavHostController,
+    mainViewModel: MainViewModel,
     viewModel: JustMySocksViewModel = hiltViewModel()
 ) {
+    val navController = mainViewModel.navController()
     Box(modifier = Modifier.fillMaxSize()) {
         var error by remember { mutableStateOf<String?>(null) }
         var showError by remember { mutableStateOf(false) }
@@ -85,6 +87,7 @@ fun JustMySocksView(
         }
         val pullRefreshState = rememberPullToRefreshState()
         LaunchedEffect(Unit) {
+            mainViewModel.modifyTopBarTitle(DrawerNavigationEnum.JustMySocks.title)
             viewModel.refreshTrigger.collect {
                 viewModel.execute()
             }

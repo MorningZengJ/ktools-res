@@ -23,8 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavHostController
 import com.morningzeng.ktools.vm.JustMySocksViewModel
+import com.morningzeng.ktools.vm.MainViewModel
 
 /**
  * @author Morning Zeng
@@ -32,10 +32,12 @@ import com.morningzeng.ktools.vm.JustMySocksViewModel
  */
 @Composable
 fun JustMySocksEditorView(
-    navController: NavHostController,
+    mainViewModel: MainViewModel,
     viewModel: JustMySocksViewModel = hiltViewModel()
 ) {
+    val navController = mainViewModel.navController()
     LaunchedEffect(Unit) {
+        mainViewModel.modifyTopBarTitle("编辑 Just My Socks 配置")
         viewModel.refreshTrigger.collect { viewModel.execute() }
     }
     Column(

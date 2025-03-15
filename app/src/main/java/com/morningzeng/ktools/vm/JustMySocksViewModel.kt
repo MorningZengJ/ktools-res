@@ -13,6 +13,7 @@ import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
 import com.morningzeng.ktools.retrofit.JustMySocksService
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -71,6 +72,7 @@ class JustMySocksViewModel @Inject constructor(
             try {
                 val config = _config.value!!
                 if (config.service.isBlank() || config.id.isBlank()) {
+                    delay(100)
                     throw IllegalArgumentException("service or id is blank")
                 }
                 val client = retrofit.create(JustMySocksService::class.java)

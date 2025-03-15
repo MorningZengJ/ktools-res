@@ -31,6 +31,10 @@ class ChineseCalendar(
         return abs(other.date.toEpochDay() - this.date.toEpochDay()).toInt()
     }
 
+    override fun toString(): String {
+        return "$solar【$lunar】"
+    }
+
 }
 
 abstract class BaseCalendar<T, R>(

@@ -43,11 +43,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavHostController
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.vm.HolidayViewModel
+import com.morningzeng.ktools.vm.MainViewModel
 import kotlinx.coroutines.flow.filter
 import java.time.LocalDate
 import java.time.Year
@@ -59,14 +59,16 @@ import java.time.YearMonth
  */
 @Composable
 fun HolidayEditorView(
-    navController: NavHostController,
+    mainViewModel: MainViewModel,
     holidayId: Long?,
     viewModel: HolidayViewModel = hiltViewModel()
 ) {
+    val navController = mainViewModel.navController()
+    val holidayN by viewModel.holiday.collectAsState()
     LaunchedEffect(Unit) {
+        mainViewModel.modifyTopBarTitle("编辑节日")
         viewModel.getHoliday(holidayId!!)
     }
-    val holidayN by viewModel.holiday.collectAsState()
     holidayN?.let { holiday ->
         Column(
             modifier = Modifier

@@ -1,0 +1,32 @@
+package com.morningzeng.ktools.vm
+
+import android.app.Application
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.AndroidViewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+
+@HiltViewModel
+class MainViewModel @Inject constructor(application: Application) : AndroidViewModel(application) {
+
+    private var _navController: NavHostController? = null
+    val topBarTitle = mutableStateOf("")
+
+    fun modifyTopBarTitle(title: String) {
+        topBarTitle.value = title
+    }
+
+
+    @Composable
+    fun navController(): NavHostController {
+        if (_navController == null) {
+            _navController = rememberNavController()
+
+        }
+        return _navController!!
+    }
+
+}

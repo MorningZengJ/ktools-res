@@ -43,14 +43,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
 import com.morningzeng.ktools.enums.DrawerNavigationEnum
 import com.morningzeng.ktools.model.seal.IconType
 import com.morningzeng.ktools.ui.theme.KToolsTheme
+import com.morningzeng.ktools.vm.MainViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -64,11 +65,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             KToolsTheme {
-                val navController = rememberNavController()
                 // 管理抽屉的打开/关闭状态。使用 rememberDrawerState 来创建并在重组中记住该状态
                 val drawerState = rememberDrawerState(DrawerValue.Closed)
                 // 启动协程以打开和关闭抽屉
                 val coroutineScope = rememberCoroutineScope()
+                val viewModel = hiltViewModel<MainViewModel>()
+                val topBarTitle by viewModel.topBarTitle
 
                 ModalNavigationDrawer(
                     drawerState = drawerState,
@@ -106,7 +108,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                             Spacer(modifier = Modifier.height(16.dp))
-                            DrawerNavigation(navController, coroutineScope, drawerState)
+                            DrawerNavigation(viewModel.navController(), coroutineScope, drawerState)
                         }
                     },
                     // 定义屏幕主要内容
@@ -114,13 +116,10 @@ class MainActivity : ComponentActivity() {
                         Scaffold(
                             topBar = {
                                 TopAppBar(
-                                    title = { Text(text = "My App") },
+                                    title = { Text(text = topBarTitle) },
                                     navigationIcon = {
                                         IconButton(onClick = {
-                                            coroutineScope.launch {
-                                                drawerState.open()
-
-                                            }
+                                            coroutineScope.launch { drawerState.open() }
                                         }) {
                                             Icon(Icons.Filled.Menu, "Menu")
                                         }
@@ -131,7 +130,7 @@ class MainActivity : ComponentActivity() {
                         ) { innerPadding ->
                             DrawerNavigationEnum.NavHostWithHolidayNav(
                                 modifier = Modifier.padding(innerPadding),
-                                navController = navController
+                                mainViewModel = viewModel
                             )
                         }
                     }

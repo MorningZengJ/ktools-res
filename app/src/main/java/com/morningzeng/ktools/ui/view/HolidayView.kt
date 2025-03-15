@@ -58,7 +58,10 @@ import androidx.navigation.NavHostController
 import com.morningzeng.ktools.enums.DragAnchors
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
+import com.morningzeng.ktools.utils.ChineseCalendar
 import com.morningzeng.ktools.vm.HolidayViewModel
+import com.morningzeng.ktools.vm.MainViewModel
+import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /**
@@ -68,7 +71,8 @@ import kotlin.math.roundToInt
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HolidayView(navController: NavHostController, viewModel: HolidayViewModel = hiltViewModel()) {
+fun HolidayView(mainViewModel: MainViewModel, viewModel: HolidayViewModel = hiltViewModel()) {
+    val navController = mainViewModel.navController()
     // holidays状态变量，用于存储节假日列表，remember 用于在重组（recomposition） 时记住这个状态
     val holidays by viewModel.allHoliday.collectAsState()
     // 刷新状态
@@ -77,6 +81,7 @@ fun HolidayView(navController: NavHostController, viewModel: HolidayViewModel = 
     val pullRefreshState = rememberPullToRefreshState()
 
     LaunchedEffect(Unit) {
+        mainViewModel.modifyTopBarTitle("${ChineseCalendar(LocalDate.now())}")
         viewModel.refreshTrigger.collect {
             viewModel.refresh()
         }
