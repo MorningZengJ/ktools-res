@@ -26,6 +26,12 @@ data class Holiday(
     @ColumnInfo(name = "calendar_type") var calendarType: CalendarType = CalendarType.SOLAR
 ) : Parcelable {
     @Transient
+    var tempCalendar: ChineseCalendar? = null
+
+    @Transient
+    var tempYear = -1
+
+    @Transient
     var distanceValue = -1
 
     constructor(parcel: Parcel) : this(
@@ -81,19 +87,11 @@ data class Holiday(
 
     fun desc(): String {
         val now = LocalDate.now()
-        var year: Int = if (year == null) now.year else {
-            if (year!! < now.year) now.year else year!!
-        }
-        val holiday = ChineseCalendar(year, month!!, day!!, calendarType).date
-        year += if (now.isAfter(holiday)) 1 else 0
-        val calendar = ChineseCalendar(
-            year, month!!, day!!, calendarType
-        )
-        val nowCC = ChineseCalendar(now)
-        val distance = nowCC.distance(calendar)
+        val calendar = this.tempCalendar(now)
+        val distance = this.distance()
 
         val anniversary = if (this.year == null) "" else {
-            "，${year - this.year!!} 周年"
+            "，${this.tempYear - this.year!!} 周年"
         }
         if (distance == 0) {
             return "今天是$title$anniversary"
@@ -101,21 +99,27 @@ data class Holiday(
         return "距离${title}【阳历：${calendar.solar}，阴历：${calendar.lunar}$anniversary】还有 $distance 天"
     }
 
-    fun distance(): Int {
+    fun distance(now: LocalDate = LocalDate.now()): Int {
         if (distanceValue == -1) {
-            val now = LocalDate.now()
-            var year: Int = if (year == null) now.year else {
-                if (year!! < now.year) now.year else year!!
-            }
-            val holiday = ChineseCalendar(year, month!!, day!!, calendarType).date
-            year += if (now.isAfter(holiday)) 1 else 0
-            val calendar = ChineseCalendar(
-                year, month!!, day!!, calendarType
-            )
+            val calendar = this.tempCalendar(now)
             val nowCC = ChineseCalendar(now)
             distanceValue = nowCC.distance(calendar)
         }
         return distanceValue
+    }
+
+    fun tempCalendar(date: LocalDate): ChineseCalendar {
+        if (tempCalendar == null) {
+            this.tempYear = if (year == null) date.year else {
+                if (year!! < date.year) date.year else year!!
+            }
+            val holiday = ChineseCalendar(this.tempYear, month!!, day!!, calendarType).date
+            this.tempYear += if (date.isAfter(holiday)) 1 else 0
+            tempCalendar = ChineseCalendar(
+                this.tempYear, month!!, day!!, calendarType
+            )
+        }
+        return tempCalendar!!
     }
 
     override fun writeToParcel(parcel: Parcel, flags: Int) {

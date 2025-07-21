@@ -201,7 +201,7 @@ data class Lunar(
         val leap = getBitInt(days, 4, 13)
         var loopend = leap
         if (!this.leap) {
-            loopend = month - if (month < leap || leap == 0) 1 else 0
+            loopend = month - (if (month <= leap || leap == 0) 1 else 0)
         }
         var offset = 0
         (0..<loopend).forEach {
