@@ -8,6 +8,7 @@ import androidx.room.PrimaryKey
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.utils.ChineseCalendar
+import com.squareup.moshi.JsonClass
 import java.time.LocalDate
 import java.time.Year
 
@@ -16,6 +17,7 @@ import java.time.Year
  * @since 2025-02-11
  */
 @Entity(tableName = "holiday")
+@JsonClass(generateAdapter = true)
 data class Holiday(
     @PrimaryKey(autoGenerate = true) var id: Long = 0,
     @ColumnInfo(name = "title") var title: String = "",

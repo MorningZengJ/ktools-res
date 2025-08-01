@@ -11,15 +11,10 @@ import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
-import com.morningzeng.ktools.retrofit.JustMySocksService
+import com.morningzeng.ktools.service.retrofit.JustMySocksService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import retrofit2.Retrofit
 import javax.inject.Inject

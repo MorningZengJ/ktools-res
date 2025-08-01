@@ -10,12 +10,7 @@ import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.entity.Holiday
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -38,7 +33,7 @@ class HolidayRepository @Inject constructor(private val holidayDAO: HolidayDAO) 
 @HiltViewModel
 class HolidayViewModel @Inject constructor(
     application: Application,
-    private val holidayRepository: HolidayRepository
+    private val holidayRepository: HolidayRepository,
 ) : AndroidViewModel(application) {
 
     private val _allHolidays = MutableStateFlow<List<Holiday>>(emptyList())

@@ -1,4 +1,4 @@
-package com.morningzeng.ktools.retrofit
+package com.morningzeng.ktools.service.retrofit
 
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
 import retrofit2.Response
