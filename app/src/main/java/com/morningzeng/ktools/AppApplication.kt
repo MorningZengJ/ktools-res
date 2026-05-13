@@ -1,4 +1,4 @@
-package com.morningzeng
+package com.morningzeng.ktools
 
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp

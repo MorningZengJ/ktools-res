@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew assembleDebug)",
+      "Bash(./gradlew assembleDebug --stacktrace)",
+      "Bash(./gradlew assembleDebug --info)",
+      "Bash(./gradlew assembleDebug --debug)",
+      "Bash(JAVA_HOME=\"C:\\\\Users\\\\zengc\\\\AppData\\\\Local\\\\Programs\\\\Android Studio\\\\jbr\" ./gradlew assembleDebug)"
+    ]
+  }
+}

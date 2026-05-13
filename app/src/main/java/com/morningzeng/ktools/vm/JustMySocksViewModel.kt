@@ -6,17 +6,15 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.morningzeng.ktools.di.annotations.JustMySocksRetrofit
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
-import com.morningzeng.ktools.service.retrofit.JustMySocksService
+import com.morningzeng.ktools.service.repository.JustMySocksRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import retrofit2.Retrofit
 import javax.inject.Inject
 
 /**
@@ -27,7 +25,7 @@ import javax.inject.Inject
 class JustMySocksViewModel @Inject constructor(
     application: Application,
     private val dataStore: DataStore<Preferences>,
-    @JustMySocksRetrofit private val retrofit: Retrofit
+    private val repository: JustMySocksRepository
 ) :
     AndroidViewModel(application) {
 
@@ -70,8 +68,7 @@ class JustMySocksViewModel @Inject constructor(
                     delay(100)
                     throw IllegalArgumentException("service or id is blank")
                 }
-                val client = retrofit.create(JustMySocksService::class.java)
-                val response = client.search(config.service, config.id)
+                val response = repository.getBandwidth(config.service, config.id)
 
                 response.body()?.let { _data.value = it }
                 _loadState.value = LoadState.FINISH

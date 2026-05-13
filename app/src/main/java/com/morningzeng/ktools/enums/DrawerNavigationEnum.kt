@@ -1,22 +1,12 @@
 package com.morningzeng.ktools.enums
 
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.navArgument
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.seal.IconType
-import com.morningzeng.ktools.ui.view.HolidayEditorView
 import com.morningzeng.ktools.ui.view.HolidayView
-import com.morningzeng.ktools.ui.view.JustMySocksEditorView
 import com.morningzeng.ktools.ui.view.JustMySocksView
 import com.morningzeng.ktools.ui.view.SettingsView
 import com.morningzeng.ktools.vm.MainViewModel
@@ -34,59 +24,15 @@ enum class DrawerNavigationEnum(
     ) -> Unit
 ) {
 
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    Holiday("Holiday", IconType.VI(Icons.Outlined.DateRange), "holiday", { HolidayView(it) }) {
-        override fun childrenNav(builder: NavGraphBuilder, mainViewModel: MainViewModel) {
-            builder.composable(
-                "holiday_editor?{holidayId}",
-                arguments = listOf(navArgument("holidayId") {
-                    type = NavType.LongType
-                    defaultValue = -1
-                })
-            ) { entry ->
-                val holidayId = entry.arguments?.getLong("holidayId")
-                HolidayEditorView(mainViewModel, holidayId)
-            }
-        }
-    },
+    Holiday("Holiday", IconType.VI(Icons.Outlined.DateRange), "holiday", { HolidayView(it) }),
     JustMySocks(
         "Just My Socks",
         IconType.PI(R.drawable.outline_vpn_key_24),
         "just_my_socks",
-        { JustMySocksView(it) }) {
-        override fun childrenNav(builder: NavGraphBuilder, mainViewModel: MainViewModel) {
-            builder.composable("just_my_socks_editor") {
-                JustMySocksEditorView(mainViewModel)
-            }
-        }
-    },
-    Settings("Settings", IconType.VI(Icons.Outlined.Settings), "settings", { SettingsView(it) }) {
-        override fun childrenNav(builder: NavGraphBuilder, mainViewModel: MainViewModel) {
-        }
-    },
+        { JustMySocksView(it) }
+    ),
+    Settings("Settings", IconType.VI(Icons.Outlined.Settings), "settings", { SettingsView(it) }),
 
     ;
-
-    abstract fun childrenNav(builder: NavGraphBuilder, mainViewModel: MainViewModel)
-
-    companion object {
-        @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-        @Composable
-        fun NavHostWithHolidayNav(
-            modifier: Modifier,
-            mainViewModel: MainViewModel
-        ) {
-            NavHost(
-                navController = mainViewModel.navController(),
-                startDestination = Holiday.route,
-                modifier = modifier
-            ) {
-                DrawerNavigationEnum.entries.forEach { nav ->
-                    composable(nav.route) { nav.component(mainViewModel) }
-                    nav.childrenNav(this, mainViewModel)
-                }
-            }
-        }
-    }
 
 }

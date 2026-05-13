@@ -50,6 +50,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.morningzeng.ktools.enums.DrawerNavigationEnum
 import com.morningzeng.ktools.model.seal.IconType
+import com.morningzeng.ktools.ui.navigation.AppNavGraph
 import com.morningzeng.ktools.ui.theme.KToolsTheme
 import com.morningzeng.ktools.vm.MainViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -128,7 +129,7 @@ class MainActivity : ComponentActivity() {
                             },
                             modifier = Modifier.fillMaxSize()
                         ) { innerPadding ->
-                            DrawerNavigationEnum.NavHostWithHolidayNav(
+                            AppNavGraph(
                                 modifier = Modifier.padding(innerPadding),
                                 mainViewModel = viewModel
                             )

@@ -3,7 +3,6 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.devtools.ksp)
-    id("kotlin-kapt")
     alias(libs.plugins.google.dagger.hilt.android)
 }
 
@@ -73,9 +72,9 @@ dependencies {
     implementation(libs.zetetic.database.sqlcipher)
 
     implementation(libs.google.dagger.hilt.android)
-    kapt(libs.google.dagger.hilt.compiler)
+    ksp(libs.google.dagger.hilt.compiler)
     implementation(libs.android.hilt.navigation.compose)
-    kapt(libs.android.hilt.compiler)
+    ksp(libs.android.hilt.compiler)
 
     implementation(libs.squareup.retrofit2)
     implementation(libs.squareup.retrofit2.converter.moshi)
