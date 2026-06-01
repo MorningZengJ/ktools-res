@@ -166,12 +166,12 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
             .fillMaxWidth()
             .onGloballyPositioned { itemWidth = it.size.width }
     ) {
-        // 操作按钮背景
+        // 操作按钮背景 - 放在右侧
         Row(
             modifier = Modifier
+                .align(Alignment.CenterEnd)
                 .requiredWidth(endActionWidth)
                 .requiredHeight(height.value)
-                .offset { IntOffset(x = itemWidth + state.requireOffset().roundToInt(), y = 0) }
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.error),
             horizontalArrangement = Arrangement.End,
@@ -201,7 +201,7 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
             }
         }
 
-        // 主要内容卡片
+        // 主要内容卡片 - 覆盖在按钮上方
         Row(
             modifier = Modifier
                 .fillMaxWidth()

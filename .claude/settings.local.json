@@ -13,7 +13,12 @@
       "Bash(where java *)",
       "Bash(export JAVA_HOME=\"C:/Users/zengc/.jdks/corretto-21.0.9\")",
       "Bash(cd C:/Users/zengc/AndroidStudioProjects/KTools)",
-      "Bash(./gradlew --version)"
+      "Bash(./gradlew --version)",
+      "Bash(git rebase *)",
+      "Bash(adb devices *)",
+      "Bash(./gradlew installDebug)",
+      "Bash(adb install *)",
+      "Bash(adb shell *)"
     ]
   }
 }
