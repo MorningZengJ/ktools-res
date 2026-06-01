@@ -4,6 +4,22 @@
 
 KTools 是一个个人工具类 Android 应用，采用单 Activity + Jetpack Compose 架构。包名 `com.morningzeng.ktools`，作者 Morning Zeng。
 
+## 项目目标
+
+- 长期可维护
+- AI 可持续协作
+- 模块清晰
+- 避免大文件
+- 易于扩展
+
+## 架构原则
+
+- feature-first
+- 单向依赖
+- 单一职责
+- 低耦合
+- 高内聚
+
 ## 技术栈
 
 - **UI**: Jetpack Compose + Material3（支持动态取色、暗色主题）
@@ -30,6 +46,7 @@ app/src/main/java/com/morningzeng/
 │   ├── model/                 # Constants、dto/、entity/、seal/
 │   ├── service/               # retrofit/JustMySocksService（Retrofit 接口）
 │   ├── ui/compose/            # DraggableFloatingButton、LinearProgressIndicatorT（自定义组件）
+│   ├── ui/navigation/         # AppNavGraph（导航图）
 │   ├── ui/theme/              # Color、Theme、Type
 │   ├── ui/view/               # HolidayView、JustMySocksView、SettingsView 及其 EditorView
 │   ├── utils/                 # ChineseCalendar（农历）、HumanUtils、MoshiUtils、NumberUtils
@@ -89,3 +106,5 @@ ViewModel 通过 Hilt `@HiltViewModel` 注入，持有 DAO 和 DataStore 引用�
 - Release 未启用混淆和代码收缩
 - `service/impl/` 和 `support/` 目录为空，可能为预留但未实现
 - Settings 功能为占位，未实现
+- HolidayEditorView.kt 文件较大（357 行），接近 300 行拆分阈值
+- 部分硬编码中文字符串存在（如 "编辑节日"、"名称" 等）

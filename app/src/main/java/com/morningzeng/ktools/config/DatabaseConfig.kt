@@ -29,6 +29,7 @@ abstract class DatabaseConfig : RoomDatabase() {
                     "k_tools"
                 )
                     .openHelperFactory(SupportFactory(SQLiteDatabase.getBytes(passphrase.toCharArray())))
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                 INSTANCE = build
                 build
