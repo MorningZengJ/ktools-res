@@ -110,6 +110,8 @@ data class Holiday(
         return distanceValue
     }
 
+    fun distanceDays(): Int = distance()
+
     fun tempCalendar(date: LocalDate): ChineseCalendar {
         if (tempCalendar == null) {
             this.tempYear = if (year == null) date.year else {

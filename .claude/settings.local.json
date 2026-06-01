@@ -5,7 +5,15 @@
       "Bash(./gradlew assembleDebug --stacktrace)",
       "Bash(./gradlew assembleDebug --info)",
       "Bash(./gradlew assembleDebug --debug)",
-      "Bash(JAVA_HOME=\"C:\\\\Users\\\\zengc\\\\AppData\\\\Local\\\\Programs\\\\Android Studio\\\\jbr\" ./gradlew assembleDebug)"
+      "Bash(JAVA_HOME=\"C:\\\\Users\\\\zengc\\\\AppData\\\\Local\\\\Programs\\\\Android Studio\\\\jbr\" ./gradlew assembleDebug)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(./gradlew clean *)",
+      "Bash(java -version)",
+      "Bash(where java *)",
+      "Bash(export JAVA_HOME=\"C:/Users/zengc/.jdks/corretto-21.0.9\")",
+      "Bash(cd C:/Users/zengc/AndroidStudioProjects/KTools)",
+      "Bash(./gradlew --version)"
     ]
   }
 }

@@ -1,44 +1,25 @@
 package com.morningzeng.ktools.ui.view
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Done
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -46,6 +27,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.HolidayViewModel
 import com.morningzeng.ktools.vm.MainViewModel
 import kotlinx.coroutines.flow.filter
@@ -65,68 +47,183 @@ fun HolidayEditorView(
 ) {
     val navController = mainViewModel.navController()
     val holidayN by viewModel.holiday.collectAsState()
+
     LaunchedEffect(Unit) {
-        mainViewModel.modifyTopBarTitle("编辑节日")
+        mainViewModel.modifyTopBarTitle(if (holidayId!! > 0) "编辑节日" else "新建节日")
         viewModel.getHoliday(holidayId!!)
     }
+
     holidayN?.let { holiday ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .background(MaterialTheme.colorScheme.background)
         ) {
             var title by remember { mutableStateOf(holiday.title) }
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                label = { Text("名称") },
-                modifier = Modifier.fillMaxWidth()
-            )
 
-            CalendarPickerDialog(holiday) { }
-            DropdownMenuT(
-                modifier = Modifier.fillMaxWidth(), "节日类型",
-                holiday.holidayType,
-                HolidayType.entries,
-                { holiday.holidayType = it },
-                readOnly = true,
-                textConvert = { it.desc },
-                itemContent = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            painter = it.painter(),
-                            contentDescription = it.desc,
-                            tint = Color.Unspecified,
-                        )
-                        Text(it.desc)
-                    }
-                }
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                OutlinedButton(onClick = {
-                    holiday.title = title
-                    if (holidayId!! > 0) {
-                        viewModel.updateHoliday(holiday)
-                    } else {
-                        viewModel.insertHoliday(holiday)
-                    }
-                    viewModel.triggerRefresh()
-                    navController.popBackStack()
-                }) {
-                    Icon(Icons.Filled.Done, contentDescription = "Save")
-                    Text("保存")
+                // 基本信息卡片
+                EditorCard(
+                    title = "基本信息",
+                    icon = Icons.Outlined.Info
+                ) {
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        label = { Text("名称") },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                        )
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    CalendarPickerDialog(holiday) { }
                 }
+
+                // 类型选择卡片
+                EditorCard(
+                    title = "节日类型",
+                    icon = Icons.Outlined.Star
+                ) {
+                    DropdownMenuT(
+                        modifier = Modifier.fillMaxWidth(),
+                        "节日类型",
+                        holiday.holidayType,
+                        HolidayType.entries,
+                        { holiday.holidayType = it },
+                        readOnly = true,
+                        textConvert = { it.desc },
+                        itemContent = {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    painter = it.painter(),
+                                    contentDescription = it.desc,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = it.desc,
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                            }
+                        }
+                    )
+                }
+
+                // 保存按钮
+                Button(
+                    onClick = {
+                        holiday.title = title
+                        if (holidayId!! > 0) {
+                            viewModel.updateHoliday(holiday)
+                        } else {
+                            viewModel.insertHoliday(holiday)
+                        }
+                        viewModel.triggerRefresh()
+                        navController.popBackStack()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = Color.White
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(
+                        defaultElevation = 4.dp,
+                        pressedElevation = 2.dp
+                    )
+                ) {
+                    Icon(
+                        Icons.Filled.Done,
+                        contentDescription = "Save",
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "保存",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                // 底部间距
+                Spacer(modifier = Modifier.height(32.dp))
             }
+        }
+    }
+}
+
+@Composable
+private fun EditorCard(
+    title: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 4.dp,
+                shape = RoundedCornerShape(20.dp),
+                ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
+                spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
+            ),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp)
+        ) {
+            // 卡片标题
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            // 内容
+            content()
         }
     }
 }
@@ -157,6 +254,7 @@ fun CalendarPickerDialog(holiday: Holiday, onValueChange: (Holiday) -> Unit) {
             .filter { it is PressInteraction.Release }
             .collect { showDatePicker = true }
     }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = dateText,
@@ -164,65 +262,119 @@ fun CalendarPickerDialog(holiday: Holiday, onValueChange: (Holiday) -> Unit) {
             readOnly = true,
             label = { Text(calendarType.desc) },
             interactionSource = interactionSource,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+            )
         )
 
         if (showDatePicker) {
             DatePickerDialog(
                 onDismissRequest = { showDatePicker = false },
                 confirmButton = {
-                    OutlinedButton(onClick = {
-                        showDatePicker = false
-                        holiday.year = if (ignoreYear) null else year
-                        holiday.month = month
-                        holiday.day = day
-                        holiday.calendarType = calendarType
-                        onValueChange(holiday)
-                        dateText = holiday.dateString()
-                    }) {
+                    Button(
+                        onClick = {
+                            showDatePicker = false
+                            holiday.year = if (ignoreYear) null else year
+                            holiday.month = month
+                            holiday.day = day
+                            holiday.calendarType = calendarType
+                            onValueChange(holiday)
+                            dateText = holiday.dateString()
+                        },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
                         Icon(Icons.Filled.Done, contentDescription = "Save")
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text("确定")
                     }
                 },
                 dismissButton = {
-                    OutlinedButton(onClick = { showDatePicker = false }) {
+                    OutlinedButton(
+                        onClick = { showDatePicker = false },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
                         Icon(Icons.Filled.Clear, contentDescription = "Close")
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text("取消")
                     }
-                }
+                },
+                shape = RoundedCornerShape(24.dp),
+                tonalElevation = 8.dp
             ) {
                 Column(
-                    modifier = Modifier,
+                    modifier = Modifier.padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    // 日历类型选择
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("年")
-                        Switch(
-                            checked = !ignoreYear,
-                            onCheckedChange = { ignoreYear = !ignoreYear },
-                        )
+                        // 年份开关
                         Row(
-                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "年",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Switch(
+                                checked = !ignoreYear,
+                                onCheckedChange = { ignoreYear = !ignoreYear },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = MaterialTheme.colorScheme.primary,
+                                    checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
+                                )
+                            )
+                        }
+
+                        // 公历/农历选择
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("公历")
-                            RadioButton(
+                            FilterChip(
                                 selected = calendarType == CalendarType.SOLAR,
                                 onClick = { calendarType = CalendarType.SOLAR },
+                                label = { Text("公历") },
+                                shape = RoundedCornerShape(8.dp)
                             )
-                            Text("农历")
-                            RadioButton(
+                            FilterChip(
                                 selected = calendarType == CalendarType.LUNAR,
                                 onClick = { calendarType = CalendarType.LUNAR },
+                                label = { Text("农历") },
+                                shape = RoundedCornerShape(8.dp)
                             )
                         }
                     }
 
-                    Text(date)
+                    // 日期预览
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    ) {
+                        Text(
+                            text = date,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
+
+                    // 日期选择器
                     CalendarPicker(year, month, day, ignoreYear) { y, m, d ->
                         year = y
                         month = m
@@ -230,7 +382,8 @@ fun CalendarPickerDialog(holiday: Holiday, onValueChange: (Holiday) -> Unit) {
                         val endDay = YearMonth.of(year, month).lengthOfMonth()
                         if (day > endDay) day = endDay
                     }
-                    Spacer(Modifier.height(16.dp))
+
+                    Spacer(Modifier.height(8.dp))
                 }
             }
         }
@@ -253,21 +406,22 @@ fun CalendarPicker(
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (!ignoreYear) {
             val years = (maxYear - 50..maxYear).toList()
             DropdownMenuT(
-                modifier = Modifier.width(100.dp),
+                modifier = Modifier.weight(1f),
                 "年",
                 year,
                 years,
                 { onValueChange(it, month, day) },
-                tConvert = { it.toIntOrNull() ?: maxYear })
+                tConvert = { it.toIntOrNull() ?: maxYear }
+            )
         }
         DropdownMenuT(
-            modifier = Modifier.width(100.dp),
+            modifier = Modifier.weight(1f),
             "月",
             month,
             (1..12).toList(),
@@ -275,7 +429,7 @@ fun CalendarPicker(
             true
         )
         DropdownMenuT(
-            modifier = Modifier.width(100.dp),
+            modifier = Modifier.weight(1f),
             "日",
             day,
             dayRange,
@@ -330,6 +484,11 @@ fun <T> DropdownMenuT(
                 .fillMaxWidth()
                 .menuAnchor(MenuAnchorType.PrimaryEditable),
             label = { Text(title) },
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+            ),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Number,
                 imeAction = ImeAction.Done
@@ -338,7 +497,9 @@ fun <T> DropdownMenuT(
         ExposedDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.heightIn(max = itemHeight * 5)
+            modifier = Modifier
+                .heightIn(max = itemHeight * 5)
+                .clip(RoundedCornerShape(12.dp))
         ) {
             filters.forEach {
                 DropdownMenuItem(

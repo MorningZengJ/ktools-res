@@ -24,6 +24,18 @@ data class JustMySocksDTO(
         return counter.toFloat().div(total.toFloat())
     }
 
+    fun total(): String {
+        return if (total == -1L) "N/A" else total.sizeHumanReadable()
+    }
+
+    fun used(): String {
+        return counter.sizeHumanReadable()
+    }
+
+    fun remaining(): String {
+        return if (total == -1L) "N/A" else (total - counter).sizeHumanReadable()
+    }
+
     fun countdown(): Long {
         val now = LocalDateTime.now()
         val resetDate = if (now.dayOfMonth > reset) {

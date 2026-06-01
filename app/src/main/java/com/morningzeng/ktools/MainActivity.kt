@@ -6,41 +6,31 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material3.DrawerState
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDrawerState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -51,7 +41,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.morningzeng.ktools.enums.DrawerNavigationEnum
 import com.morningzeng.ktools.model.seal.IconType
 import com.morningzeng.ktools.ui.navigation.AppNavGraph
-import com.morningzeng.ktools.ui.theme.KToolsTheme
+import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.MainViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -66,68 +56,47 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             KToolsTheme {
-                // 管理抽屉的打开/关闭状态。使用 rememberDrawerState 来创建并在重组中记住该状态
                 val drawerState = rememberDrawerState(DrawerValue.Closed)
-                // 启动协程以打开和关闭抽屉
                 val coroutineScope = rememberCoroutineScope()
                 val viewModel = hiltViewModel<MainViewModel>()
                 val topBarTitle by viewModel.topBarTitle
+                val currentRoute by viewModel.currentRoute.collectAsState()
+                val navController = viewModel.navController()
 
                 ModalNavigationDrawer(
                     drawerState = drawerState,
-                    // 定义抽屉内容
                     drawerContent = {
-                        ModalDrawerSheet {
-                            // 抽屉头部区域
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(Color.LightGray)
-                                    .padding(16.dp),
-                                horizontalAlignment = Alignment.Start,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.head_image),
-                                    contentDescription = "head image",
-                                    modifier = Modifier
-                                        .size(80.dp)
-                                        .clip(CircleShape),
-                                    contentScale = ContentScale.Crop
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                // 用户名
-                                Text(
-                                    text = "MorningZeng",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp
-                                )
-                                // 邮箱
-                                Text(
-                                    text = "zengchennihon@gmail.com",
-                                    fontSize = 14.sp
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            DrawerNavigation(viewModel.navController(), coroutineScope, drawerState)
+                        ModalDrawerSheet(
+                            drawerContainerColor = MaterialTheme.colorScheme.surface,
+                            drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
+                        ) {
+                            DrawerContent(
+                                viewModel = viewModel,
+                                onNavigate = { route ->
+                                    navController.navigate(route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                    coroutineScope.launch { drawerState.close() }
+                                }
+                            )
                         }
                     },
-                    // 定义屏幕主要内容
                     content = {
                         Scaffold(
                             topBar = {
-                                TopAppBar(
-                                    title = { Text(text = topBarTitle) },
-                                    navigationIcon = {
-                                        IconButton(onClick = {
-                                            coroutineScope.launch { drawerState.open() }
-                                        }) {
-                                            Icon(Icons.Filled.Menu, "Menu")
-                                        }
+                                ModernTopBar(
+                                    title = topBarTitle,
+                                    currentRoute = currentRoute,
+                                    onMenuClick = {
+                                        coroutineScope.launch { drawerState.open() }
                                     }
                                 )
                             },
-                            modifier = Modifier.fillMaxSize()
+                            containerColor = MaterialTheme.colorScheme.background
                         ) { innerPadding ->
                             AppNavGraph(
                                 modifier = Modifier.padding(innerPadding),
@@ -141,40 +110,262 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DrawerNavigation(
-    navController: NavHostController,
-    coroutineScope: CoroutineScope,
-    drawerState: DrawerState
+private fun ModernTopBar(
+    title: String,
+    currentRoute: String?,
+    onMenuClick: () -> Unit
 ) {
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    TopAppBar(
+        title = {
+            AnimatedContent(
+                targetState = title,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(300)) togetherWith
+                    fadeOut(animationSpec = tween(300))
+                },
+                label = "title_animation"
+            ) { targetTitle ->
+                Text(
+                    text = targetTitle,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontWeight = FontWeight.Light
+                )
+            }
+        },
+        navigationIcon = {
+            IconButton(
+                onClick = onMenuClick,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .clip(RoundedCornerShape(12.dp))
+            ) {
+                Icon(
+                    Icons.Filled.Menu,
+                    contentDescription = "Menu",
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Transparent,
+            titleContentColor = MaterialTheme.colorScheme.onBackground
+        ),
+        modifier = Modifier.padding(horizontal = 8.dp)
+    )
+}
+
+@Composable
+private fun DrawerContent(
+    viewModel: MainViewModel,
+    onNavigate: (String) -> Unit
+) {
+    val navBackStackEntry by viewModel.navController().currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
-    DrawerNavigationEnum.entries.forEach { nav ->
-        NavigationDrawerItem(
-            label = { Text(text = nav.title) },
-            icon = { IconTypeCompose(nav) },
-            selected = currentDestination?.hierarchy?.any { it.route == nav.route } == true,
-            onClick = {
-                navController.navigate(nav.route) {
-                    popUpTo(navController.graph.findStartDestination().id) {
-                        saveState = true
-                    }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-                coroutineScope.launch {
-                    drawerState.close()
-                }
+    // 更新当前路由
+    LaunchedEffect(currentDestination) {
+        viewModel.updateCurrentRoute(currentDestination?.route)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp)
+    ) {
+        // 抽屉头部 - 简约优雅
+        DrawerHeader()
+
+        Spacer(modifier = Modifier.height(40.dp))
+
+        // 导航项
+        DrawerNavigationEnum.entries.forEach { nav ->
+            val isSelected = currentDestination?.hierarchy?.any { it.route == nav.route } == true
+
+            ModernDrawerItem(
+                label = nav.title,
+                icon = getIconForNav(nav),
+                isSelected = isSelected,
+                onClick = { onNavigate(nav.route) }
+            )
+
+            if (nav != DrawerNavigationEnum.entries.last()) {
+                Spacer(modifier = Modifier.height(4.dp))
             }
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        // 底部信息
+        DrawerFooter()
+    }
+}
+
+@Composable
+private fun DrawerHeader() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.Start
+    ) {
+        // 头像 - 带微妙的阴影
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .shadow(
+                    elevation = 8.dp,
+                    shape = CircleShape,
+                    ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                    spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                )
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer)
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.head_image),
+                contentDescription = "head image",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // 用户名
+        Text(
+            text = "MorningZeng",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Medium
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        // 邮箱
+        Text(
+            text = "zengchennihon@gmail.com",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
 @Composable
-fun IconTypeCompose(nav: DrawerNavigationEnum) {
-    when (nav.icon) {
-        is IconType.VI -> Icon(nav.icon.iv, nav.title)
-        is IconType.PI -> Image(painterResource(nav.icon.id), nav.title)
+private fun ModernDrawerItem(
+    label: String,
+    icon: ImageVector,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val backgroundColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            Color.Transparent
+        },
+        animationSpec = tween(200),
+        label = "item_background"
+    )
+
+    val contentColor by animateColorAsState(
+        targetValue = if (isSelected) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(200),
+        label = "item_content"
+    )
+
+    val indicatorWidth by animateDpAsState(
+        targetValue = if (isSelected) 3.dp else 0.dp,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "indicator_width"
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(backgroundColor)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // 选中指示器
+        Box(
+            modifier = Modifier
+                .width(indicatorWidth)
+                .height(24.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(MaterialTheme.colorScheme.primary)
+        )
+
+        if (isSelected) {
+            Spacer(modifier = Modifier.width(12.dp))
+        }
+
+        // 图标
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = contentColor,
+            modifier = Modifier.size(22.dp)
+        )
+
+        Spacer(modifier = Modifier.width(16.dp))
+
+        // 文字
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall,
+            color = contentColor,
+            fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal
+        )
+    }
+}
+
+@Composable
+private fun DrawerFooter() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 16.dp),
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+
+        Text(
+            text = "KTools v1.0",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = "© 2025 Morning Zeng",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+private fun getIconForNav(nav: DrawerNavigationEnum): ImageVector {
+    return when (nav) {
+        DrawerNavigationEnum.Holiday -> Icons.Outlined.DateRange
+        DrawerNavigationEnum.JustMySocks -> Icons.Outlined.Info
+        DrawerNavigationEnum.Settings -> Icons.Outlined.Settings
     }
 }

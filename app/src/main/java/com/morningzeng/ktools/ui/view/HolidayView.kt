@@ -2,33 +2,35 @@ package com.morningzeng.ktools.ui.view
 
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.exponentialDecay
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,6 +39,7 @@ import androidx.navigation.NavHostController
 import com.morningzeng.ktools.enums.DragAnchors
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
+import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.utils.ChineseCalendar
 import com.morningzeng.ktools.vm.HolidayViewModel
 import com.morningzeng.ktools.vm.MainViewModel
@@ -52,11 +55,8 @@ import kotlin.math.roundToInt
 @Composable
 fun HolidayView(mainViewModel: MainViewModel, viewModel: HolidayViewModel = hiltViewModel()) {
     val navController = mainViewModel.navController()
-    // holidays状态变量，用于存储节假日列表，remember 用于在重组（recomposition） 时记住这个状态
     val holidays by viewModel.allHoliday.collectAsState()
-    // 刷新状态
     val refreshing by viewModel.refreshing.collectAsState()
-    // 下拉刷新状态
     val pullRefreshState = rememberPullToRefreshState()
 
     LaunchedEffect(Unit) {
@@ -66,25 +66,60 @@ fun HolidayView(mainViewModel: MainViewModel, viewModel: HolidayViewModel = hilt
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         PullToRefreshBox(
             modifier = Modifier.align(Alignment.TopCenter),
             state = pullRefreshState,
             isRefreshing = refreshing,
             onRefresh = { viewModel.refresh() }
         ) {
-            // LazyColumn 是一个可滚动的列表，类似于 RecyclerView，但更高效
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 8.dp,
+                    bottom = 100.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(items = holidays) { holiday ->
-                    SwipeItem(navController, holiday, viewModel)
+                itemsIndexed(
+                    items = holidays,
+                    key = { _: Int, item: Holiday -> item.id }
+                ) { index, holiday ->
+                    AnimatedVisibility(
+                        visible = true,
+                        enter = fadeIn(
+                            animationSpec = tween(
+                                durationMillis = 300,
+                                delayMillis = index * 50
+                            )
+                        ) + slideInVertically(
+                            animationSpec = tween(
+                                durationMillis = 300,
+                                delayMillis = index * 50
+                            ),
+                            initialOffsetY = { it / 2 }
+                        )
+                    ) {
+                        SwipeItem(navController, holiday, viewModel)
+                    }
                 }
             }
-            DraggableFloatingButton(modifier = Modifier, onClick = {
-                navController.navigate("holiday_editor")
-            }) {
-                Icon(Icons.Outlined.Add, contentDescription = "Add")
+
+            DraggableFloatingButton(
+                modifier = Modifier,
+                onClick = { navController.navigate("holiday_editor") }
+            ) {
+                Icon(
+                    Icons.Outlined.Add,
+                    contentDescription = "Add",
+                    tint = Color.White
+                )
             }
         }
     }
@@ -94,37 +129,32 @@ fun HolidayView(mainViewModel: MainViewModel, viewModel: HolidayViewModel = hilt
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: HolidayViewModel) {
-    // 获取当前屏幕的密度，用于进行像素和 dp 之间的转换。
     val density = LocalDensity.current
     var itemWidth by remember { mutableIntStateOf(0) }
     val endActionWidth = 120.dp
     val endActionWidthPx = with(density) { endActionWidth.toPx() }
-    // 拖动操作的锚点
+
     val anchors = DraggableAnchors {
         DragAnchors.START at 0f
         DragAnchors.END at -endActionWidthPx
     }
+
     val state = remember {
-        // 管理锚点拖动的状态
         AnchoredDraggableState(
             initialValue = DragAnchors.START,
             anchors = anchors,
-            // 设置位置阈值，当拖动距离超过一半时，会触发切换到下一个锚点。
             positionalThreshold = { distance: Float -> distance * 0.5f },
-            // 设置速度阈值，当拖动速度超过这个值时，也会触发切换到下一个锚点。
             velocityThreshold = { with(density) { 100.dp.toPx() } },
-            // 设置吸附动画的参数。
             snapAnimationSpec = spring(
                 stiffness = Spring.StiffnessMediumLow,
                 visibilityThreshold = 0.5f
             ),
-            // 设置衰减动画的参数。
             decayAnimationSpec = exponentialDecay(),
         )
     }
+
     val height = remember { mutableStateOf(0.dp) }
 
-    // 用于在协程中执行副作用操作，当 state.currentValue 改变时，会重新执行其中的代码
     LaunchedEffect(key1 = state.currentValue) {
         if (state.currentValue == DragAnchors.END) {
             state.animateTo(DragAnchors.START)
@@ -134,82 +164,120 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .onGloballyPositioned { itemWidth = it.size.width }) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .onGloballyPositioned { height.value = with(density) { it.size.height.toDp() } }
-                .offset {
-                    IntOffset(
-                        x = state.requireOffset().roundToInt(),
-                        y = 0
-                    )
-                }
-                .anchoredDraggable(state, Orientation.Horizontal)
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.Start,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                painter = holiday.holidayType.painter(),
-                contentDescription = holiday.holidayType.desc,
-                tint = Color.Unspecified,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp)
-            ) {
-                Text(
-                    text = holiday.title,
-                    modifier = Modifier.fillMaxWidth(),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = holiday.desc(),
-                    modifier = Modifier.fillMaxWidth(),
-                    fontSize = 12.sp
-                )
-            }
-        }
+            .onGloballyPositioned { itemWidth = it.size.width }
+    ) {
+        // 操作按钮背景
         Row(
             modifier = Modifier
                 .requiredWidth(endActionWidth)
                 .requiredHeight(height.value)
-                // 将按钮组偏移到右侧，完全隐藏
-                .offset { IntOffset(x = itemWidth + state.requireOffset().roundToInt(), y = 0) },
+                .offset { IntOffset(x = itemWidth + state.requireOffset().roundToInt(), y = 0) }
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.error),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
                 modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
-                onClick = {
-                    navController.navigate("holiday_editor?${holiday.id}")
-                }) {
+                onClick = { navController.navigate("holiday_editor?${holiday.id}") }
+            ) {
                 Icon(
                     Icons.Outlined.Edit,
                     contentDescription = "Edit",
                     tint = Color.White,
-                    modifier = Modifier.size(27.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
             IconButton(
                 modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
-                onClick = {
-                    viewModel.deleteHoliday(holiday)
-                }) {
+                onClick = { viewModel.deleteHoliday(holiday) }
+            ) {
                 Icon(
                     Icons.Outlined.Delete,
                     contentDescription = "Delete",
                     tint = Color.White,
-                    modifier = Modifier.size(27.dp)
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+
+        // 主要内容卡片
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { height.value = with(density) { it.size.height.toDp() } }
+                .offset { IntOffset(x = state.requireOffset().roundToInt(), y = 0) }
+                .anchoredDraggable(state, Orientation.Horizontal)
+                .shadow(
+                    elevation = 2.dp,
+                    shape = RoundedCornerShape(16.dp),
+                    ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
+                    spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
+                )
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // 类型图标
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = holiday.holidayType.painter(),
+                    contentDescription = holiday.holidayType.desc,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp)
                 )
             }
 
+            Spacer(modifier = Modifier.width(16.dp))
+
+            // 文字内容
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = holiday.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = holiday.desc(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            // 距离天数
+            Column(
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(
+                    text = "${holiday.distanceDays()}",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Light
+                )
+                Text(
+                    text = "天",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
