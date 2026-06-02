@@ -39,6 +39,9 @@ interface HolidayDAO {
     @Query("SELECT * FROM holiday WHERE id = :id")
     suspend fun get(id: Long): Holiday?
 
+    @Query("SELECT * FROM holiday WHERE title LIKE '%' || :keyword || '%'")
+    fun searchByTitle(keyword: String): Flow<List<Holiday>>
+
     @Query("SELECT COUNT(*) FROM holiday")
     suspend fun count(): Int
 

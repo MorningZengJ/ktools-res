@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.dao.HolidayDAO
+import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.service.CalendarService
@@ -47,6 +48,47 @@ class HolidayViewModel @Inject constructor(
 
     private val _refreshTrigger = MutableSharedFlow<Unit>()
     val refreshTrigger: SharedFlow<Unit> = _refreshTrigger.asSharedFlow()
+
+    // 搜索相关状态
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    // 类型筛选状态
+    private val _selectedTypes = MutableStateFlow<Set<HolidayType>>(emptySet())
+    val selectedTypes: StateFlow<Set<HolidayType>> = _selectedTypes.asStateFlow()
+
+    val displayHolidays: StateFlow<List<Holiday>> = combine(
+        _searchQuery,
+        _selectedTypes,
+        _allHolidays
+    ) { query, types, holidays ->
+        holidays.filter { holiday ->
+            val matchesQuery = query.isBlank() || holiday.title.contains(query, ignoreCase = true)
+            val matchesType = types.isEmpty() || types.contains(holiday.holidayType)
+            matchesQuery && matchesType
+        }
+    }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(),
+            initialValue = emptyList()
+        )
+
+    val isSearching: StateFlow<Boolean> = _searchQuery
+        .map { it.isNotBlank() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(),
+            initialValue = false
+        )
+
+    val isFiltering: StateFlow<Boolean> = _selectedTypes
+        .map { it.isNotEmpty() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(),
+            initialValue = false
+        )
 
     init {
         refresh()
@@ -95,6 +137,40 @@ class HolidayViewModel @Inject constructor(
         viewModelScope.launch {
             _refreshTrigger.emit(Unit)
         }
+    }
+
+    /**
+     * 更新搜索关键词
+     */
+    fun updateSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
+    /**
+     * 清空搜索
+     */
+    fun clearSearch() {
+        _searchQuery.value = ""
+    }
+
+    /**
+     * 切换类型筛选
+     */
+    fun toggleType(type: HolidayType) {
+        _selectedTypes.value = _selectedTypes.value.let { types ->
+            if (types.contains(type)) {
+                types - type
+            } else {
+                types + type
+            }
+        }
+    }
+
+    /**
+     * 清空类型筛选
+     */
+    fun clearTypeFilter() {
+        _selectedTypes.value = emptySet()
     }
 
     /**

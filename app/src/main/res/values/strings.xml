@@ -94,6 +94,9 @@
     <string name="cd_close">Close</string>
     <string name="cd_menu">Menu</string>
     <string name="cd_head_image">head image</string>
+    <string name="cd_search">搜索</string>
+    <string name="cd_clear_search">清空搜索</string>
+    <string name="cd_type_filter">类型筛选</string>
 
     <!-- Drawer -->
     <string name="drawer_username">MorningZeng</string>
@@ -120,6 +123,15 @@
     <string name="theme_mode_dark">深色模式</string>
     <string name="settings_theme">主题</string>
     <string name="settings_theme_description">选择应用的主题模式</string>
+
+    <!-- Search -->
+    <string name="search_hint">搜索节假日…</string>
+    <string name="search_results_count">找到 %d 条结果</string>
+    <string name="search_no_results">无搜索结果</string>
+
+    <!-- Filter -->
+    <string name="filter_all_types">全部类型</string>
+    <string name="filter_selected_count">已选 %d 个类型</string>
 
     <!-- Notification -->
     <string name="notification_channel_name">节日提醒</string>

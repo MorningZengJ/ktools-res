@@ -42,7 +42,7 @@ enum class HolidayType(
     OTHER_FESTIVAL(10003, "其他节日", R.string.holiday_type_other_festival) {
         @Composable
         override fun painter(): Painter {
-            return painterResource(R.drawable.outline_send_time_extension_24)
+            return painterResource(R.drawable.outline_gift_24)
         }
     },
 
@@ -82,7 +82,7 @@ enum class HolidayType(
     CN(86, "中国节日", R.string.holiday_type_cn) {
         @Composable
         override fun painter(): Painter {
-            return painterResource(id = R.drawable.cn_24)
+            return painterResource(id = R.drawable.outline_lantern_24)
         }
     },
 
