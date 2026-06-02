@@ -23,6 +23,13 @@
     <string name="holiday_editor_year">年</string>
     <string name="holiday_editor_month">月</string>
     <string name="holiday_editor_day">日</string>
+    <string name="holiday_editor_weekday_sun">日</string>
+    <string name="holiday_editor_weekday_mon">一</string>
+    <string name="holiday_editor_weekday_tue">二</string>
+    <string name="holiday_editor_weekday_wed">三</string>
+    <string name="holiday_editor_weekday_thu">四</string>
+    <string name="holiday_editor_weekday_fri">五</string>
+    <string name="holiday_editor_weekday_sat">六</string>
 
     <!-- Holiday View -->
     <string name="holiday_desc_solar">阳历：%s</string>

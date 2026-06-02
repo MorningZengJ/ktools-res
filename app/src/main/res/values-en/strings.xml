@@ -23,6 +23,13 @@
     <string name="holiday_editor_year">Year</string>
     <string name="holiday_editor_month">Month</string>
     <string name="holiday_editor_day">Day</string>
+    <string name="holiday_editor_weekday_sun">Sun</string>
+    <string name="holiday_editor_weekday_mon">Mon</string>
+    <string name="holiday_editor_weekday_tue">Tue</string>
+    <string name="holiday_editor_weekday_wed">Wed</string>
+    <string name="holiday_editor_weekday_thu">Thu</string>
+    <string name="holiday_editor_weekday_fri">Fri</string>
+    <string name="holiday_editor_weekday_sat">Sat</string>
 
     <!-- Holiday View -->
     <string name="holiday_desc_solar">Solar: %s</string>
