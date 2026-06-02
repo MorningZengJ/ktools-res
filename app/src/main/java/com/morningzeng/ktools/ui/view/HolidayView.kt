@@ -9,9 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -25,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -35,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.morningzeng.ktools.R
@@ -43,20 +39,25 @@ import com.morningzeng.ktools.enums.DragAnchors
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.ui.theme.*
-import com.morningzeng.ktools.utils.ChineseCalendar
+import com.morningzeng.ktools.utils.calendar.ChineseCalendar
 import com.morningzeng.ktools.vm.HolidayViewModel
 import com.morningzeng.ktools.vm.MainViewModel
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /**
+ * 节假日列表页面
+ *
  * @author Morning Zeng
  * @since 2025-02-26
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HolidayView(mainViewModel: MainViewModel, viewModel: HolidayViewModel = hiltViewModel()) {
+fun HolidayView(
+    mainViewModel: MainViewModel,
+    viewModel: HolidayViewModel = hiltViewModel()
+) {
     val navController = mainViewModel.navController()
     val holidays by viewModel.allHoliday.collectAsState()
     val refreshing by viewModel.refreshing.collectAsState()
@@ -131,7 +132,11 @@ fun HolidayView(mainViewModel: MainViewModel, viewModel: HolidayViewModel = hilt
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: HolidayViewModel) {
+fun SwipeItem(
+    navController: NavHostController,
+    holiday: Holiday,
+    viewModel: HolidayViewModel
+) {
     val context = LocalContext.current
     val density = LocalDensity.current
     var itemWidth by remember { mutableIntStateOf(0) }
@@ -258,7 +263,14 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = holiday.desc(context),
+                    text = viewModel.calendarService.getDescription(
+                        context,
+                        holiday.title,
+                        holiday.year,
+                        holiday.month,
+                        holiday.day,
+                        holiday.calendarType
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -271,7 +283,7 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
                 horizontalAlignment = Alignment.End
             ) {
                 Text(
-                    text = "${holiday.distanceDays()}",
+                    text = "${viewModel.calendarService.calculateDistance(holiday.year, holiday.month, holiday.day, holiday.calendarType)}",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Light

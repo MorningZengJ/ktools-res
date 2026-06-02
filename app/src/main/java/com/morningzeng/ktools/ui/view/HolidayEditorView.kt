@@ -1,32 +1,23 @@
 package com.morningzeng.ktools.ui.view
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.ui.compose.CalendarPickerDialog
@@ -35,12 +26,10 @@ import com.morningzeng.ktools.ui.compose.EditorCard
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.HolidayViewModel
 import com.morningzeng.ktools.vm.MainViewModel
-import kotlinx.coroutines.flow.filter
-import java.time.LocalDate
-import java.time.Year
-import java.time.YearMonth
 
 /**
+ * 节假日编辑页面
+ *
  * @author Morning Zeng
  * @since 2025-03-03
  */
@@ -96,7 +85,7 @@ fun HolidayEditorView(
 
                     Spacer(modifier = Modifier.height(Dimens.spacingMd))
 
-                    CalendarPickerDialog(holiday) { }
+                    CalendarPickerDialog(holiday, viewModel.calendarService) { }
                 }
 
                 // 类型选择卡片

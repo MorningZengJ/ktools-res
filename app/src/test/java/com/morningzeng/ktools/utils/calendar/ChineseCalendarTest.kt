@@ -1,4 +1,4 @@
-package com.morningzeng.ktools.utils
+package com.morningzeng.ktools.utils.calendar
 
 import com.morningzeng.ktools.enums.CalendarType
 import org.junit.Assert.*

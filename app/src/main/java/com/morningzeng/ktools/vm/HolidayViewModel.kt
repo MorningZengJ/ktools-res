@@ -4,9 +4,10 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.entity.Holiday
-import com.morningzeng.ktools.service.repository.HolidayRepository
+import com.morningzeng.ktools.service.CalendarService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -21,7 +22,8 @@ import javax.inject.Inject
 @HiltViewModel
 class HolidayViewModel @Inject constructor(
     application: Application,
-    private val holidayRepository: HolidayRepository,
+    private val holidayDAO: HolidayDAO,
+    val calendarService: CalendarService,
 ) : AndroidViewModel(application) {
 
     companion object {
@@ -57,8 +59,15 @@ class HolidayViewModel @Inject constructor(
         _loadState.value = LoadState.LOADING
         viewModelScope.launch {
             try {
-                holidayRepository.getAllHolidays().collectLatest { holidays ->
-                    _allHolidays.value = holidays.sortedBy(Holiday::distance)
+                holidayDAO.getAll().collectLatest { holidays ->
+                    _allHolidays.value = holidays.sortedBy { holiday ->
+                        calendarService.calculateDistance(
+                            holiday.year,
+                            holiday.month,
+                            holiday.day,
+                            holiday.calendarType
+                        )
+                    }
                     _loadState.value = LoadState.FINISH
                     _refreshing.value = false
                 }
@@ -94,7 +103,7 @@ class HolidayViewModel @Inject constructor(
     fun insertHoliday(holiday: Holiday) {
         viewModelScope.launch {
             try {
-                holidayRepository.insertHoliday(holiday)
+                holidayDAO.insert(holiday)
             } catch (e: Exception) {
                 Log.e(TAG, "insertHoliday failed", e)
                 _error.emit(e.message ?: "插入节假日数据失败")
@@ -108,7 +117,7 @@ class HolidayViewModel @Inject constructor(
     fun updateHoliday(holiday: Holiday) {
         viewModelScope.launch {
             try {
-                holidayRepository.updateHoliday(holiday)
+                holidayDAO.update(holiday)
             } catch (e: Exception) {
                 Log.e(TAG, "updateHoliday failed", e)
                 _error.emit(e.message ?: "更新节假日数据失败")
@@ -122,7 +131,7 @@ class HolidayViewModel @Inject constructor(
     fun deleteHoliday(holiday: Holiday) {
         viewModelScope.launch {
             try {
-                holidayRepository.deleteHoliday(holiday)
+                holidayDAO.delete(holiday)
             } catch (e: Exception) {
                 Log.e(TAG, "deleteHoliday failed", e)
                 _error.emit(e.message ?: "删除节假日数据失败")
@@ -136,7 +145,7 @@ class HolidayViewModel @Inject constructor(
     fun getHoliday(id: Long) {
         viewModelScope.launch {
             try {
-                val result = holidayRepository.getHoliday(id)
+                val result = holidayDAO.get(id)
                 _holiday.value = result ?: Holiday()
             } catch (e: Exception) {
                 Log.e(TAG, "getHoliday failed", e)

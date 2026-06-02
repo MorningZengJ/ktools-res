@@ -1,8 +1,7 @@
 package com.morningzeng.ktools
 
 import com.morningzeng.ktools.enums.CalendarType
-import com.morningzeng.ktools.model.entity.Holiday
-import com.morningzeng.ktools.utils.ChineseCalendar
+import com.morningzeng.ktools.utils.calendar.ChineseCalendar
 import org.junit.Test
 import java.time.LocalDate
 
@@ -14,21 +13,8 @@ import java.time.LocalDate
 class ExampleUnitTest {
     @Test
     fun addition_isCorrect() {
-        val list = listOf(
-            Holiday(
-                27, "zxq", 1973, 6, 11, calendarType = CalendarType.LUNAR
-            ),
-            Holiday(
-                19, "ssj", null, 6, 26, calendarType = CalendarType.LUNAR
-            ),
-            Holiday(
-                59, "wjl", null, 6, 21, calendarType = CalendarType.LUNAR
-            ),
-        )
-        list.stream()
-            .peek { it.tempCalendar(LocalDate.of(2025, 6, 25)) }
-            .sorted(compareBy { it.distance() })
-            .forEach { println("${it.tempCalendar?.date},${it.desc()}") }
+        val calendar = ChineseCalendar(2025, 6, 25, CalendarType.SOLAR)
+        println("${calendar.date} - solar: ${calendar.solar}, lunar: ${calendar.lunar}")
     }
 
     @Test

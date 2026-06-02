@@ -20,11 +20,17 @@ import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.service.CalendarService
 import com.morningzeng.ktools.ui.theme.Dimens
 import kotlinx.coroutines.flow.filter
 import java.time.LocalDate
 import java.time.Year
 import java.time.YearMonth
+
+/**
+ * 年份选择范围常量
+ */
+private const val YEAR_RANGE = 50
 
 /**
  * 日期选择对话框组件
@@ -34,9 +40,15 @@ import java.time.YearMonth
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CalendarPickerDialog(holiday: Holiday, onValueChange: (Holiday) -> Unit) {
+fun CalendarPickerDialog(
+    holiday: Holiday,
+    calendarService: CalendarService,
+    onValueChange: (Holiday) -> Unit
+) {
     var showDatePicker by remember { mutableStateOf(false) }
-    var dateText by remember { mutableStateOf(holiday.dateString()) }
+    var dateText by remember {
+        mutableStateOf(calendarService.toDateString(holiday.year, holiday.month, holiday.day, holiday.calendarType))
+    }
     var ignoreYear by remember { mutableStateOf(false) }
     var calendarType by remember { mutableStateOf(holiday.calendarType) }
     val interactionSource = remember { MutableInteractionSource() }
@@ -47,9 +59,7 @@ fun CalendarPickerDialog(holiday: Holiday, onValueChange: (Holiday) -> Unit) {
     var day by remember { mutableIntStateOf(holiday.day ?: now.dayOfMonth) }
     val date by remember(year, month, day, ignoreYear, calendarType) {
         mutableStateOf(
-            holiday.solar(year, month, day, calendarType) +
-                    "\n" +
-                    holiday.lunar(year, month, day, calendarType)
+            calendarService.toSolarAndLunarString(year, month, day, calendarType)
         )
     }
 
@@ -97,7 +107,7 @@ fun CalendarPickerDialog(holiday: Holiday, onValueChange: (Holiday) -> Unit) {
                             holiday.day = day
                             holiday.calendarType = calendarType
                             onValueChange(holiday)
-                            dateText = holiday.dateString()
+                            dateText = calendarService.toDateString(holiday.year, holiday.month, holiday.day, holiday.calendarType)
                         },
                         shape = RoundedCornerShape(Dimens.radiusMd)
                     ) {
@@ -236,7 +246,7 @@ fun CalendarPicker(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (!ignoreYear) {
-            val years = (maxYear - 50..maxYear).toList()
+            val years = (maxYear - YEAR_RANGE..maxYear).toList()
             DropdownMenuT(
                 modifier = Modifier.weight(1f),
                 yearLabel,
