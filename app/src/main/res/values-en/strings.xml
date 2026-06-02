@@ -133,6 +133,57 @@
     <string name="filter_all_types">All Types</string>
     <string name="filter_selected_count">%d types selected</string>
 
+    <!-- Holiday Settings -->
+    <string name="settings_holiday">Holiday Settings</string>
+    <string name="settings_show_solar_terms">Show 24 Solar Terms</string>
+    <string name="settings_show_solar_terms_description">Display 24 solar terms in the holiday list</string>
+    <string name="settings_show_chinese_festivals">Show Chinese Festivals</string>
+    <string name="settings_show_chinese_festivals_description">Display traditional Chinese festivals in the holiday list</string>
+
+    <!-- 24 Solar Terms -->
+    <string name="solar_term_minor_cold">Minor Cold</string>
+    <string name="solar_term_major_cold">Major Cold</string>
+    <string name="solar_term_start_spring">Start of Spring</string>
+    <string name="solar_term_rain_water">Rain Water</string>
+    <string name="solar_term_awakening_insects">Awakening of Insects</string>
+    <string name="solar_term_spring_equinox">Spring Equinox</string>
+    <string name="solar_term_clear_bright">Clear and Bright</string>
+    <string name="solar_term_grain_rain">Grain Rain</string>
+    <string name="solar_term_start_summer">Start of Summer</string>
+    <string name="solar_term_grain_buds">Grain Buds</string>
+    <string name="solar_term_grain_in_ear">Grain in Ear</string>
+    <string name="solar_term_summer_solstice">Summer Solstice</string>
+    <string name="solar_term_minor_heat">Minor Heat</string>
+    <string name="solar_term_major_heat">Major Heat</string>
+    <string name="solar_term_start_autumn">Start of Autumn</string>
+    <string name="solar_term_end_heat">End of Heat</string>
+    <string name="solar_term_white_dew">White Dew</string>
+    <string name="solar_term_autumn_equinox">Autumn Equinox</string>
+    <string name="solar_term_cold_dew">Cold Dew</string>
+    <string name="solar_term_frost_descent">Frost\'s Descent</string>
+    <string name="solar_term_start_winter">Start of Winter</string>
+    <string name="solar_term_minor_snow">Minor Snow</string>
+    <string name="solar_term_major_snow">Major Snow</string>
+    <string name="solar_term_winter_solstice">Winter Solstice</string>
+
+    <!-- Chinese Festivals -->
+    <string name="festival_new_year">New Year\'s Day</string>
+    <string name="festival_chinese_new_year_eve">Chinese New Year\'s Eve</string>
+    <string name="festival_spring_festival">Spring Festival</string>
+    <string name="festival_lantern">Lantern Festival</string>
+    <string name="festival_dragon_head">Dragon Head Raising</string>
+    <string name="festival_shangsi">Shangsi Festival</string>
+    <string name="festival_qingming">Qingming Festival</string>
+    <string name="festival_dragon_boat">Dragon Boat Festival</string>
+    <string name="festival_qixi">Qixi Festival</string>
+    <string name="festival_ghost">Ghost Festival</string>
+    <string name="festival_mid_autumn">Mid-Autumn Festival</string>
+    <string name="festival_double_ninth">Double Ninth Festival</string>
+    <string name="festival_clothing">Clothing Festival</string>
+    <string name="festival_xia_yuan">Xia Yuan Festival</string>
+    <string name="festival_laba">Laba Festival</string>
+    <string name="festival_little_new_year">Little New Year</string>
+
     <!-- Notification -->
     <string name="notification_channel_name">Holiday Reminder</string>
     <string name="notification_channel_description">Daily holiday reminder notification</string>

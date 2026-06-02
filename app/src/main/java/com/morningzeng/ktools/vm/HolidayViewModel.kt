@@ -2,16 +2,23 @@ package com.morningzeng.ktools.vm
 
 import android.app.Application
 import android.util.Log
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.dao.HolidayDAO
+import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.enums.LoadState
+import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.service.CalendarService
+import com.morningzeng.ktools.utils.calendar.ChineseFestival
+import com.morningzeng.ktools.utils.calendar.SolarTermCalculator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
 
 /**
@@ -24,11 +31,14 @@ import javax.inject.Inject
 class HolidayViewModel @Inject constructor(
     application: Application,
     private val holidayDAO: HolidayDAO,
+    private val dataStore: DataStore<Preferences>,
     val calendarService: CalendarService,
 ) : AndroidViewModel(application) {
 
     companion object {
         private const val TAG = "HolidayVM"
+        private const val SOLAR_TERM_ID_OFFSET = 1000L
+        private const val FESTIVAL_ID_OFFSET = 2000L
     }
 
     private val _allHolidays = MutableStateFlow<List<Holiday>>(emptyList())
@@ -101,8 +111,19 @@ class HolidayViewModel @Inject constructor(
         _loadState.value = LoadState.LOADING
         viewModelScope.launch {
             try {
-                holidayDAO.getAll().collectLatest { holidays ->
-                    _allHolidays.value = holidays.sortedBy { holiday ->
+                combine(
+                    holidayDAO.getAll(),
+                    dataStore.data.map { it[Constants.Settings.showSolarTermsKey] ?: false },
+                    dataStore.data.map { it[Constants.Settings.showChineseFestivalsKey] ?: false }
+                ) { holidays, showSolarTerms, showChineseFestivals ->
+                    val allHolidays = holidays.toMutableList()
+                    if (showSolarTerms) {
+                        allHolidays.addAll(buildSolarTermHolidays())
+                    }
+                    if (showChineseFestivals) {
+                        allHolidays.addAll(buildChineseFestivalHolidays())
+                    }
+                    allHolidays.sortedBy { holiday ->
                         calendarService.calculateDistance(
                             holiday.year,
                             holiday.month,
@@ -110,6 +131,8 @@ class HolidayViewModel @Inject constructor(
                             holiday.calendarType
                         )
                     }
+                }.collectLatest { sortedHolidays ->
+                    _allHolidays.value = sortedHolidays
                     _loadState.value = LoadState.FINISH
                     _refreshing.value = false
                 }
@@ -119,6 +142,48 @@ class HolidayViewModel @Inject constructor(
                 _refreshing.value = false
                 _error.emit(e.message ?: "加载节假日数据失败")
             }
+        }
+    }
+
+    /**
+     * 构建24节气虚拟节假日列表
+     *
+     * 计算所有24节气的下一次出现日期，转为虚拟 Holiday 对象。
+     * 使用负数 ID 避免与 Room 数据冲突。
+     */
+    private fun buildSolarTermHolidays(): List<Holiday> {
+        val today = LocalDate.now()
+        return SolarTermCalculator.getAllNextOccurrences(today).map { termDate ->
+            Holiday(
+                id = -(termDate.term.ordinal.toLong() + SOLAR_TERM_ID_OFFSET),
+                title = getApplication<Application>().getString(termDate.term.nameResId),
+                year = null,
+                month = termDate.date.monthValue,
+                day = termDate.date.dayOfMonth,
+                holidayType = HolidayType.CN,
+                calendarType = CalendarType.SOLAR
+            )
+        }
+    }
+
+    /**
+     * 构建中国节日虚拟节假日列表
+     *
+     * 计算所有中国节日的下一次出现日期，转为虚拟 Holiday 对象。
+     * 使用负数 ID 避免与 Room 数据冲突。
+     */
+    private fun buildChineseFestivalHolidays(): List<Holiday> {
+        val today = LocalDate.now()
+        return ChineseFestival.getAllNextOccurrences(today).map { festivalDate ->
+            Holiday(
+                id = -(festivalDate.festival.ordinal.toLong() + FESTIVAL_ID_OFFSET),
+                title = getApplication<Application>().getString(festivalDate.festival.nameResId),
+                year = null,
+                month = festivalDate.date.monthValue,
+                day = festivalDate.date.dayOfMonth,
+                holidayType = HolidayType.CN,
+                calendarType = CalendarType.SOLAR
+            )
         }
     }
 

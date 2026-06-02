@@ -1,5 +1,6 @@
 package com.morningzeng.ktools.model
 
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 
 /**
@@ -20,5 +21,7 @@ object Constants {
 
     object Settings {
         val themeModeKey = stringPreferencesKey("theme_mode")
+        val showSolarTermsKey = booleanPreferencesKey("show_solar_terms")
+        val showChineseFestivalsKey = booleanPreferencesKey("show_chinese_festivals")
     }
 }

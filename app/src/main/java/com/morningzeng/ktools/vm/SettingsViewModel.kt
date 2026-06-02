@@ -44,8 +44,16 @@ class SettingsViewModel @Inject constructor(
     private val _themeMode = MutableStateFlow(ThemeMode.SYSTEM)
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
+    private val _showSolarTerms = MutableStateFlow(false)
+    val showSolarTerms: StateFlow<Boolean> = _showSolarTerms.asStateFlow()
+
+    private val _showChineseFestivals = MutableStateFlow(false)
+    val showChineseFestivals: StateFlow<Boolean> = _showChineseFestivals.asStateFlow()
+
     init {
         loadThemeMode()
+        loadShowSolarTerms()
+        loadShowChineseFestivals()
     }
 
     /**
@@ -73,6 +81,58 @@ class SettingsViewModel @Inject constructor(
                 preferences[Constants.Settings.themeModeKey] = mode.name
             }
             _themeMode.value = mode
+        }
+    }
+
+    /**
+     * 加载24节气显示设置
+     */
+    private fun loadShowSolarTerms() {
+        viewModelScope.launch {
+            try {
+                val preferences = dataStore.data.first()
+                _showSolarTerms.value = preferences[Constants.Settings.showSolarTermsKey] ?: false
+            } catch (e: Exception) {
+                _showSolarTerms.value = false
+            }
+        }
+    }
+
+    /**
+     * 设置24节气显示开关
+     */
+    fun setShowSolarTerms(enabled: Boolean) {
+        viewModelScope.launch {
+            dataStore.edit { preferences ->
+                preferences[Constants.Settings.showSolarTermsKey] = enabled
+            }
+            _showSolarTerms.value = enabled
+        }
+    }
+
+    /**
+     * 加载中国节日显示设置
+     */
+    private fun loadShowChineseFestivals() {
+        viewModelScope.launch {
+            try {
+                val preferences = dataStore.data.first()
+                _showChineseFestivals.value = preferences[Constants.Settings.showChineseFestivalsKey] ?: false
+            } catch (e: Exception) {
+                _showChineseFestivals.value = false
+            }
+        }
+    }
+
+    /**
+     * 设置中国节日显示开关
+     */
+    fun setShowChineseFestivals(enabled: Boolean) {
+        viewModelScope.launch {
+            dataStore.edit { preferences ->
+                preferences[Constants.Settings.showChineseFestivalsKey] = enabled
+            }
+            _showChineseFestivals.value = enabled
         }
     }
 

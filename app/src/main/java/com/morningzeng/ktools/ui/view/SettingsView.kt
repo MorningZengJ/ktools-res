@@ -49,6 +49,8 @@ fun SettingsView(
     val exportState by settingsViewModel.exportState.collectAsState()
     val importState by settingsViewModel.importState.collectAsState()
     val themeMode by settingsViewModel.themeMode.collectAsState()
+    val showSolarTerms by settingsViewModel.showSolarTerms.collectAsState()
+    val showChineseFestivals by settingsViewModel.showChineseFestivals.collectAsState()
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -128,6 +130,31 @@ fun SettingsView(
                     currentMode = themeMode,
                     onModeSelected = { settingsViewModel.setThemeMode(it) }
                 )
+            }
+
+            // 节日设置卡片
+            AppCard(
+                title = stringResource(R.string.settings_holiday),
+                icon = Icons.Outlined.Star
+            ) {
+                Column(
+                    modifier = Modifier.padding(Dimens.spacingMd),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+                ) {
+                    SettingsSwitchRow(
+                        label = stringResource(R.string.settings_show_solar_terms),
+                        description = stringResource(R.string.settings_show_solar_terms_description),
+                        checked = showSolarTerms,
+                        onCheckedChange = { settingsViewModel.setShowSolarTerms(it) }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsSwitchRow(
+                        label = stringResource(R.string.settings_show_chinese_festivals),
+                        description = stringResource(R.string.settings_show_chinese_festivals_description),
+                        checked = showChineseFestivals,
+                        onCheckedChange = { settingsViewModel.setShowChineseFestivals(it) }
+                    )
+                }
             }
 
             // 数据管理卡片
@@ -309,6 +336,38 @@ private fun SettingsButton(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    label: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
     }
 }
 

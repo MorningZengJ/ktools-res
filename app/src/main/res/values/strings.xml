@@ -133,6 +133,57 @@
     <string name="filter_all_types">全部类型</string>
     <string name="filter_selected_count">已选 %d 个类型</string>
 
+    <!-- Holiday Settings -->
+    <string name="settings_holiday">节日设置</string>
+    <string name="settings_show_solar_terms">显示24节气</string>
+    <string name="settings_show_solar_terms_description">在节假日列表中显示24节气</string>
+    <string name="settings_show_chinese_festivals">显示中国节日</string>
+    <string name="settings_show_chinese_festivals_description">在节假日列表中显示中国传统节日</string>
+
+    <!-- 24节气 -->
+    <string name="solar_term_minor_cold">小寒</string>
+    <string name="solar_term_major_cold">大寒</string>
+    <string name="solar_term_start_spring">立春</string>
+    <string name="solar_term_rain_water">雨水</string>
+    <string name="solar_term_awakening_insects">惊蛰</string>
+    <string name="solar_term_spring_equinox">春分</string>
+    <string name="solar_term_clear_bright">清明</string>
+    <string name="solar_term_grain_rain">谷雨</string>
+    <string name="solar_term_start_summer">立夏</string>
+    <string name="solar_term_grain_buds">小满</string>
+    <string name="solar_term_grain_in_ear">芒种</string>
+    <string name="solar_term_summer_solstice">夏至</string>
+    <string name="solar_term_minor_heat">小暑</string>
+    <string name="solar_term_major_heat">大暑</string>
+    <string name="solar_term_start_autumn">立秋</string>
+    <string name="solar_term_end_heat">处暑</string>
+    <string name="solar_term_white_dew">白露</string>
+    <string name="solar_term_autumn_equinox">秋分</string>
+    <string name="solar_term_cold_dew">寒露</string>
+    <string name="solar_term_frost_descent">霜降</string>
+    <string name="solar_term_start_winter">立冬</string>
+    <string name="solar_term_minor_snow">小雪</string>
+    <string name="solar_term_major_snow">大雪</string>
+    <string name="solar_term_winter_solstice">冬至</string>
+
+    <!-- 中国节日 -->
+    <string name="festival_new_year">元旦</string>
+    <string name="festival_chinese_new_year_eve">除夕</string>
+    <string name="festival_spring_festival">春节</string>
+    <string name="festival_lantern">元宵节</string>
+    <string name="festival_dragon_head">龙抬头</string>
+    <string name="festival_shangsi">上巳节</string>
+    <string name="festival_qingming">清明节</string>
+    <string name="festival_dragon_boat">端午节</string>
+    <string name="festival_qixi">七夕节</string>
+    <string name="festival_ghost">中元节</string>
+    <string name="festival_mid_autumn">中秋节</string>
+    <string name="festival_double_ninth">重阳节</string>
+    <string name="festival_clothing">寒衣节</string>
+    <string name="festival_xia_yuan">下元节</string>
+    <string name="festival_laba">腊八节</string>
+    <string name="festival_little_new_year">小年</string>
+
     <!-- Notification -->
     <string name="notification_channel_name">节日提醒</string>
     <string name="notification_channel_description">每日节日提醒通知</string>

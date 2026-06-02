@@ -150,7 +150,11 @@ fun HolidayView(
                             initialOffsetY = { it / 2 }
                         )
                     ) {
-                        SwipeItem(navController, holiday, viewModel)
+                        if (holiday.id < 0) {
+                            VirtualHolidayItem(holiday)
+                        } else {
+                            SwipeItem(navController, holiday, viewModel)
+                        }
                     }
                 }
             }
@@ -334,6 +338,102 @@ fun SwipeItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+    }
+}
+
+/**
+ * 虚拟节假日条目组件（不可滑动操作）
+ *
+ * 用于显示24节气等虚拟条目，不支持编辑/删除操作。
+ *
+ * @author Morning Zeng
+ * @since 2025-06-02
+ */
+@Composable
+fun VirtualHolidayItem(holiday: Holiday) {
+    val context = LocalContext.current
+    val viewModel: HolidayViewModel = hiltViewModel()
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 2.dp,
+                shape = RoundedCornerShape(16.dp),
+                ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
+                spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
+            )
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.Start,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // 类型图标
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = holiday.holidayType.painter(),
+                contentDescription = holiday.holidayType.desc,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(28.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.width(16.dp))
+
+        // 文字内容
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(
+                text = holiday.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = viewModel.calendarService.getDescription(
+                    context,
+                    holiday.title,
+                    holiday.year,
+                    holiday.month,
+                    holiday.day,
+                    holiday.calendarType
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        // 距离天数
+        Column(
+            horizontalAlignment = Alignment.End
+        ) {
+            Text(
+                text = "${viewModel.calendarService.calculateDistance(holiday.year, holiday.month, holiday.day, holiday.calendarType)}",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Light
+            )
+            Text(
+                text = stringResource(R.string.label_day),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
