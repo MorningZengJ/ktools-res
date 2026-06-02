@@ -28,7 +28,9 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.DragAnchors
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
@@ -80,12 +83,12 @@ fun HolidayView(mainViewModel: MainViewModel, viewModel: HolidayViewModel = hilt
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 8.dp,
+                    start = Dimens.spacingMd,
+                    end = Dimens.spacingMd,
+                    top = Dimens.spacingSm,
                     bottom = 100.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
             ) {
                 itemsIndexed(
                     items = holidays,
@@ -95,13 +98,13 @@ fun HolidayView(mainViewModel: MainViewModel, viewModel: HolidayViewModel = hilt
                         visible = true,
                         enter = fadeIn(
                             animationSpec = tween(
-                                durationMillis = 300,
-                                delayMillis = index * 50
+                                durationMillis = AnimationDurations.listItemDuration,
+                                delayMillis = index * AnimationDurations.listItemDelay
                             )
                         ) + slideInVertically(
                             animationSpec = tween(
-                                durationMillis = 300,
-                                delayMillis = index * 50
+                                durationMillis = AnimationDurations.listItemDuration,
+                                delayMillis = index * AnimationDurations.listItemDelay
                             ),
                             initialOffsetY = { it / 2 }
                         )
@@ -117,7 +120,7 @@ fun HolidayView(mainViewModel: MainViewModel, viewModel: HolidayViewModel = hilt
             ) {
                 Icon(
                     Icons.Outlined.Add,
-                    contentDescription = "Add",
+                    contentDescription = stringResource(R.string.cd_add),
                     tint = Color.White
                 )
             }
@@ -129,9 +132,10 @@ fun HolidayView(mainViewModel: MainViewModel, viewModel: HolidayViewModel = hilt
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: HolidayViewModel) {
+    val context = LocalContext.current
     val density = LocalDensity.current
     var itemWidth by remember { mutableIntStateOf(0) }
-    val endActionWidth = 120.dp
+    val endActionWidth = Dimens.swipeActionWidth
     val endActionWidthPx = with(density) { endActionWidth.toPx() }
 
     val anchors = DraggableAnchors {
@@ -183,7 +187,7 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
             ) {
                 Icon(
                     Icons.Outlined.Edit,
-                    contentDescription = "Edit",
+                    contentDescription = stringResource(R.string.cd_edit),
                     tint = Color.White,
                     modifier = Modifier.size(22.dp)
                 )
@@ -194,7 +198,7 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
             ) {
                 Icon(
                     Icons.Outlined.Delete,
-                    contentDescription = "Delete",
+                    contentDescription = stringResource(R.string.cd_delete),
                     tint = Color.White,
                     modifier = Modifier.size(22.dp)
                 )
@@ -254,7 +258,7 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = holiday.desc(),
+                    text = holiday.desc(context),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -273,7 +277,7 @@ fun SwipeItem(navController: NavHostController, holiday: Holiday, viewModel: Hol
                     fontWeight = FontWeight.Light
                 )
                 Text(
-                    text = "天",
+                    text = stringResource(R.string.label_day),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

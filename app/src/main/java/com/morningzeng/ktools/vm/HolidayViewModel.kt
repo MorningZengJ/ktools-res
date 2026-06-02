@@ -1,43 +1,36 @@
 package com.morningzeng.ktools.vm
 
 import android.app.Application
-import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.service.repository.HolidayRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
+ * 节假日 ViewModel
+ *
  * @author Morning Zeng
  * @since 2025-03-10
  */
-class HolidayRepository @Inject constructor(private val holidayDAO: HolidayDAO) {
-    fun getAllHolidays() = holidayDAO.getAll()
-
-    suspend fun insertHoliday(holiday: Holiday) = holidayDAO.insert(holiday)
-
-    suspend fun updateHoliday(holiday: Holiday) = holidayDAO.update(holiday)
-
-    suspend fun deleteHoliday(holiday: Holiday) = holidayDAO.delete(holiday)
-
-    suspend fun getHoliday(id: Long) = holidayDAO.get(id)
-}
-
 @HiltViewModel
 class HolidayViewModel @Inject constructor(
     application: Application,
     private val holidayRepository: HolidayRepository,
 ) : AndroidViewModel(application) {
 
+    companion object {
+        private const val TAG = "HolidayVM"
+    }
+
     private val _allHolidays = MutableStateFlow<List<Holiday>>(emptyList())
     val allHoliday: StateFlow<List<Holiday>> = _allHolidays
+
     private val _holiday = MutableStateFlow<Holiday?>(null)
     val holiday: StateFlow<Holiday?> = _holiday
 
@@ -45,6 +38,10 @@ class HolidayViewModel @Inject constructor(
     val refreshing: StateFlow<Boolean> = _refreshing
 
     private val _loadState = MutableStateFlow(LoadState.LOADING)
+    val loadState: StateFlow<LoadState> = _loadState.asStateFlow()
+
+    private val _error = MutableSharedFlow<String>()
+    val error: SharedFlow<String> = _error.asSharedFlow()
 
     private val _refreshTrigger = MutableSharedFlow<Unit>()
     val refreshTrigger: SharedFlow<Unit> = _refreshTrigger.asSharedFlow()
@@ -53,67 +50,99 @@ class HolidayViewModel @Inject constructor(
         refresh()
     }
 
+    /**
+     * 获取所有节假日
+     */
     private fun getHolidays() {
         _loadState.value = LoadState.LOADING
         viewModelScope.launch {
             try {
-                val start = SystemClock.currentThreadTimeMillis()
-                holidayRepository.getAllHolidays().collectLatest {
-                    _allHolidays.value = it.sortedBy(Holiday::distance)
+                holidayRepository.getAllHolidays().collectLatest { holidays ->
+                    _allHolidays.value = holidays.sortedBy(Holiday::distance)
                     _loadState.value = LoadState.FINISH
-                    val end = SystemClock.currentThreadTimeMillis()
-                    if (end - start < 100) {
-                        delay(100)
-                    }
                     _refreshing.value = false
                 }
             } catch (e: Exception) {
+                Log.e(TAG, "getHolidays failed", e)
                 _loadState.value = LoadState.FAILED
                 _refreshing.value = false
-                e.printStackTrace()
+                _error.emit(e.message ?: "加载节假日数据失败")
             }
         }
     }
 
+    /**
+     * 刷新数据
+     */
     fun refresh() {
         _refreshing.value = true
         getHolidays()
     }
 
+    /**
+     * 触发刷新（供编辑页面使用）
+     */
     fun triggerRefresh() {
         viewModelScope.launch {
             _refreshTrigger.emit(Unit)
         }
     }
 
+    /**
+     * 插入节假日
+     */
     fun insertHoliday(holiday: Holiday) {
         viewModelScope.launch {
-            holidayRepository.insertHoliday(holiday)
-        }
-    }
-
-    fun updateHoliday(holiday: Holiday) {
-        viewModelScope.launch {
-            holidayRepository.updateHoliday(holiday)
-        }
-    }
-
-    fun deleteHoliday(holiday: Holiday) {
-        viewModelScope.launch {
-            holidayRepository.deleteHoliday(holiday)
-        }
-    }
-
-    fun getHoliday(id: Long) {
-        viewModelScope.launch {
             try {
-                val res = holidayRepository.getHoliday(id)
-                _holiday.value = res ?: Holiday()
+                holidayRepository.insertHoliday(holiday)
             } catch (e: Exception) {
-                Log.e("TAG", "getHoliday: ", e)
-                _holiday.value = Holiday()
+                Log.e(TAG, "insertHoliday failed", e)
+                _error.emit(e.message ?: "插入节假日数据失败")
             }
         }
     }
 
+    /**
+     * 更新节假日
+     */
+    fun updateHoliday(holiday: Holiday) {
+        viewModelScope.launch {
+            try {
+                holidayRepository.updateHoliday(holiday)
+            } catch (e: Exception) {
+                Log.e(TAG, "updateHoliday failed", e)
+                _error.emit(e.message ?: "更新节假日数据失败")
+            }
+        }
+    }
+
+    /**
+     * 删除节假日
+     */
+    fun deleteHoliday(holiday: Holiday) {
+        viewModelScope.launch {
+            try {
+                holidayRepository.deleteHoliday(holiday)
+            } catch (e: Exception) {
+                Log.e(TAG, "deleteHoliday failed", e)
+                _error.emit(e.message ?: "删除节假日数据失败")
+            }
+        }
+    }
+
+    /**
+     * 获取单个节假日
+     */
+    fun getHoliday(id: Long) {
+        viewModelScope.launch {
+            try {
+                val result = holidayRepository.getHoliday(id)
+                _holiday.value = result ?: Holiday()
+            } catch (e: Exception) {
+                Log.e(TAG, "getHoliday failed", e)
+                _holiday.value = Holiday()
+                _error.emit(e.message ?: "获取节假日数据失败")
+            }
+        }
+    }
 }

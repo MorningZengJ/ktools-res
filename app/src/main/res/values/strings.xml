@@ -1,3 +1,116 @@
 <resources>
     <string name="app_name">KTools</string>
+
+    <!-- 通用操作 -->
+    <string name="action_save">保存</string>
+    <string name="action_confirm">确定</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_edit">编辑</string>
+    <string name="action_delete">删除</string>
+    <string name="action_add">添加</string>
+
+    <!-- 通用标签 -->
+    <string name="label_name">名称</string>
+    <string name="label_day">天</string>
+
+    <!-- Holiday Editor -->
+    <string name="holiday_editor_title_edit">编辑节日</string>
+    <string name="holiday_editor_title_new">新建节日</string>
+    <string name="holiday_editor_basic_info">基本信息</string>
+    <string name="holiday_editor_type">节日类型</string>
+    <string name="holiday_editor_solar">公历</string>
+    <string name="holiday_editor_lunar">农历</string>
+    <string name="holiday_editor_year">年</string>
+    <string name="holiday_editor_month">月</string>
+    <string name="holiday_editor_day">日</string>
+
+    <!-- Holiday View -->
+    <string name="holiday_desc_solar">阳历：%s</string>
+    <string name="holiday_desc_lunar">阴历：%s</string>
+    <string name="holiday_desc_today">今天是%1$s%2$s</string>
+    <string name="holiday_desc_anniversary">，%d 周年</string>
+    <string name="holiday_desc_distance">距离%1$s【阳历：%2$s，阴历：%3$s%4$s】还有 %5$d 天</string>
+
+    <!-- JustMySocks Editor -->
+    <string name="jms_editor_title">编辑配置</string>
+    <string name="jms_editor_connection_config">连接配置</string>
+    <string name="jms_editor_description">说明</string>
+    <string name="jms_editor_save_config">保存配置</string>
+
+    <!-- JustMySocks View -->
+    <string name="jms_error_title">错误</string>
+    <string name="jms_traffic_usage">流量使用情况</string>
+    <string name="jms_traffic_used">已使用</string>
+    <string name="jms_traffic_total">总流量</string>
+    <string name="jms_traffic_remaining">剩余</string>
+    <string name="jms_traffic_reset">流量重置</string>
+
+    <!-- Settings -->
+    <string name="settings_data_management">数据管理</string>
+    <string name="settings_export_data">导出数据</string>
+    <string name="settings_export_description">将节假日数据和 JustMySocks 配置保存为 JSON 文件</string>
+    <string name="settings_import_data">导入数据</string>
+    <string name="settings_import_description">从 JSON 文件恢复数据（会覆盖现有数据）</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_version">版本</string>
+    <string name="settings_version_value">1.0.0</string>
+    <string name="settings_developer">开发者</string>
+    <string name="settings_developer_name">Morning Zeng</string>
+    <string name="settings_tech_stack">技术栈</string>
+    <string name="settings_tech_stack_value">Jetpack Compose + Material3</string>
+
+    <!-- Settings Messages -->
+    <string name="settings_export_success">导出成功：%s</string>
+    <string name="settings_export_failed">导出失败：%s</string>
+    <string name="settings_import_failed">导入失败：%s</string>
+
+    <!-- Data Export -->
+    <string name="export_error_create_file">无法创建文件</string>
+    <string name="export_error_write_file">无法写入文件</string>
+
+    <!-- Data Import -->
+    <string name="import_error_parse">无法解析备份文件</string>
+    <string name="import_error_open_file">无法打开文件</string>
+    <string name="import_result_holidays">导入 %d 条节假日数据</string>
+    <string name="import_result_config">导入 JustMySocks 配置</string>
+    <string name="import_result_empty">没有数据需要导入</string>
+
+    <!-- Error Messages -->
+    <string name="error_export_failed">导出失败</string>
+    <string name="error_import_failed">导入失败</string>
+
+    <!-- Content Description (Accessibility) -->
+    <string name="cd_save">Save</string>
+    <string name="cd_edit">Edit</string>
+    <string name="cd_delete">Delete</string>
+    <string name="cd_add">Add</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_menu">Menu</string>
+    <string name="cd_head_image">head image</string>
+
+    <!-- Drawer -->
+    <string name="drawer_username">MorningZeng</string>
+    <string name="drawer_email">zengchennihon@gmail.com</string>
+    <string name="drawer_app_version">KTools v1.0</string>
+    <string name="drawer_copyright">© 2025 Morning Zeng</string>
+
+    <!-- CalendarType -->
+    <string name="calendar_type_lunar">阴历</string>
+    <string name="calendar_type_solar">阳历</string>
+
+    <!-- HolidayType -->
+    <string name="holiday_type_birthday">生日</string>
+    <string name="holiday_type_red_festival">红节</string>
+    <string name="holiday_type_other_festival">其他节日</string>
+    <string name="holiday_type_marketing_festival">营销节日</string>
+    <string name="holiday_type_dead_anniversary">逝世周年纪念日</string>
+    <string name="holiday_type_subscription_renewal">续订</string>
+    <string name="holiday_type_cn">中国节日</string>
+
+    <!-- Theme Mode -->
+    <string name="theme_mode_system">跟随系统</string>
+    <string name="theme_mode_light">浅色模式</string>
+    <string name="theme_mode_dark">深色模式</string>
+    <string name="settings_theme">主题</string>
+    <string name="settings_theme_description">选择应用的主题模式</string>
 </resources>

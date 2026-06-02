@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.dto.BackupData
@@ -41,7 +42,7 @@ class DataImportService @Inject constructor(
 
             // 2. 解析 JSON
             val backupData = MoshiUtils.fromJson<BackupData>(json)
-                ?: return Result.failure(IllegalStateException("无法解析备份文件"))
+                ?: return Result.failure(IllegalStateException(context.getString(R.string.import_error_parse)))
 
             // 3. 验证版本
             if (backupData.version > 1) {
@@ -62,7 +63,7 @@ class DataImportService @Inject constructor(
      */
     private fun readJsonFromUri(uri: Uri): String {
         val inputStream = context.contentResolver.openInputStream(uri)
-            ?: throw IllegalStateException("无法打开文件")
+            ?: throw IllegalStateException(context.getString(R.string.import_error_open_file))
 
         return BufferedReader(InputStreamReader(inputStream)).use { reader ->
             reader.readText()
@@ -76,18 +77,13 @@ class DataImportService @Inject constructor(
         var holidaysImported = 0
         var configImported = false
 
-        // 1. 导入 Holiday 数据
+        // 1. 导入 Holiday 数据（使用事务批量插入）
         if (backupData.holidays.isNotEmpty()) {
-            // 清空现有数据（可选：根据需求决定是否清空）
-            // holidayDAO.deleteAll()
-
-            // 插入新数据
-            backupData.holidays.forEach { holiday ->
-                // 重置 ID，让数据库自动生成
-                val holidayToInsert = holiday.copy(id = 0)
-                holidayDAO.insert(holidayToInsert)
-                holidaysImported++
-            }
+            // 重置所有 ID，让数据库自动生成
+            val holidaysToInsert = backupData.holidays.map { it.copy(id = 0) }
+            // 使用事务批量插入
+            holidayDAO.importAll(holidaysToInsert)
+            holidaysImported = holidaysToInsert.size
         }
 
         // 2. 导入 JustMySocks 配置
@@ -114,14 +110,14 @@ data class ImportResult(
     val holidaysImported: Int,
     val configImported: Boolean
 ) {
-    fun getMessage(): String {
+    fun getMessage(context: Context): String {
         val parts = mutableListOf<String>()
         if (holidaysImported > 0) {
-            parts.add("导入 $holidaysImported 条节假日数据")
+            parts.add(context.getString(R.string.import_result_holidays, holidaysImported))
         }
         if (configImported) {
-            parts.add("导入 JustMySocks 配置")
+            parts.add(context.getString(R.string.import_result_config))
         }
-        return if (parts.isEmpty()) "没有数据需要导入" else parts.joinToString("，")
+        return if (parts.isEmpty()) context.getString(R.string.import_result_empty) else parts.joinToString("，")
     }
 }

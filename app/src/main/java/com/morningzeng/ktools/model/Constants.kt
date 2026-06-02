@@ -3,6 +3,8 @@ package com.morningzeng.ktools.model
 import androidx.datastore.preferences.core.stringPreferencesKey
 
 /**
+ * 常量定义
+ *
  * @author Morning Zeng
  * @since 2025-03-12
  */
@@ -16,4 +18,7 @@ object Constants {
         val idKey = stringPreferencesKey("id")
     }
 
+    object Settings {
+        val themeModeKey = stringPreferencesKey("theme_mode")
+    }
 }

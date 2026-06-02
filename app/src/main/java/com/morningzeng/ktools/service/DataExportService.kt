@@ -13,6 +13,7 @@ import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.dto.BackupData
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
 import com.morningzeng.ktools.utils.MoshiUtils
+import com.morningzeng.ktools.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import java.io.File
@@ -116,11 +117,11 @@ class DataExportService @Inject constructor(
         }
 
         val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
-            ?: throw IllegalStateException("无法创建文件")
+            ?: throw IllegalStateException(context.getString(R.string.export_error_create_file))
 
         context.contentResolver.openOutputStream(uri)?.use { outputStream ->
             outputStream.write(json.toByteArray())
-        } ?: throw IllegalStateException("无法写入文件")
+        } ?: throw IllegalStateException(context.getString(R.string.export_error_write_file))
 
         return "${Environment.DIRECTORY_DOWNLOADS}/${EXPORT_DIRECTORY}/${fileName}"
     }

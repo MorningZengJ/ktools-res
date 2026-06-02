@@ -22,11 +22,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.ui.compose.CalendarPickerDialog
+import com.morningzeng.ktools.ui.compose.DropdownMenuT
+import com.morningzeng.ktools.ui.compose.EditorCard
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.HolidayViewModel
 import com.morningzeng.ktools.vm.MainViewModel
@@ -47,9 +52,13 @@ fun HolidayEditorView(
 ) {
     val navController = mainViewModel.navController()
     val holidayN by viewModel.holiday.collectAsState()
+    val titleEdit = stringResource(R.string.holiday_editor_title_edit)
+    val titleNew = stringResource(R.string.holiday_editor_title_new)
 
     LaunchedEffect(Unit) {
-        mainViewModel.modifyTopBarTitle(if (holidayId!! > 0) "编辑节日" else "新建节日")
+        mainViewModel.modifyTopBarTitle(
+            if (holidayId!! > 0) titleEdit else titleNew
+        )
         viewModel.getHoliday(holidayId!!)
     }
 
@@ -65,18 +74,18 @@ fun HolidayEditorView(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                    .padding(Dimens.spacingMd),
+                verticalArrangement = Arrangement.spacedBy(Dimens.spacingLg)
             ) {
                 // 基本信息卡片
                 EditorCard(
-                    title = "基本信息",
+                    title = stringResource(R.string.holiday_editor_basic_info),
                     icon = Icons.Outlined.Info
                 ) {
                     OutlinedTextField(
                         value = title,
                         onValueChange = { title = it },
-                        label = { Text("名称") },
+                        label = { Text(stringResource(R.string.label_name)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -85,19 +94,19 @@ fun HolidayEditorView(
                         )
                     )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(Dimens.spacingMd))
 
                     CalendarPickerDialog(holiday) { }
                 }
 
                 // 类型选择卡片
                 EditorCard(
-                    title = "节日类型",
+                    title = stringResource(R.string.holiday_editor_type),
                     icon = Icons.Outlined.Star
                 ) {
                     DropdownMenuT(
                         modifier = Modifier.fillMaxWidth(),
-                        "节日类型",
+                        stringResource(R.string.holiday_editor_type),
                         holiday.holidayType,
                         HolidayType.entries,
                         { holiday.holidayType = it },
@@ -137,8 +146,8 @@ fun HolidayEditorView(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
+                        .height(Dimens.buttonHeight),
+                    shape = RoundedCornerShape(Dimens.radiusLg),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = Color.White
@@ -150,12 +159,12 @@ fun HolidayEditorView(
                 ) {
                     Icon(
                         Icons.Filled.Done,
-                        contentDescription = "Save",
+                        contentDescription = stringResource(R.string.cd_save),
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "保存",
+                        text = stringResource(R.string.action_save),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -163,355 +172,6 @@ fun HolidayEditorView(
 
                 // 底部间距
                 Spacer(modifier = Modifier.height(32.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun EditorCard(
-    title: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = 4.dp,
-                shape = RoundedCornerShape(20.dp),
-                ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
-                spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-            ),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp)
-        ) {
-            // 卡片标题
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = title,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            // 内容
-            content()
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun CalendarPickerDialog(holiday: Holiday, onValueChange: (Holiday) -> Unit) {
-    var showDatePicker by remember { mutableStateOf(false) }
-    var dateText by remember { mutableStateOf(holiday.dateString()) }
-    var ignoreYear by remember { mutableStateOf(false) }
-    var calendarType by remember { mutableStateOf(holiday.calendarType) }
-    val interactionSource = remember { MutableInteractionSource() }
-
-    val now = LocalDate.now()
-    var year by remember { mutableIntStateOf(holiday.year ?: now.year) }
-    var month by remember { mutableIntStateOf(holiday.month ?: now.monthValue) }
-    var day by remember { mutableIntStateOf(holiday.day ?: now.dayOfMonth) }
-    val date by remember(year, month, day, ignoreYear, calendarType) {
-        mutableStateOf(
-            holiday.solar(year, month, day, calendarType) +
-                    "\n" +
-                    holiday.lunar(year, month, day, calendarType)
-        )
-    }
-
-    LaunchedEffect(interactionSource) {
-        interactionSource.interactions
-            .filter { it is PressInteraction.Release }
-            .collect { showDatePicker = true }
-    }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        OutlinedTextField(
-            value = dateText,
-            onValueChange = { },
-            readOnly = true,
-            label = { Text(calendarType.desc) },
-            interactionSource = interactionSource,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-            )
-        )
-
-        if (showDatePicker) {
-            DatePickerDialog(
-                onDismissRequest = { showDatePicker = false },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            showDatePicker = false
-                            holiday.year = if (ignoreYear) null else year
-                            holiday.month = month
-                            holiday.day = day
-                            holiday.calendarType = calendarType
-                            onValueChange(holiday)
-                            dateText = holiday.dateString()
-                        },
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Filled.Done, contentDescription = "Save")
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("确定")
-                    }
-                },
-                dismissButton = {
-                    OutlinedButton(
-                        onClick = { showDatePicker = false },
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Filled.Clear, contentDescription = "Close")
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("取消")
-                    }
-                },
-                shape = RoundedCornerShape(24.dp),
-                tonalElevation = 8.dp
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    // 日历类型选择
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // 年份开关
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "年",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Switch(
-                                checked = !ignoreYear,
-                                onCheckedChange = { ignoreYear = !ignoreYear },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = MaterialTheme.colorScheme.primary,
-                                    checkedTrackColor = MaterialTheme.colorScheme.primaryContainer
-                                )
-                            )
-                        }
-
-                        // 公历/农历选择
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            FilterChip(
-                                selected = calendarType == CalendarType.SOLAR,
-                                onClick = { calendarType = CalendarType.SOLAR },
-                                label = { Text("公历") },
-                                shape = RoundedCornerShape(8.dp)
-                            )
-                            FilterChip(
-                                selected = calendarType == CalendarType.LUNAR,
-                                onClick = { calendarType = CalendarType.LUNAR },
-                                label = { Text("农历") },
-                                shape = RoundedCornerShape(8.dp)
-                            )
-                        }
-                    }
-
-                    // 日期预览
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    ) {
-                        Text(
-                            text = date,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                        )
-                    }
-
-                    // 日期选择器
-                    CalendarPicker(year, month, day, ignoreYear) { y, m, d ->
-                        year = y
-                        month = m
-                        day = d
-                        val endDay = YearMonth.of(year, month).lengthOfMonth()
-                        if (day > endDay) day = endDay
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun CalendarPicker(
-    year: Int,
-    month: Int,
-    day: Int,
-    ignoreYear: Boolean,
-    onValueChange: (Int, Int, Int) -> Unit
-) {
-    val maxYear = Year.now().value
-    val dayRange by remember(year, month) {
-        val lengthOfMonth = YearMonth.of(year, month).lengthOfMonth()
-        mutableStateOf((1..lengthOfMonth).toList())
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (!ignoreYear) {
-            val years = (maxYear - 50..maxYear).toList()
-            DropdownMenuT(
-                modifier = Modifier.weight(1f),
-                "年",
-                year,
-                years,
-                { onValueChange(it, month, day) },
-                tConvert = { it.toIntOrNull() ?: maxYear }
-            )
-        }
-        DropdownMenuT(
-            modifier = Modifier.weight(1f),
-            "月",
-            month,
-            (1..12).toList(),
-            { onValueChange(year, it, day) },
-            true
-        )
-        DropdownMenuT(
-            modifier = Modifier.weight(1f),
-            "日",
-            day,
-            dayRange,
-            { onValueChange(year, month, it) },
-            true
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun <T> DropdownMenuT(
-    modifier: Modifier = Modifier,
-    title: String,
-    value: T,
-    values: List<T>,
-    onValueChange: (T) -> Unit,
-    readOnly: Boolean = false,
-    textConvert: (T) -> String = { it.toString() },
-    tConvert: (String) -> T = { value },
-    itemContent: @Composable (T) -> Unit = { Text(it.toString()) },
-) {
-    var expanded by remember { mutableStateOf(false) }
-    var text by remember { mutableStateOf(textConvert(value)) }
-    val filters by remember(values, text) {
-        mutableStateOf(
-            if (readOnly) values else {
-                if (text.isBlank()) {
-                    values
-                } else {
-                    val filter = values.filter { v -> v.toString().startsWith(text) }
-                    filter.ifEmpty { listOf(tConvert(text)) }
-                }
-            })
-    }
-    val itemHeight = 43.dp
-
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = !expanded },
-        modifier = modifier
-    ) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = {
-                if (!readOnly) {
-                    text = it.toIntOrNull()?.toString() ?: ""
-                }
-            },
-            readOnly = readOnly,
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(MenuAnchorType.PrimaryEditable),
-            label = { Text(title) },
-            shape = RoundedCornerShape(12.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-            ),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                imeAction = ImeAction.Done
-            )
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier
-                .heightIn(max = itemHeight * 5)
-                .clip(RoundedCornerShape(12.dp))
-        ) {
-            filters.forEach {
-                DropdownMenuItem(
-                    modifier = Modifier.height(itemHeight),
-                    text = { itemContent(it) },
-                    onClick = {
-                        onValueChange(it)
-                        expanded = false
-                        text = textConvert(it)
-                    },
-                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
-                )
             }
         }
     }

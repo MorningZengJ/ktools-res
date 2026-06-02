@@ -21,9 +21,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.DrawerNavigationEnum
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
@@ -79,7 +81,7 @@ fun JustMySocksView(
                 onDismissRequest = { showError = false },
                 title = {
                     Text(
-                        text = "错误",
+                        text = stringResource(R.string.jms_error_title),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -92,7 +94,7 @@ fun JustMySocksView(
                 },
                 confirmButton = {
                     TextButton(onClick = { showError = false }) {
-                        Text("确定")
+                        Text(stringResource(R.string.action_confirm))
                     }
                 },
                 containerColor = MaterialTheme.colorScheme.surface,
@@ -125,8 +127,8 @@ fun JustMySocksView(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                contentPadding = PaddingValues(Dimens.spacingMd),
+                verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
             ) {
                 item {
                     ProgressCompose(
@@ -143,7 +145,7 @@ fun JustMySocksView(
         ) {
             Icon(
                 Icons.Outlined.Edit,
-                contentDescription = "Edit",
+                contentDescription = stringResource(R.string.cd_edit),
                 tint = Color.White
             )
         }
@@ -174,7 +176,7 @@ fun ProgressCompose(modifier: Modifier = Modifier, data: JustMySocksDTO) {
         ) {
             // 标题
             Text(
-                text = "流量使用情况",
+                text = stringResource(R.string.jms_traffic_usage),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Medium
@@ -183,7 +185,7 @@ fun ProgressCompose(modifier: Modifier = Modifier, data: JustMySocksDTO) {
             // 进度指示器
             Box(
                 modifier = Modifier
-                    .size(160.dp)
+                    .size(Dimens.progressIndicatorSize)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
@@ -191,11 +193,11 @@ fun ProgressCompose(modifier: Modifier = Modifier, data: JustMySocksDTO) {
                 CircularProgressIndicator(
                     progress = { data.progress().toFloat() },
                     modifier = Modifier
-                        .size(140.dp)
-                        .padding(8.dp),
+                        .size(Dimens.progressIndicatorInnerSize)
+                        .padding(Dimens.spacingSm),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    strokeWidth = 8.dp
+                    strokeWidth = Dimens.progressIndicatorStrokeWidth
                 )
 
                 Column(
@@ -208,7 +210,7 @@ fun ProgressCompose(modifier: Modifier = Modifier, data: JustMySocksDTO) {
                         fontWeight = FontWeight.Light
                     )
                     Text(
-                        text = "已使用",
+                        text = stringResource(R.string.jms_traffic_used),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -221,17 +223,17 @@ fun ProgressCompose(modifier: Modifier = Modifier, data: JustMySocksDTO) {
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 InfoRow(
-                    label = "总流量",
+                    label = stringResource(R.string.jms_traffic_total),
                     value = data.total(),
                     icon = "↑"
                 )
                 InfoRow(
-                    label = "已使用",
+                    label = stringResource(R.string.jms_traffic_used),
                     value = data.used(),
                     icon = "↓"
                 )
                 InfoRow(
-                    label = "剩余",
+                    label = stringResource(R.string.jms_traffic_remaining),
                     value = data.remaining(),
                     icon = "→"
                 )
@@ -256,7 +258,7 @@ fun ProgressCompose(modifier: Modifier = Modifier, data: JustMySocksDTO) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "流量重置",
+                    text = stringResource(R.string.jms_traffic_reset),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

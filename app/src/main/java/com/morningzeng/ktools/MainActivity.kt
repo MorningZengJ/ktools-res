@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,7 @@ import com.morningzeng.ktools.model.seal.IconType
 import com.morningzeng.ktools.ui.navigation.AppNavGraph
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.MainViewModel
+import com.morningzeng.ktools.vm.SettingsViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -55,7 +57,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            KToolsTheme {
+            val settingsViewModel = hiltViewModel<SettingsViewModel>()
+            val themeMode by settingsViewModel.themeMode.collectAsState()
+
+            KToolsTheme(themeMode = themeMode) {
                 val drawerState = rememberDrawerState(DrawerValue.Closed)
                 val coroutineScope = rememberCoroutineScope()
                 val viewModel = hiltViewModel<MainViewModel>()
@@ -122,8 +127,8 @@ private fun ModernTopBar(
             AnimatedContent(
                 targetState = title,
                 transitionSpec = {
-                    fadeIn(animationSpec = tween(300)) togetherWith
-                    fadeOut(animationSpec = tween(300))
+                    fadeIn(animationSpec = tween(AnimationDurations.normal)) togetherWith
+                    fadeOut(animationSpec = tween(AnimationDurations.normal))
                 },
                 label = "title_animation"
             ) { targetTitle ->
@@ -144,7 +149,7 @@ private fun ModernTopBar(
             ) {
                 Icon(
                     Icons.Filled.Menu,
-                    contentDescription = "Menu",
+                    contentDescription = stringResource(R.string.cd_menu),
                     tint = MaterialTheme.colorScheme.onBackground
                 )
             }
@@ -224,7 +229,7 @@ private fun DrawerHeader() {
         ) {
             Image(
                 painter = painterResource(id = R.drawable.head_image),
-                contentDescription = "head image",
+                contentDescription = stringResource(R.string.cd_head_image),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
@@ -234,7 +239,7 @@ private fun DrawerHeader() {
 
         // 用户名
         Text(
-            text = "MorningZeng",
+            text = stringResource(R.string.drawer_username),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Medium
@@ -244,7 +249,7 @@ private fun DrawerHeader() {
 
         // 邮箱
         Text(
-            text = "zengchennihon@gmail.com",
+            text = stringResource(R.string.drawer_email),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -264,7 +269,7 @@ private fun ModernDrawerItem(
         } else {
             Color.Transparent
         },
-        animationSpec = tween(200),
+        animationSpec = tween(AnimationDurations.fast),
         label = "item_background"
     )
 
@@ -274,7 +279,7 @@ private fun ModernDrawerItem(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = tween(200),
+        animationSpec = tween(AnimationDurations.fast),
         label = "item_content"
     )
 
@@ -345,7 +350,7 @@ private fun DrawerFooter() {
         )
 
         Text(
-            text = "KTools v1.0",
+            text = stringResource(R.string.drawer_app_version),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -354,7 +359,7 @@ private fun DrawerFooter() {
         Spacer(modifier = Modifier.height(4.dp))
 
         Text(
-            text = "© 2025 Morning Zeng",
+            text = stringResource(R.string.drawer_copyright),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             textAlign = TextAlign.Center

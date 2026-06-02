@@ -16,9 +16,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.morningzeng.ktools.R
+import com.morningzeng.ktools.ui.compose.EditorCard
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.JustMySocksViewModel
 import com.morningzeng.ktools.vm.MainViewModel
@@ -33,9 +36,10 @@ fun JustMySocksEditorView(
     viewModel: JustMySocksViewModel = hiltViewModel()
 ) {
     val navController = mainViewModel.navController()
+    val editorTitle = stringResource(R.string.jms_editor_title)
 
     LaunchedEffect(Unit) {
-        mainViewModel.modifyTopBarTitle("编辑配置")
+        mainViewModel.modifyTopBarTitle(editorTitle)
         viewModel.refreshTrigger.collect { viewModel.execute() }
     }
 
@@ -48,8 +52,8 @@ fun JustMySocksEditorView(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .padding(Dimens.spacingMd),
+            verticalArrangement = Arrangement.spacedBy(Dimens.spacingLg)
         ) {
             val config by viewModel.config.collectAsState()
 
@@ -60,7 +64,7 @@ fun JustMySocksEditorView(
 
                 // 连接配置卡片
                 EditorCard(
-                    title = "连接配置",
+                    title = stringResource(R.string.jms_editor_connection_config),
                     icon = Icons.Outlined.Settings
                 ) {
                     OutlinedTextField(
@@ -112,7 +116,7 @@ fun JustMySocksEditorView(
 
                 // 说明卡片
                 EditorCard(
-                    title = "说明",
+                    title = stringResource(R.string.jms_editor_description),
                     icon = Icons.Outlined.Info
                 ) {
                     Text(
@@ -141,8 +145,8 @@ fun JustMySocksEditorView(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
+                        .height(Dimens.buttonHeight),
+                    shape = RoundedCornerShape(Dimens.radiusLg),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = Color.White
@@ -154,12 +158,12 @@ fun JustMySocksEditorView(
                 ) {
                     Icon(
                         Icons.Filled.Done,
-                        contentDescription = "Save",
+                        contentDescription = stringResource(R.string.cd_save),
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "保存配置",
+                        text = stringResource(R.string.jms_editor_save_config),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -168,66 +172,6 @@ fun JustMySocksEditorView(
                 // 底部间距
                 Spacer(modifier = Modifier.height(32.dp))
             }
-        }
-    }
-}
-
-@Composable
-private fun EditorCard(
-    title: String,
-    icon: ImageVector,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = 4.dp,
-                shape = RoundedCornerShape(20.dp),
-                ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
-                spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-            ),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp)
-        ) {
-            // 卡片标题
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = title,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            // 内容
-            content()
         }
     }
 }

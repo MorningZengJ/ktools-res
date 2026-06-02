@@ -1,10 +1,12 @@
 package com.morningzeng.ktools.model.entity
 
+import android.content.Context
 import android.os.Parcel
 import android.os.Parcelable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.utils.ChineseCalendar
@@ -99,6 +101,27 @@ data class Holiday(
             return "今天是$title$anniversary"
         }
         return "距离${title}【阳历：${calendar.solar}，阴历：${calendar.lunar}$anniversary】还有 $distance 天"
+    }
+
+    fun desc(context: Context): String {
+        val now = LocalDate.now()
+        val calendar = this.tempCalendar(now)
+        val distance = this.distance()
+
+        val anniversary = if (this.year == null) "" else {
+            context.getString(R.string.holiday_desc_anniversary, this.tempYear - this.year!!)
+        }
+        if (distance == 0) {
+            return context.getString(R.string.holiday_desc_today, title, anniversary)
+        }
+        return context.getString(
+            R.string.holiday_desc_distance,
+            title,
+            calendar.solar,
+            calendar.lunar,
+            anniversary,
+            distance
+        )
     }
 
     fun distance(now: LocalDate = LocalDate.now()): Int {

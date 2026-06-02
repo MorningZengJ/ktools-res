@@ -2,14 +2,22 @@ package com.morningzeng.ktools.vm
 
 import android.app.Application
 import android.net.Uri
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.morningzeng.ktools.R
+import com.morningzeng.ktools.enums.ThemeMode
+import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.service.DataExportService
 import com.morningzeng.ktools.service.DataImportService
 import com.morningzeng.ktools.service.ImportResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -22,15 +30,51 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     application: Application,
+    private val dataStore: DataStore<Preferences>,
     private val dataExportService: DataExportService,
     private val dataImportService: DataImportService
 ) : AndroidViewModel(application) {
 
     private val _exportState = MutableStateFlow<ExportState>(ExportState.Idle)
-    val exportState: StateFlow<ExportState> = _exportState
+    val exportState: StateFlow<ExportState> = _exportState.asStateFlow()
 
     private val _importState = MutableStateFlow<ImportState>(ImportState.Idle)
-    val importState: StateFlow<ImportState> = _importState
+    val importState: StateFlow<ImportState> = _importState.asStateFlow()
+
+    private val _themeMode = MutableStateFlow(ThemeMode.SYSTEM)
+    val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+
+    init {
+        loadThemeMode()
+    }
+
+    /**
+     * 加载主题模式
+     */
+    private fun loadThemeMode() {
+        viewModelScope.launch {
+            try {
+                val preferences = dataStore.data.first()
+                val themeModeName = preferences[Constants.Settings.themeModeKey]
+                    ?: ThemeMode.SYSTEM.name
+                _themeMode.value = ThemeMode.valueOf(themeModeName)
+            } catch (e: Exception) {
+                _themeMode.value = ThemeMode.SYSTEM
+            }
+        }
+    }
+
+    /**
+     * 设置主题模式
+     */
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch {
+            dataStore.edit { preferences ->
+                preferences[Constants.Settings.themeModeKey] = mode.name
+            }
+            _themeMode.value = mode
+        }
+    }
 
     /**
      * 导出数据
@@ -44,7 +88,7 @@ class SettingsViewModel @Inject constructor(
                     ExportState.Success(filePath)
                 },
                 onFailure = { error ->
-                    ExportState.Error(error.message ?: "导出失败")
+                    ExportState.Error(error.message ?: getApplication<Application>().getString(R.string.error_export_failed))
                 }
             )
         }
@@ -62,7 +106,7 @@ class SettingsViewModel @Inject constructor(
                     ImportState.Success(importResult)
                 },
                 onFailure = { error ->
-                    ImportState.Error(error.message ?: "导入失败")
+                    ImportState.Error(error.message ?: getApplication<Application>().getString(R.string.error_import_failed))
                 }
             )
         }

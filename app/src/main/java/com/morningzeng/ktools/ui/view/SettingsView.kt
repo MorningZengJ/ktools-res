@@ -5,15 +5,12 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,15 +18,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.DrawerNavigationEnum
+import com.morningzeng.ktools.enums.ThemeMode
+import com.morningzeng.ktools.ui.compose.AppCard
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.ExportState
 import com.morningzeng.ktools.vm.ImportState
@@ -50,6 +48,7 @@ fun SettingsView(
     val context = LocalContext.current
     val exportState by settingsViewModel.exportState.collectAsState()
     val importState by settingsViewModel.importState.collectAsState()
+    val themeMode by settingsViewModel.themeMode.collectAsState()
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -64,6 +63,11 @@ fun SettingsView(
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // 预加载字符串资源
+    val exportSuccessTemplate = stringResource(R.string.settings_export_success)
+    val exportFailedTemplate = stringResource(R.string.settings_export_failed)
+    val importFailedTemplate = stringResource(R.string.settings_import_failed)
+
     LaunchedEffect(Unit) {
         mainViewModel.modifyTopBarTitle(DrawerNavigationEnum.Settings.title)
     }
@@ -71,11 +75,11 @@ fun SettingsView(
     LaunchedEffect(exportState) {
         when (val state = exportState) {
             is ExportState.Success -> {
-                snackbarMessage = "导出成功：${state.filePath}"
+                snackbarMessage = exportSuccessTemplate.format(state.filePath)
                 settingsViewModel.resetExportState()
             }
             is ExportState.Error -> {
-                snackbarMessage = "导出失败：${state.message}"
+                snackbarMessage = exportFailedTemplate.format(state.message)
                 settingsViewModel.resetExportState()
             }
             else -> {}
@@ -85,11 +89,11 @@ fun SettingsView(
     LaunchedEffect(importState) {
         when (val state = importState) {
             is ImportState.Success -> {
-                snackbarMessage = state.result.getMessage()
+                snackbarMessage = state.result.getMessage(context)
                 settingsViewModel.resetImportState()
             }
             is ImportState.Error -> {
-                snackbarMessage = "导入失败：${state.message}"
+                snackbarMessage = importFailedTemplate.format(state.message)
                 settingsViewModel.resetImportState()
             }
             else -> {}
@@ -112,22 +116,33 @@ fun SettingsView(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+                .padding(Dimens.spacingMd),
+            verticalArrangement = Arrangement.spacedBy(Dimens.spacingLg)
         ) {
+            // 外观设置卡片
+            AppCard(
+                title = stringResource(R.string.settings_theme),
+                icon = Icons.Outlined.Settings
+            ) {
+                ThemeSelector(
+                    currentMode = themeMode,
+                    onModeSelected = { settingsViewModel.setThemeMode(it) }
+                )
+            }
+
             // 数据管理卡片
-            SettingsCard(
-                title = "数据管理",
+            AppCard(
+                title = stringResource(R.string.settings_data_management),
                 icon = Icons.Outlined.Share
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    modifier = Modifier.padding(Dimens.spacingMd),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
                 ) {
                     // 导出按钮
                     SettingsButton(
-                        label = "导出数据",
-                        description = "将节假日数据和 JustMySocks 配置保存为 JSON 文件",
+                        label = stringResource(R.string.settings_export_data),
+                        description = stringResource(R.string.settings_export_description),
                         icon = Icons.Outlined.Create,
                         isLoading = exportState is ExportState.Loading,
                         onClick = { settingsViewModel.exportData() }
@@ -135,8 +150,8 @@ fun SettingsView(
 
                     // 导入按钮
                     SettingsButton(
-                        label = "导入数据",
-                        description = "从 JSON 文件恢复数据（会覆盖现有数据）",
+                        label = stringResource(R.string.settings_import_data),
+                        description = stringResource(R.string.settings_import_description),
                         icon = Icons.Outlined.Add,
                         isLoading = importState is ImportState.Loading,
                         onClick = {
@@ -151,27 +166,27 @@ fun SettingsView(
             }
 
             // 关于卡片
-            SettingsCard(
-                title = "关于",
+            AppCard(
+                title = stringResource(R.string.settings_about),
                 icon = Icons.Outlined.Info
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(Dimens.spacingMd),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
                 ) {
                     InfoRow(
-                        label = "版本",
-                        value = "1.0.0",
+                        label = stringResource(R.string.settings_version),
+                        value = stringResource(R.string.settings_version_value),
                         icon = Icons.Outlined.Star
                     )
                     InfoRow(
-                        label = "开发者",
-                        value = "Morning Zeng",
+                        label = stringResource(R.string.settings_developer),
+                        value = stringResource(R.string.settings_developer_name),
                         icon = Icons.Outlined.Person
                     )
                     InfoRow(
-                        label = "技术栈",
-                        value = "Jetpack Compose + Material3",
+                        label = stringResource(R.string.settings_tech_stack),
+                        value = stringResource(R.string.settings_tech_stack_value),
                         icon = Icons.Outlined.Star
                     )
                 }
@@ -191,66 +206,42 @@ fun SettingsView(
     }
 }
 
+/**
+ * 主题选择器组件
+ */
 @Composable
-private fun SettingsCard(
-    title: String,
-    icon: ImageVector,
-    content: @Composable () -> Unit
+private fun ThemeSelector(
+    currentMode: ThemeMode,
+    onModeSelected: (ThemeMode) -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = 4.dp,
-                shape = RoundedCornerShape(20.dp),
-                ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
-                spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-            ),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+    Column(
+        modifier = Modifier.padding(Dimens.spacingMd)
     ) {
-        Column {
-            // 卡片头部
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = title,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+        Text(
+            text = stringResource(R.string.settings_theme_description),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = Dimens.spacingMd)
+        )
 
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+        ) {
+            ThemeMode.entries.forEach { mode ->
+                FilterChip(
+                    selected = currentMode == mode,
+                    onClick = { onModeSelected(mode) },
+                    label = {
+                        Text(
+                            text = stringResource(mode.labelResId),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(Dimens.radiusMd)
                 )
             }
-
-            // 分隔线
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
-
-            // 内容
-            content()
         }
     }
 }
@@ -267,9 +258,9 @@ private fun SettingsButton(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp),
+            .height(Dimens.buttonHeightLarge),
         enabled = !isLoading,
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(Dimens.radiusMd),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,

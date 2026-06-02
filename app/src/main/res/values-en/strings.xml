@@ -1,0 +1,116 @@
+<resources>
+    <string name="app_name">KTools</string>
+
+    <!-- Common Actions -->
+    <string name="action_save">Save</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_add">Add</string>
+
+    <!-- Common Labels -->
+    <string name="label_name">Name</string>
+    <string name="label_day">days</string>
+
+    <!-- Holiday Editor -->
+    <string name="holiday_editor_title_edit">Edit Holiday</string>
+    <string name="holiday_editor_title_new">New Holiday</string>
+    <string name="holiday_editor_basic_info">Basic Info</string>
+    <string name="holiday_editor_type">Holiday Type</string>
+    <string name="holiday_editor_solar">Solar</string>
+    <string name="holiday_editor_lunar">Lunar</string>
+    <string name="holiday_editor_year">Year</string>
+    <string name="holiday_editor_month">Month</string>
+    <string name="holiday_editor_day">Day</string>
+
+    <!-- Holiday View -->
+    <string name="holiday_desc_solar">Solar: %s</string>
+    <string name="holiday_desc_lunar">Lunar: %s</string>
+    <string name="holiday_desc_today">Today is %1$s%2$s</string>
+    <string name="holiday_desc_anniversary">, %d anniversary</string>
+    <string name="holiday_desc_distance">%1$s [Solar: %2$s, Lunar: %3$s%4$s] is in %5$d days</string>
+
+    <!-- JustMySocks Editor -->
+    <string name="jms_editor_title">Edit Config</string>
+    <string name="jms_editor_connection_config">Connection Config</string>
+    <string name="jms_editor_description">Description</string>
+    <string name="jms_editor_save_config">Save Config</string>
+
+    <!-- JustMySocks View -->
+    <string name="jms_error_title">Error</string>
+    <string name="jms_traffic_usage">Traffic Usage</string>
+    <string name="jms_traffic_used">Used</string>
+    <string name="jms_traffic_total">Total</string>
+    <string name="jms_traffic_remaining">Remaining</string>
+    <string name="jms_traffic_reset">Traffic Reset</string>
+
+    <!-- Settings -->
+    <string name="settings_data_management">Data Management</string>
+    <string name="settings_export_data">Export Data</string>
+    <string name="settings_export_description">Save holidays and JustMySocks config as JSON file</string>
+    <string name="settings_import_data">Import Data</string>
+    <string name="settings_import_description">Restore data from JSON file (will overwrite existing data)</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_version_value">1.0.0</string>
+    <string name="settings_developer">Developer</string>
+    <string name="settings_developer_name">Morning Zeng</string>
+    <string name="settings_tech_stack">Tech Stack</string>
+    <string name="settings_tech_stack_value">Jetpack Compose + Material3</string>
+
+    <!-- Settings Messages -->
+    <string name="settings_export_success">Export successful: %s</string>
+    <string name="settings_export_failed">Export failed: %s</string>
+    <string name="settings_import_failed">Import failed: %s</string>
+
+    <!-- Data Export -->
+    <string name="export_error_create_file">Cannot create file</string>
+    <string name="export_error_write_file">Cannot write file</string>
+
+    <!-- Data Import -->
+    <string name="import_error_parse">Cannot parse backup file</string>
+    <string name="import_error_open_file">Cannot open file</string>
+    <string name="import_result_holidays">Imported %d holidays</string>
+    <string name="import_result_config">Imported JustMySocks config</string>
+    <string name="import_result_empty">No data to import</string>
+
+    <!-- Error Messages -->
+    <string name="error_export_failed">Export failed</string>
+    <string name="error_import_failed">Import failed</string>
+
+    <!-- Content Description (Accessibility) -->
+    <string name="cd_save">Save</string>
+    <string name="cd_edit">Edit</string>
+    <string name="cd_delete">Delete</string>
+    <string name="cd_add">Add</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_menu">Menu</string>
+    <string name="cd_head_image">head image</string>
+
+    <!-- Drawer -->
+    <string name="drawer_username">MorningZeng</string>
+    <string name="drawer_email">zengchennihon@gmail.com</string>
+    <string name="drawer_app_version">KTools v1.0</string>
+    <string name="drawer_copyright">© 2025 Morning Zeng</string>
+
+    <!-- CalendarType -->
+    <string name="calendar_type_lunar">Lunar</string>
+    <string name="calendar_type_solar">Solar</string>
+
+    <!-- HolidayType -->
+    <string name="holiday_type_birthday">Birthday</string>
+    <string name="holiday_type_red_festival">Red Festival</string>
+    <string name="holiday_type_other_festival">Other Festival</string>
+    <string name="holiday_type_marketing_festival">Marketing Festival</string>
+    <string name="holiday_type_dead_anniversary">Death Anniversary</string>
+    <string name="holiday_type_subscription_renewal">Subscription</string>
+    <string name="holiday_type_cn">Chinese Festival</string>
+
+    <!-- Theme Mode -->
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_description">Choose app theme mode</string>
+</resources>
