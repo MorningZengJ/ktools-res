@@ -1,10 +1,12 @@
 package com.morningzeng.ktools.utils
 
 import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.lang.reflect.Type
 
 /**
+ * Moshi JSON 工具类
+ * 使用 KSP codegen 生成的 Adapter，无需反射方式的 KotlinJsonAdapterFactory
+ *
  * @author Morning Zeng
  * @since 2025-08-01
  */
@@ -12,7 +14,6 @@ import java.lang.reflect.Type
 object MoshiUtils {
     @PublishedApi
     internal val moshi = Moshi.Builder()
-        .add(KotlinJsonAdapterFactory())
         .build()
 
     inline fun <reified T> toJson(t: T): String {

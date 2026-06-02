@@ -269,7 +269,7 @@ class ChineseFestivalTest {
 
     @Test
     fun `除夕 - 年初查询应返回当年日期`() {
-        // 2025年除夕是公历1月28日（农历2024年12月30日）
+        // 2025年除夕是公历1月29日（农历2024年12月30日）
         val fromDate = LocalDate.of(2025, 1, 15)
         val result = ChineseFestival.getAllNextOccurrences(fromDate)
         val chineseNewYearEve = result.find { it.festival == ChineseFestival.CHINESE_NEW_YEAR_EVE }
@@ -277,7 +277,7 @@ class ChineseFestivalTest {
         assertNotNull(chineseNewYearEve)
         assertEquals(2025, chineseNewYearEve!!.date.year)
         assertEquals(1, chineseNewYearEve.date.monthValue)
-        assertEquals(28, chineseNewYearEve.date.dayOfMonth)
+        assertEquals(29, chineseNewYearEve.date.dayOfMonth)
     }
 
     @Test

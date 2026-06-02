@@ -2,15 +2,14 @@ package com.morningzeng.ktools.vm
 
 import android.app.Application
 import android.util.Log
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.enums.LoadState
-import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
+import com.morningzeng.ktools.model.seal.OperationResult
 import com.morningzeng.ktools.service.repository.JustMySocksRepository
+import com.morningzeng.ktools.service.repository.PreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -25,7 +24,7 @@ import javax.inject.Inject
 @HiltViewModel
 class JustMySocksViewModel @Inject constructor(
     application: Application,
-    private val dataStore: DataStore<Preferences>,
+    private val preferencesRepository: PreferencesRepository,
     private val repository: JustMySocksRepository
 ) : AndroidViewModel(application) {
 
@@ -53,20 +52,12 @@ class JustMySocksViewModel @Inject constructor(
 
     /**
      * 加载配置并执行请求
-     * 优化：一次性读取所有 DataStore 配置
      */
     private fun loadConfigAndExecute() {
         viewModelScope.launch {
             try {
-                // 一次性读取所有配置
-                val preferences = dataStore.data.first()
-                val host = preferences[Constants.JustMySocks.hostKey]
-                    ?.ifBlank { Constants.DEFAULT_JUST_MY_SOCKS_HOST }
-                    ?: Constants.DEFAULT_JUST_MY_SOCKS_HOST
-                val service = preferences[Constants.JustMySocks.serviceKey] ?: ""
-                val id = preferences[Constants.JustMySocks.idKey] ?: ""
-
-                _config.value = JustMySocksConfigDTO(host, service, id)
+                val jmsConfig = preferencesRepository.getJustMySocksConfig()
+                _config.value = JustMySocksConfigDTO(jmsConfig.host, jmsConfig.serviceId, jmsConfig.subscriptionId)
                 execute()
             } catch (e: Exception) {
                 Log.e("JustMySocksVM", "loadConfigAndExecute: ", e)
@@ -85,12 +76,25 @@ class JustMySocksViewModel @Inject constructor(
             try {
                 val currentConfig = _config.value
                 if (currentConfig == null || currentConfig.service.isBlank() || currentConfig.id.isBlank()) {
-                    throw IllegalArgumentException("service or id is blank")
+                    _loadState.value = LoadState.FAILED
+                    _error.emit("请先配置 Service ID 和 Subscription ID")
+                    return@launch
                 }
-                val response = repository.getBandwidth(currentConfig.service, currentConfig.id)
 
-                response.body()?.let { _data.value = it }
-                _loadState.value = LoadState.FINISH
+                when (val result = repository.getBandwidth(currentConfig.service, currentConfig.id)) {
+                    is OperationResult.Success -> {
+                        _data.value = result.data
+                        _loadState.value = LoadState.FINISH
+                    }
+                    is OperationResult.Error -> {
+                        Log.e("JustMySocksVM", "execute failed: ${result.message}")
+                        _loadState.value = LoadState.FAILED
+                        _error.emit(result.message)
+                    }
+                    is OperationResult.Loading -> {
+                        // 不会到达
+                    }
+                }
             } catch (e: Exception) {
                 Log.e("JustMySocksVM", "execute: ", e)
                 _loadState.value = LoadState.FAILED

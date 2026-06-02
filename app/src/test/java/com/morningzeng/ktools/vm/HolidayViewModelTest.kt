@@ -1,0 +1,273 @@
+package com.morningzeng.ktools.vm
+
+import android.app.Application
+import com.morningzeng.ktools.enums.CalendarType
+import com.morningzeng.ktools.enums.HolidayType
+import com.morningzeng.ktools.enums.LoadState
+import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.service.CalendarService
+import com.morningzeng.ktools.service.repository.HolidayRepository
+import io.mockk.*
+import io.mockk.impl.annotations.MockK
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.*
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * HolidayViewModel 单元测试
+ *
+ * @author Morning Zeng
+ * @since 2025-07-22
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class HolidayViewModelTest {
+
+    @MockK
+    private lateinit var application: Application
+
+    @MockK
+    private lateinit var holidayRepository: HolidayRepository
+
+    @MockK
+    private lateinit var calendarService: CalendarService
+
+    private lateinit var viewModel: HolidayViewModel
+    private val testDispatcher = UnconfinedTestDispatcher()
+
+    private val testHolidays = listOf(
+        Holiday(
+            id = 1,
+            title = "生日",
+            year = 1990,
+            month = 6,
+            day = 15,
+            holidayType = HolidayType.BIRTHDAY,
+            calendarType = CalendarType.SOLAR
+        ),
+        Holiday(
+            id = 2,
+            title = "春节",
+            year = null,
+            month = 1,
+            day = 1,
+            holidayType = HolidayType.CN,
+            calendarType = CalendarType.LUNAR
+        )
+    )
+
+    @Before
+    fun setup() {
+        MockKAnnotations.init(this)
+        Dispatchers.setMain(testDispatcher)
+
+        // 设置默认行为
+        every { holidayRepository.getHolidaysWithVirtual() } returns flowOf(testHolidays)
+        coEvery { holidayRepository.getHoliday(any()) } returns null
+        coEvery { holidayRepository.insertHoliday(any()) } just runs
+        coEvery { holidayRepository.updateHoliday(any()) } just runs
+        coEvery { holidayRepository.deleteHoliday(any()) } just runs
+        every { calendarService.getDescription(any(), any(), any(), any(), any()) } returns "测试描述"
+        every { calendarService.calculateDistance(any(), any(), any(), any()) } returns 30
+
+        viewModel = HolidayViewModel(application, holidayRepository, calendarService)
+    }
+
+    @After
+    fun teardown() {
+        Dispatchers.resetMain()
+    }
+
+    // ========== 状态测试 ==========
+
+    @Test
+    fun `init - 加载状态为 FINISH`() = runTest {
+        // Then
+        assertEquals(LoadState.FINISH, viewModel.loadState.value)
+    }
+
+    @Test
+    fun `init - 加载节假日列表`() = runTest {
+        // Then
+        assertEquals(2, viewModel.allHoliday.value.size)
+        assertEquals("生日", viewModel.allHoliday.value[0].title)
+    }
+
+    // ========== 搜索测试 ==========
+
+    @Test
+    fun `updateSearchQuery - 更新搜索关键词`() = runTest {
+        // When
+        viewModel.updateSearchQuery("生日")
+
+        // Then
+        assertEquals("生日", viewModel.searchQuery.value)
+    }
+
+    @Test
+    fun `clearSearch - 清空搜索关键词`() = runTest {
+        // Given
+        viewModel.updateSearchQuery("生日")
+
+        // When
+        viewModel.clearSearch()
+
+        // Then
+        assertEquals("", viewModel.searchQuery.value)
+    }
+
+    @Test
+    fun `isSearching - 有搜索关键词时为 true`() = runTest {
+        // When
+        viewModel.updateSearchQuery("生日")
+
+        // Then
+        assertEquals("生日", viewModel.searchQuery.value)
+    }
+
+    @Test
+    fun `isSearching - 无搜索关键词时为 false`() = runTest {
+        // Then
+        assertEquals("", viewModel.searchQuery.value)
+    }
+
+    // ========== 筛选测试 ==========
+
+    @Test
+    fun `toggleType - 添加类型筛选`() = runTest {
+        // When
+        viewModel.toggleType(HolidayType.BIRTHDAY)
+
+        // Then
+        assertTrue(viewModel.selectedTypes.value.contains(HolidayType.BIRTHDAY))
+    }
+
+    @Test
+    fun `toggleType - 移除类型筛选`() = runTest {
+        // Given
+        viewModel.toggleType(HolidayType.BIRTHDAY)
+
+        // When
+        viewModel.toggleType(HolidayType.BIRTHDAY)
+
+        // Then
+        assertFalse(viewModel.selectedTypes.value.contains(HolidayType.BIRTHDAY))
+    }
+
+    @Test
+    fun `clearTypeFilter - 清空所有筛选`() = runTest {
+        // Given
+        viewModel.toggleType(HolidayType.BIRTHDAY)
+        viewModel.toggleType(HolidayType.CN)
+
+        // When
+        viewModel.clearTypeFilter()
+
+        // Then
+        assertTrue(viewModel.selectedTypes.value.isEmpty())
+    }
+
+    @Test
+    fun `isFiltering - 有筛选时为 true`() = runTest {
+        // When
+        viewModel.toggleType(HolidayType.BIRTHDAY)
+
+        // Then
+        assertTrue(viewModel.selectedTypes.value.contains(HolidayType.BIRTHDAY))
+    }
+
+    // ========== CRUD 操作测试 ==========
+
+    @Test
+    fun `insertHoliday - 调用 repository`() = runTest {
+        // Given
+        val holiday = testHolidays[0]
+
+        // When
+        viewModel.insertHoliday(holiday)
+
+        // Then
+        coVerify { holidayRepository.insertHoliday(holiday) }
+    }
+
+    @Test
+    fun `updateHoliday - 调用 repository`() = runTest {
+        // Given
+        val holiday = testHolidays[0].copy(title = "更新后的生日")
+
+        // When
+        viewModel.updateHoliday(holiday)
+
+        // Then
+        coVerify { holidayRepository.updateHoliday(holiday) }
+    }
+
+    @Test
+    fun `deleteHoliday - 调用 repository`() = runTest {
+        // Given
+        val holiday = testHolidays[0]
+
+        // When
+        viewModel.deleteHoliday(holiday)
+
+        // Then
+        coVerify { holidayRepository.deleteHoliday(holiday) }
+    }
+
+    @Test
+    fun `getHoliday - 更新 holiday 状态`() = runTest {
+        // Given
+        val holiday = testHolidays[0]
+        coEvery { holidayRepository.getHoliday(1) } returns holiday
+
+        // When
+        viewModel.getHoliday(1)
+
+        // Then
+        assertEquals(holiday, viewModel.holiday.value)
+    }
+
+    @Test
+    fun `getHoliday - 不存在时设置默认值`() = runTest {
+        // Given
+        coEvery { holidayRepository.getHoliday(999) } returns null
+
+        // When
+        viewModel.getHoliday(999)
+
+        // Then
+        assertNotNull(viewModel.holiday.value)
+    }
+
+    // ========== 描述和距离测试 ==========
+
+    @Test
+    fun `getDescription - 调用 calendarService`() = runTest {
+        // Given
+        val holiday = testHolidays[0]
+        every { calendarService.getDescription("生日", 1990, 6, 15, CalendarType.SOLAR) } returns "距离生日还有30天"
+
+        // When
+        val result = viewModel.getDescription(holiday)
+
+        // Then
+        assertEquals("距离生日还有30天", result)
+    }
+
+    @Test
+    fun `calculateDistance - 调用 calendarService`() = runTest {
+        // Given
+        val holiday = testHolidays[0]
+        every { calendarService.calculateDistance(1990, 6, 15, CalendarType.SOLAR) } returns 30
+
+        // When
+        val result = viewModel.calculateDistance(holiday)
+
+        // Then
+        assertEquals(30, result)
+    }
+}

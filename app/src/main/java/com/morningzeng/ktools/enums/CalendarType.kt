@@ -12,16 +12,15 @@ import java.io.Serializable
  */
 enum class CalendarType(
     val code: Int,
-    val desc: String,
     @StringRes val descResId: Int
 ) : Serializable {
     /**
      * 阴历（农历）
      */
-    LUNAR(1, "阴历", R.string.calendar_type_lunar),
+    LUNAR(1, R.string.calendar_type_lunar),
 
     /**
      * 阳历（公历）
      */
-    SOLAR(2, "阳历", R.string.calendar_type_solar),
+    SOLAR(2, R.string.calendar_type_solar),
 }

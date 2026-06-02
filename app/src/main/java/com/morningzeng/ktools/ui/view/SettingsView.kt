@@ -49,6 +49,7 @@ fun SettingsView(
     val exportState by settingsViewModel.exportState.collectAsState()
     val importState by settingsViewModel.importState.collectAsState()
     val themeMode by settingsViewModel.themeMode.collectAsState()
+    val dynamicColor by settingsViewModel.dynamicColor.collectAsState()
     val showSolarTerms by settingsViewModel.showSolarTerms.collectAsState()
     val showChineseFestivals by settingsViewModel.showChineseFestivals.collectAsState()
 
@@ -126,10 +127,22 @@ fun SettingsView(
                 title = stringResource(R.string.settings_theme),
                 icon = Icons.Outlined.Settings
             ) {
-                ThemeSelector(
-                    currentMode = themeMode,
-                    onModeSelected = { settingsViewModel.setThemeMode(it) }
-                )
+                Column(
+                    modifier = Modifier.padding(Dimens.spacingMd),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+                ) {
+                    ThemeSelector(
+                        currentMode = themeMode,
+                        onModeSelected = { settingsViewModel.setThemeMode(it) }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsSwitchRow(
+                        label = stringResource(R.string.settings_dynamic_color),
+                        description = stringResource(R.string.settings_dynamic_color_description),
+                        checked = dynamicColor,
+                        onCheckedChange = { settingsViewModel.setDynamicColor(it) }
+                    )
+                }
             }
 
             // 节日设置卡片

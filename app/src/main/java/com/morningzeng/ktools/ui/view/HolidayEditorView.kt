@@ -20,7 +20,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.model.entity.Holiday
-import com.morningzeng.ktools.ui.compose.CalendarPickerDialog
+import com.morningzeng.ktools.ui.compose.calendar.CalendarPickerDialog
 import com.morningzeng.ktools.ui.compose.DropdownMenuT
 import com.morningzeng.ktools.ui.compose.EditorCard
 import com.morningzeng.ktools.ui.theme.*
@@ -85,7 +85,11 @@ fun HolidayEditorView(
 
                     Spacer(modifier = Modifier.height(Dimens.spacingMd))
 
-                    CalendarPickerDialog(holiday, viewModel.calendarService) { }
+                    CalendarPickerDialog(
+                        holiday = holiday,
+                        toDateString = viewModel::toDateString,
+                        toSolarAndLunarString = viewModel::toSolarAndLunarString
+                    ) { }
                 }
 
                 // 类型选择卡片
@@ -93,6 +97,9 @@ fun HolidayEditorView(
                     title = stringResource(R.string.holiday_editor_type),
                     icon = Icons.Outlined.Star
                 ) {
+                    // 创建类型名称映射
+                    val typeNameMap = HolidayType.entries.associateWith { stringResource(it.descResId) }
+
                     DropdownMenuT(
                         modifier = Modifier.fillMaxWidth(),
                         stringResource(R.string.holiday_editor_type),
@@ -100,7 +107,7 @@ fun HolidayEditorView(
                         HolidayType.entries,
                         { holiday.holidayType = it },
                         readOnly = true,
-                        textConvert = { it.desc },
+                        textConvert = { typeNameMap[it] ?: "" },
                         itemContent = {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -109,11 +116,11 @@ fun HolidayEditorView(
                             ) {
                                 Icon(
                                     painter = it.painter(),
-                                    contentDescription = it.desc,
+                                    contentDescription = stringResource(it.descResId),
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
                                 Text(
-                                    text = it.desc,
+                                    text = stringResource(it.descResId),
                                     style = MaterialTheme.typography.bodyLarge
                                 )
                             }

@@ -43,6 +43,11 @@
     <string name="jms_editor_connection_config">连接配置</string>
     <string name="jms_editor_description">说明</string>
     <string name="jms_editor_save_config">保存配置</string>
+    <string name="jms_editor_placeholder_host">例如：example.com</string>
+    <string name="jms_editor_placeholder_service_id">例如：service_123</string>
+    <string name="jms_editor_placeholder_subscription_id">例如：sub_456</string>
+    <string name="jms_editor_config_hint">配置 JustMySocks 连接信息后，可以实时监控流量使用情况。</string>
+    <string name="jms_editor_config_details">• Host：服务器地址\n• Service ID：服务标识\n• Subscription ID：订阅标识</string>
 
     <!-- JustMySocks View -->
     <string name="jms_error_title">错误</string>
@@ -123,6 +128,8 @@
     <string name="theme_mode_dark">深色模式</string>
     <string name="settings_theme">主题</string>
     <string name="settings_theme_description">选择应用的主题模式</string>
+    <string name="settings_dynamic_color">动态取色</string>
+    <string name="settings_dynamic_color_description">使用系统 Material You 颜色（Android 12+）</string>
 
     <!-- Search -->
     <string name="search_hint">搜索节假日…</string>

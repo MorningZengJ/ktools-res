@@ -71,7 +71,7 @@ fun JustMySocksEditorView(
                         value = host,
                         onValueChange = { host = it },
                         label = { Text("Host") },
-                        placeholder = { Text("例如：example.com") },
+                        placeholder = { Text(stringResource(R.string.jms_editor_placeholder_host)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -87,7 +87,7 @@ fun JustMySocksEditorView(
                         value = service,
                         onValueChange = { service = it },
                         label = { Text("Service ID") },
-                        placeholder = { Text("例如：service_123") },
+                        placeholder = { Text(stringResource(R.string.jms_editor_placeholder_service_id)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -103,7 +103,7 @@ fun JustMySocksEditorView(
                         value = id,
                         onValueChange = { id = it },
                         label = { Text("Subscription ID") },
-                        placeholder = { Text("例如：sub_456") },
+                        placeholder = { Text(stringResource(R.string.jms_editor_placeholder_subscription_id)) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -120,7 +120,7 @@ fun JustMySocksEditorView(
                     icon = Icons.Outlined.Info
                 ) {
                     Text(
-                        text = "配置 JustMySocks 连接信息后，可以实时监控流量使用情况。",
+                        text = stringResource(R.string.jms_editor_config_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -128,7 +128,7 @@ fun JustMySocksEditorView(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "• Host：服务器地址\n• Service ID：服务标识\n• Subscription ID：订阅标识",
+                        text = stringResource(R.string.jms_editor_config_details),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

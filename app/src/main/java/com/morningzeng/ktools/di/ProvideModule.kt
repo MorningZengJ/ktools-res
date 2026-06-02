@@ -1,8 +1,6 @@
 package com.morningzeng.ktools.di
 
 import android.content.Context
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.morningzeng.ktools.config.DatabaseConfig
 import com.morningzeng.ktools.config.KeyStoreManager
@@ -14,11 +12,10 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 /**
@@ -51,10 +48,9 @@ object ProvideModule {
     @Singleton
     fun provideOkhttpClient(): OkHttpClient {
         return OkHttpClient.Builder()
-//            .addInterceptor {
-//                Log.e("http", it.request().url().toString())
-//                it.proceed(it.request())
-//            }
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
             .build()
     }
 
@@ -63,16 +59,16 @@ object ProvideModule {
     @JustMySocksRetrofit
     fun provideJustMySocksRetrofit(
         okHttpClient: OkHttpClient,
-        dataStore: DataStore<Preferences>
+        dynamicBaseUrlInterceptor: DynamicBaseUrlInterceptor
     ): Retrofit {
-        val host = runBlocking {
-            dataStore.data.first()[Constants.JustMySocks.hostKey]
-                ?.ifBlank { Constants.DEFAULT_JUST_MY_SOCKS_HOST }
-                ?: Constants.DEFAULT_JUST_MY_SOCKS_HOST
-        }
+        val client = okHttpClient.newBuilder()
+            .addInterceptor(dynamicBaseUrlInterceptor)
+            .build()
+
+        // baseUrl 使用占位符，实际 URL 由 DynamicBaseUrlInterceptor 动态设置
         return Retrofit.Builder()
-            .baseUrl("https://$host/")
-            .client(okHttpClient)
+            .baseUrl("https://${Constants.DEFAULT_JUST_MY_SOCKS_HOST}/")
+            .client(client)
             .addConverterFactory(MoshiConverterFactory.create())
             .build()
     }

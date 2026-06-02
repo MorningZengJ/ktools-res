@@ -2,22 +2,18 @@ package com.morningzeng.ktools.vm
 
 import android.app.Application
 import android.net.Uri
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.ThemeMode
-import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.service.DataExportService
 import com.morningzeng.ktools.service.DataImportService
 import com.morningzeng.ktools.service.ImportResult
+import com.morningzeng.ktools.service.repository.PreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -30,7 +26,7 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     application: Application,
-    private val dataStore: DataStore<Preferences>,
+    private val preferencesRepository: PreferencesRepository,
     private val dataExportService: DataExportService,
     private val dataImportService: DataImportService
 ) : AndroidViewModel(application) {
@@ -44,6 +40,9 @@ class SettingsViewModel @Inject constructor(
     private val _themeMode = MutableStateFlow(ThemeMode.SYSTEM)
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
 
+    private val _dynamicColor = MutableStateFlow(false)
+    val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
+
     private val _showSolarTerms = MutableStateFlow(false)
     val showSolarTerms: StateFlow<Boolean> = _showSolarTerms.asStateFlow()
 
@@ -51,24 +50,18 @@ class SettingsViewModel @Inject constructor(
     val showChineseFestivals: StateFlow<Boolean> = _showChineseFestivals.asStateFlow()
 
     init {
-        loadThemeMode()
-        loadShowSolarTerms()
-        loadShowChineseFestivals()
+        loadSettings()
     }
 
     /**
-     * 加载主题模式
+     * 加载所有设置
      */
-    private fun loadThemeMode() {
+    private fun loadSettings() {
         viewModelScope.launch {
-            try {
-                val preferences = dataStore.data.first()
-                val themeModeName = preferences[Constants.Settings.themeModeKey]
-                    ?: ThemeMode.SYSTEM.name
-                _themeMode.value = ThemeMode.valueOf(themeModeName)
-            } catch (e: Exception) {
-                _themeMode.value = ThemeMode.SYSTEM
-            }
+            _themeMode.value = preferencesRepository.getThemeMode()
+            _dynamicColor.value = preferencesRepository.getDynamicColor()
+            _showSolarTerms.value = preferencesRepository.getShowSolarTerms()
+            _showChineseFestivals.value = preferencesRepository.getShowChineseFestivals()
         }
     }
 
@@ -77,24 +70,18 @@ class SettingsViewModel @Inject constructor(
      */
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
-            dataStore.edit { preferences ->
-                preferences[Constants.Settings.themeModeKey] = mode.name
-            }
+            preferencesRepository.setThemeMode(mode)
             _themeMode.value = mode
         }
     }
 
     /**
-     * 加载24节气显示设置
+     * 设置动态取色开关
      */
-    private fun loadShowSolarTerms() {
+    fun setDynamicColor(enabled: Boolean) {
         viewModelScope.launch {
-            try {
-                val preferences = dataStore.data.first()
-                _showSolarTerms.value = preferences[Constants.Settings.showSolarTermsKey] ?: false
-            } catch (e: Exception) {
-                _showSolarTerms.value = false
-            }
+            preferencesRepository.setDynamicColor(enabled)
+            _dynamicColor.value = enabled
         }
     }
 
@@ -103,24 +90,8 @@ class SettingsViewModel @Inject constructor(
      */
     fun setShowSolarTerms(enabled: Boolean) {
         viewModelScope.launch {
-            dataStore.edit { preferences ->
-                preferences[Constants.Settings.showSolarTermsKey] = enabled
-            }
+            preferencesRepository.setShowSolarTerms(enabled)
             _showSolarTerms.value = enabled
-        }
-    }
-
-    /**
-     * 加载中国节日显示设置
-     */
-    private fun loadShowChineseFestivals() {
-        viewModelScope.launch {
-            try {
-                val preferences = dataStore.data.first()
-                _showChineseFestivals.value = preferences[Constants.Settings.showChineseFestivalsKey] ?: false
-            } catch (e: Exception) {
-                _showChineseFestivals.value = false
-            }
         }
     }
 
@@ -129,9 +100,7 @@ class SettingsViewModel @Inject constructor(
      */
     fun setShowChineseFestivals(enabled: Boolean) {
         viewModelScope.launch {
-            dataStore.edit { preferences ->
-                preferences[Constants.Settings.showChineseFestivalsKey] = enabled
-            }
+            preferencesRepository.setShowChineseFestivals(enabled)
             _showChineseFestivals.value = enabled
         }
     }

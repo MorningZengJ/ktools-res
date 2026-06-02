@@ -13,13 +13,12 @@ import java.io.Serializable
  */
 enum class HolidayType(
     val code: Int,
-    val desc: String,
     @StringRes val descResId: Int
 ) : Serializable {
     /**
      * 生日
      */
-    BIRTHDAY(10001, "生日", R.string.holiday_type_birthday) {
+    BIRTHDAY(10001, R.string.holiday_type_birthday) {
         @Composable
         override fun painter(): Painter {
             return painterResource(R.drawable.outline_cake_24)
@@ -29,7 +28,7 @@ enum class HolidayType(
     /**
      * 红节
      */
-    RED_FESTIVAL(10002, "红节", R.string.holiday_type_red_festival) {
+    RED_FESTIVAL(10002, R.string.holiday_type_red_festival) {
         @Composable
         override fun painter(): Painter {
             return painterResource(R.drawable.outline_baby_changing_station_24)
@@ -39,7 +38,7 @@ enum class HolidayType(
     /**
      * 其他节日
      */
-    OTHER_FESTIVAL(10003, "其他节日", R.string.holiday_type_other_festival) {
+    OTHER_FESTIVAL(10003, R.string.holiday_type_other_festival) {
         @Composable
         override fun painter(): Painter {
             return painterResource(R.drawable.outline_gift_24)
@@ -49,7 +48,7 @@ enum class HolidayType(
     /**
      * 营销节日
      */
-    MARKETING_FESTIVAL(10004, "营销节日", R.string.holiday_type_marketing_festival) {
+    MARKETING_FESTIVAL(10004, R.string.holiday_type_marketing_festival) {
         @Composable
         override fun painter(): Painter {
             return painterResource(R.drawable.outline_shopping_bag_24)
@@ -59,7 +58,7 @@ enum class HolidayType(
     /**
      * 逝世周年纪念日
      */
-    DEAD_ANNIVERSARY(10005, "逝世周年纪念日", R.string.holiday_type_dead_anniversary) {
+    DEAD_ANNIVERSARY(10005, R.string.holiday_type_dead_anniversary) {
         @Composable
         override fun painter(): Painter {
             return painterResource(R.drawable.gravestone_24)
@@ -69,7 +68,7 @@ enum class HolidayType(
     /**
      * 续订
      */
-    SUBSCRIPTION_RENEWAL(10006, "续订", R.string.holiday_type_subscription_renewal) {
+    SUBSCRIPTION_RENEWAL(10006, R.string.holiday_type_subscription_renewal) {
         @Composable
         override fun painter(): Painter {
             return painterResource(R.drawable.subscribe_24)
@@ -79,7 +78,7 @@ enum class HolidayType(
     /**
      * 中国节日
      */
-    CN(86, "中国节日", R.string.holiday_type_cn) {
+    CN(86, R.string.holiday_type_cn) {
         @Composable
         override fun painter(): Painter {
             return painterResource(id = R.drawable.outline_lantern_24)

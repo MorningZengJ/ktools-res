@@ -2,23 +2,16 @@ package com.morningzeng.ktools.vm
 
 import android.app.Application
 import android.util.Log
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.morningzeng.ktools.dao.HolidayDAO
-import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.enums.LoadState
-import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.service.CalendarService
-import com.morningzeng.ktools.utils.calendar.ChineseFestival
-import com.morningzeng.ktools.utils.calendar.SolarTermCalculator
+import com.morningzeng.ktools.service.repository.HolidayRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 import javax.inject.Inject
 
 /**
@@ -30,15 +23,12 @@ import javax.inject.Inject
 @HiltViewModel
 class HolidayViewModel @Inject constructor(
     application: Application,
-    private val holidayDAO: HolidayDAO,
-    private val dataStore: DataStore<Preferences>,
-    val calendarService: CalendarService,
+    private val holidayRepository: HolidayRepository,
+    private val calendarService: CalendarService,
 ) : AndroidViewModel(application) {
 
     companion object {
         private const val TAG = "HolidayVM"
-        private const val SOLAR_TERM_ID_OFFSET = 1000L
-        private const val FESTIVAL_ID_OFFSET = 2000L
     }
 
     private val _allHolidays = MutableStateFlow<List<Holiday>>(emptyList())
@@ -111,27 +101,7 @@ class HolidayViewModel @Inject constructor(
         _loadState.value = LoadState.LOADING
         viewModelScope.launch {
             try {
-                combine(
-                    holidayDAO.getAll(),
-                    dataStore.data.map { it[Constants.Settings.showSolarTermsKey] ?: false },
-                    dataStore.data.map { it[Constants.Settings.showChineseFestivalsKey] ?: false }
-                ) { holidays, showSolarTerms, showChineseFestivals ->
-                    val allHolidays = holidays.toMutableList()
-                    if (showSolarTerms) {
-                        allHolidays.addAll(buildSolarTermHolidays())
-                    }
-                    if (showChineseFestivals) {
-                        allHolidays.addAll(buildChineseFestivalHolidays())
-                    }
-                    allHolidays.sortedBy { holiday ->
-                        calendarService.calculateDistance(
-                            holiday.year,
-                            holiday.month,
-                            holiday.day,
-                            holiday.calendarType
-                        )
-                    }
-                }.collectLatest { sortedHolidays ->
+                holidayRepository.getHolidaysWithVirtual().collectLatest { sortedHolidays ->
                     _allHolidays.value = sortedHolidays
                     _loadState.value = LoadState.FINISH
                     _refreshing.value = false
@@ -142,48 +112,6 @@ class HolidayViewModel @Inject constructor(
                 _refreshing.value = false
                 _error.emit(e.message ?: "加载节假日数据失败")
             }
-        }
-    }
-
-    /**
-     * 构建24节气虚拟节假日列表
-     *
-     * 计算所有24节气的下一次出现日期，转为虚拟 Holiday 对象。
-     * 使用负数 ID 避免与 Room 数据冲突。
-     */
-    private fun buildSolarTermHolidays(): List<Holiday> {
-        val today = LocalDate.now()
-        return SolarTermCalculator.getAllNextOccurrences(today).map { termDate ->
-            Holiday(
-                id = -(termDate.term.ordinal.toLong() + SOLAR_TERM_ID_OFFSET),
-                title = getApplication<Application>().getString(termDate.term.nameResId),
-                year = null,
-                month = termDate.date.monthValue,
-                day = termDate.date.dayOfMonth,
-                holidayType = HolidayType.CN,
-                calendarType = CalendarType.SOLAR
-            )
-        }
-    }
-
-    /**
-     * 构建中国节日虚拟节假日列表
-     *
-     * 计算所有中国节日的下一次出现日期，转为虚拟 Holiday 对象。
-     * 使用负数 ID 避免与 Room 数据冲突。
-     */
-    private fun buildChineseFestivalHolidays(): List<Holiday> {
-        val today = LocalDate.now()
-        return ChineseFestival.getAllNextOccurrences(today).map { festivalDate ->
-            Holiday(
-                id = -(festivalDate.festival.ordinal.toLong() + FESTIVAL_ID_OFFSET),
-                title = getApplication<Application>().getString(festivalDate.festival.nameResId),
-                year = null,
-                month = festivalDate.date.monthValue,
-                day = festivalDate.date.dayOfMonth,
-                holidayType = HolidayType.CN,
-                calendarType = CalendarType.SOLAR
-            )
         }
     }
 
@@ -244,7 +172,7 @@ class HolidayViewModel @Inject constructor(
     fun insertHoliday(holiday: Holiday) {
         viewModelScope.launch {
             try {
-                holidayDAO.insert(holiday)
+                holidayRepository.insertHoliday(holiday)
             } catch (e: Exception) {
                 Log.e(TAG, "insertHoliday failed", e)
                 _error.emit(e.message ?: "插入节假日数据失败")
@@ -258,7 +186,7 @@ class HolidayViewModel @Inject constructor(
     fun updateHoliday(holiday: Holiday) {
         viewModelScope.launch {
             try {
-                holidayDAO.update(holiday)
+                holidayRepository.updateHoliday(holiday)
             } catch (e: Exception) {
                 Log.e(TAG, "updateHoliday failed", e)
                 _error.emit(e.message ?: "更新节假日数据失败")
@@ -272,7 +200,7 @@ class HolidayViewModel @Inject constructor(
     fun deleteHoliday(holiday: Holiday) {
         viewModelScope.launch {
             try {
-                holidayDAO.delete(holiday)
+                holidayRepository.deleteHoliday(holiday)
             } catch (e: Exception) {
                 Log.e(TAG, "deleteHoliday failed", e)
                 _error.emit(e.message ?: "删除节假日数据失败")
@@ -286,7 +214,7 @@ class HolidayViewModel @Inject constructor(
     fun getHoliday(id: Long) {
         viewModelScope.launch {
             try {
-                val result = holidayDAO.get(id)
+                val result = holidayRepository.getHoliday(id)
                 _holiday.value = result ?: Holiday()
             } catch (e: Exception) {
                 Log.e(TAG, "getHoliday failed", e)
@@ -294,5 +222,44 @@ class HolidayViewModel @Inject constructor(
                 _error.emit(e.message ?: "获取节假日数据失败")
             }
         }
+    }
+
+    /**
+     * 获取节假日描述
+     */
+    fun getDescription(holiday: Holiday): String {
+        return calendarService.getDescription(
+            holiday.title,
+            holiday.year,
+            holiday.month,
+            holiday.day,
+            holiday.calendarType
+        )
+    }
+
+    /**
+     * 计算距离天数
+     */
+    fun calculateDistance(holiday: Holiday): Int {
+        return calendarService.calculateDistance(
+            holiday.year,
+            holiday.month,
+            holiday.day,
+            holiday.calendarType
+        )
+    }
+
+    /**
+     * 获取日期字符串
+     */
+    fun toDateString(year: Int?, month: Int?, day: Int?, calendarType: com.morningzeng.ktools.enums.CalendarType): String {
+        return calendarService.toDateString(year, month, day, calendarType)
+    }
+
+    /**
+     * 获取公历和农历字符串组合
+     */
+    fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: com.morningzeng.ktools.enums.CalendarType): String {
+        return calendarService.toSolarAndLunarString(year, month, day, calendarType)
     }
 }

@@ -1,0 +1,228 @@
+package com.morningzeng.ktools.ui.view.holiday
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import com.morningzeng.ktools.R
+import com.morningzeng.ktools.enums.HolidayType
+import com.morningzeng.ktools.ui.theme.*
+
+/**
+ * 搜索框组件
+ *
+ * @author Morning Zeng
+ * @since 2025-07-21
+ */
+@Composable
+fun HolidaySearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClearClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var isFocused by remember { mutableStateOf(false) }
+
+    val elevation by animateDpAsState(
+        targetValue = if (isFocused) 2.dp else 0.dp,
+        animationSpec = tween(200),
+        label = "search_elevation"
+    )
+
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = elevation,
+                shape = RoundedCornerShape(Dimens.radiusLg),
+                ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
+                spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
+            ),
+        placeholder = {
+            Text(
+                text = stringResource(R.string.search_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Outlined.Search,
+                contentDescription = stringResource(R.string.cd_search),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        trailingIcon = {
+            AnimatedVisibility(
+                visible = query.isNotEmpty(),
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                IconButton(onClick = onClearClick) {
+                    Icon(
+                        imageVector = Icons.Outlined.Clear,
+                        contentDescription = stringResource(R.string.cd_clear_search),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { /* 隐藏键盘 */ }),
+        shape = RoundedCornerShape(Dimens.radiusLg),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+            unfocusedBorderColor = Color.Transparent,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    )
+}
+
+/**
+ * 搜索结果计数组件
+ *
+ * @author Morning Zeng
+ * @since 2025-07-21
+ */
+@Composable
+fun SearchResultCount(
+    count: Int,
+    isSearching: Boolean,
+    modifier: Modifier = Modifier
+) {
+    AnimatedVisibility(
+        visible = isSearching,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+        modifier = modifier
+    ) {
+        Text(
+            text = if (count > 0) {
+                stringResource(R.string.search_results_count, count)
+            } else {
+                stringResource(R.string.search_no_results)
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = Dimens.spacingXs)
+        )
+    }
+}
+
+/**
+ * 类型筛选器组件
+ *
+ * @author Morning Zeng
+ * @since 2025-07-21
+ */
+@Composable
+fun HolidayTypeFilter(
+    selectedTypes: Set<HolidayType>,
+    onTypeToggle: (HolidayType) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+        contentPadding = PaddingValues(vertical = Dimens.spacingXs)
+    ) {
+        items(HolidayType.entries) { type ->
+            HolidayTypeChip(
+                type = type,
+                isSelected = selectedTypes.contains(type),
+                onClick = { onTypeToggle(type) }
+            )
+        }
+    }
+}
+
+/**
+ * 类型筛选 Chip 组件
+ *
+ * @author Morning Zeng
+ * @since 2025-07-21
+ */
+@Composable
+fun HolidayTypeChip(
+    type: HolidayType,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scale by animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0.95f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "chip_scale"
+    )
+
+    FilterChip(
+        selected = isSelected,
+        onClick = onClick,
+        modifier = modifier
+            .semantics { selected = isSelected }
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
+        label = {
+            Text(
+                text = stringResource(type.descResId),
+                style = MaterialTheme.typography.labelMedium
+            )
+        },
+        leadingIcon = {
+            AnimatedVisibility(
+                visible = isSelected,
+                enter = fadeIn() + scaleIn(),
+                exit = fadeOut() + scaleOut()
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(Dimens.iconXs)
+                )
+            }
+        },
+        shape = RoundedCornerShape(Dimens.radiusSm),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.primary
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            borderColor = Color.Transparent,
+            selectedBorderColor = Color.Transparent,
+            enabled = true,
+            selected = isSelected
+        )
+    )
+}

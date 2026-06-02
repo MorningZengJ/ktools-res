@@ -13,7 +13,7 @@ import net.sqlcipher.database.SupportFactory
  * @author Morning Zeng
  * @since 2025-03-10
  */
-@Database(entities = [Holiday::class], version = 1, exportSchema = false)
+@Database(entities = [Holiday::class], version = 1, exportSchema = true)
 abstract class DatabaseConfig : RoomDatabase() {
     abstract fun holidayDAO(): HolidayDAO
 
@@ -29,7 +29,6 @@ abstract class DatabaseConfig : RoomDatabase() {
                     "k_tools"
                 )
                     .openHelperFactory(SupportFactory(SQLiteDatabase.getBytes(passphrase.toCharArray())))
-                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                 INSTANCE = build
                 build
