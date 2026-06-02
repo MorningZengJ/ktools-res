@@ -17,11 +17,13 @@ room = "2.7.2"
 security-crypto = "1.1.0"
 sqlcipher = "4.5.4"
 
-google-hilt = "2.51.1"
+google-hilt = "2.58"
 android-hilt = "1.2.0"
 
 squareup-retrofit2 = "2.11.0"
 squareup-moshi-kotlin = "1.15.1"
+
+work-runtime = "2.10.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -61,6 +63,10 @@ squareup-retrofit2 = { group = "com.squareup.retrofit2", name = "retrofit", vers
 squareup-retrofit2-converter-moshi = { group = "com.squareup.retrofit2", name = "converter-moshi", version.ref = "squareup-retrofit2" }
 squareup-moshi-kotlin = { group = "com.squareup.moshi", name = "moshi-kotlin", version.ref = "squareup-moshi-kotlin" }
 squareup-moshi-kotlin-codegen = { group = "com.squareup.moshi", name = "moshi-kotlin-codegen", version.ref = "squareup-moshi-kotlin" }
+
+# work
+androidx-work-runtime = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work-runtime" }
+androidx-hilt-work = { group = "androidx.hilt", name = "hilt-work", version.ref = "android-hilt" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

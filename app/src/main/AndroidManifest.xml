@@ -8,6 +8,7 @@
                      android:maxSdkVersion="28"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
                      android:maxSdkVersion="28"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <application
             android:name=".AppApplication"
@@ -20,6 +21,13 @@
             android:supportsRtl="true"
             android:theme="@style/Theme.KTools"
             tools:targetApi="31">
+
+        <!-- 禁用默认 WorkManager 初始化，由 Hilt WorkManager 接管 -->
+        <provider
+                android:name="androidx.startup.InitializationProvider"
+                android:authorities="${applicationId}.androidx-startup"
+                tools:node="remove"/>
+
         <activity
                 android:name=".MainActivity"
                 android:exported="true"

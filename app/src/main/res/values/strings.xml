@@ -120,4 +120,12 @@
     <string name="theme_mode_dark">深色模式</string>
     <string name="settings_theme">主题</string>
     <string name="settings_theme_description">选择应用的主题模式</string>
+
+    <!-- Notification -->
+    <string name="notification_channel_name">节日提醒</string>
+    <string name="notification_channel_description">每日节日提醒通知</string>
+    <string name="notification_title">节日提醒</string>
+    <string name="notification_today_holiday">🎉 今天是【%s】！</string>
+    <string name="notification_nearest_holiday">📅 最近的节日是【%1$s】，还有 %2$d 天</string>
+    <string name="notification_no_holidays">还没有添加节日哦，快来添加吧！</string>
 </resources>
