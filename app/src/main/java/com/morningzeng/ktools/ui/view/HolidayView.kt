@@ -82,7 +82,7 @@ fun HolidayView(
                     top = Dimens.spacingSm,
                     bottom = 100.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+                verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
             ) {
                 item {
                     HolidaySearchBar(

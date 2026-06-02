@@ -131,11 +131,24 @@ fun HolidayEditorView(
                 // 保存按钮
                 Button(
                     onClick = {
-                        holiday.title = title
                         if (holidayId!! > 0) {
-                            viewModel.updateHoliday(holiday)
+                            viewModel.updateHoliday(
+                                holiday.copy(
+                                    title = title,
+                                    updatedAt = System.currentTimeMillis()
+                                )
+                            )
                         } else {
-                            viewModel.insertHoliday(holiday)
+                            viewModel.insertHoliday(
+                                Holiday.new(
+                                    title = title,
+                                    year = holiday.year,
+                                    month = holiday.month,
+                                    day = holiday.day,
+                                    holidayType = holiday.holidayType,
+                                    calendarType = holiday.calendarType
+                                )
+                            )
                         }
                         viewModel.triggerRefresh()
                         navController.popBackStack()

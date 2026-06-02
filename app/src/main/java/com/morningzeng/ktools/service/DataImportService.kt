@@ -14,6 +14,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -72,18 +73,27 @@ class DataImportService @Inject constructor(
 
     /**
      * 导入数据
+     *
+     * 支持两种模式：
+     * - 新格式（有 syncId）：使用 syncMerge 增量合并
+     * - 旧格式（无 syncId）：为每条记录生成新 syncId，然后 syncMerge
      */
     private suspend fun importData(backupData: BackupData): ImportResult {
         var holidaysImported = 0
         var configImported = false
 
-        // 1. 导入 Holiday 数据（使用事务批量插入）
+        // 1. 导入 Holiday 数据
         if (backupData.holidays.isNotEmpty()) {
-            // 重置所有 ID，让数据库自动生成
-            val holidaysToInsert = backupData.holidays.map { it.copy(id = 0) }
-            // 使用事务批量插入
-            holidayDAO.importAll(holidaysToInsert)
-            holidaysImported = holidaysToInsert.size
+            val now = System.currentTimeMillis()
+            val holidaysToMerge = backupData.holidays.map { holiday ->
+                holiday.copy(
+                    id = 0,
+                    syncId = holiday.syncId.ifEmpty { UUID.randomUUID().toString() },
+                    updatedAt = if (holiday.updatedAt > 0) holiday.updatedAt else now
+                )
+            }
+            holidayDAO.syncMerge(holidaysToMerge)
+            holidaysImported = holidaysToMerge.size
         }
 
         // 2. 导入 JustMySocks 配置

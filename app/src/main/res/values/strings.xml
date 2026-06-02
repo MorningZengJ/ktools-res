@@ -198,4 +198,29 @@
     <string name="notification_today_holiday">🎉 今天是【%s】！</string>
     <string name="notification_nearest_holiday">📅 最近的节日是【%1$s】，还有 %2$d 天</string>
     <string name="notification_no_holidays">还没有添加节日哦，快来添加吧！</string>
+
+    <!-- Sync -->
+    <string name="sync_transport">传输方式</string>
+    <string name="sync_transport_description">选择设备间同步使用的传输方式</string>
+    <string name="sync_wifi_lan">WiFi 局域网</string>
+    <string name="sync_bluetooth">蓝牙</string>
+    <string name="sync_actions">同步操作</string>
+    <string name="sync_discover">发现设备</string>
+    <string name="sync_discover_description">搜索局域网内的其他 KTools 设备并同步数据</string>
+    <string name="sync_listen">等待连接</string>
+    <string name="sync_listen_description">进入监听模式，等待其他设备发起同步</string>
+    <string name="sync_stop">停止</string>
+    <string name="sync_status">同步状态</string>
+    <string name="sync_syncing_with">正在与 %s 同步…</string>
+    <string name="sync_waiting">等待其他设备连接…</string>
+    <string name="sync_devices">发现的设备（%d）</string>
+    <string name="sync_connect">连接</string>
+    <string name="sync_permission_denied">同步需要蓝牙和位置权限</string>
+
+    <!-- Sync Result -->
+    <string name="sync_result_added">新增 %d 条</string>
+    <string name="sync_result_updated">更新 %d 条</string>
+    <string name="sync_result_skipped">跳过 %d 条</string>
+    <string name="sync_result_config_updated">配置已更新</string>
+    <string name="sync_result_no_changes">数据已是最新，无需更新</string>
 </resources>

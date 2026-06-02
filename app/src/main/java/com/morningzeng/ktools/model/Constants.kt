@@ -25,4 +25,9 @@ object Constants {
         val showSolarTermsKey = booleanPreferencesKey("show_solar_terms")
         val showChineseFestivalsKey = booleanPreferencesKey("show_chinese_festivals")
     }
+
+    object Sync {
+        val deviceIdKey = stringPreferencesKey("sync_device_id")
+        val deviceNameKey = stringPreferencesKey("sync_device_name")
+    }
 }

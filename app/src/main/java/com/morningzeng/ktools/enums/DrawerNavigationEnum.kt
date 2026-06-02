@@ -3,12 +3,14 @@ package com.morningzeng.ktools.enums
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.runtime.Composable
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.seal.IconType
 import com.morningzeng.ktools.ui.view.HolidayView
 import com.morningzeng.ktools.ui.view.JustMySocksView
 import com.morningzeng.ktools.ui.view.SettingsView
+import com.morningzeng.ktools.ui.view.SyncView
 import com.morningzeng.ktools.vm.MainViewModel
 
 /**
@@ -31,6 +33,7 @@ enum class DrawerNavigationEnum(
         "just_my_socks",
         { JustMySocksView(it) }
     ),
+    Sync("Sync", IconType.VI(Icons.Outlined.Refresh), "sync", { SyncView(it) }),
     Settings("Settings", IconType.VI(Icons.Outlined.Settings), "settings", { SettingsView(it) }),
 
     ;

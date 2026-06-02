@@ -41,6 +41,11 @@ fun AppNavGraph(
             DrawerNavigationEnum.JustMySocks.component(mainViewModel)
         }
 
+        // 同步页面
+        composable(DrawerNavigationEnum.Sync.route) {
+            DrawerNavigationEnum.Sync.component(mainViewModel)
+        }
+
         // 设置页面 - 使用共享的 settingsViewModel
         composable(DrawerNavigationEnum.Settings.route) {
             SettingsView(mainViewModel, settingsViewModel)
