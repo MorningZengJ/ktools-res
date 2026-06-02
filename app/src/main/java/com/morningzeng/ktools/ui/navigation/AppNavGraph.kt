@@ -11,7 +11,9 @@ import androidx.navigation.navArgument
 import com.morningzeng.ktools.enums.DrawerNavigationEnum
 import com.morningzeng.ktools.ui.view.HolidayEditorView
 import com.morningzeng.ktools.ui.view.JustMySocksEditorView
+import com.morningzeng.ktools.ui.view.SettingsView
 import com.morningzeng.ktools.vm.MainViewModel
+import com.morningzeng.ktools.vm.SettingsViewModel
 
 /**
  * @author Morning Zeng
@@ -21,17 +23,30 @@ import com.morningzeng.ktools.vm.MainViewModel
 @Composable
 fun AppNavGraph(
     modifier: Modifier,
-    mainViewModel: MainViewModel
+    mainViewModel: MainViewModel,
+    settingsViewModel: SettingsViewModel
 ) {
     NavHost(
         navController = mainViewModel.navController(),
         startDestination = DrawerNavigationEnum.Holiday.route,
         modifier = modifier
     ) {
-        DrawerNavigationEnum.entries.forEach { nav ->
-            composable(nav.route) { nav.component(mainViewModel) }
+        // 节假日页面
+        composable(DrawerNavigationEnum.Holiday.route) {
+            DrawerNavigationEnum.Holiday.component(mainViewModel)
         }
 
+        // JustMySocks 页面
+        composable(DrawerNavigationEnum.JustMySocks.route) {
+            DrawerNavigationEnum.JustMySocks.component(mainViewModel)
+        }
+
+        // 设置页面 - 使用共享的 settingsViewModel
+        composable(DrawerNavigationEnum.Settings.route) {
+            SettingsView(mainViewModel, settingsViewModel)
+        }
+
+        // 节假日编辑页面
         composable(
             "holiday_editor?{holidayId}",
             arguments = listOf(navArgument("holidayId") {
@@ -43,6 +58,7 @@ fun AppNavGraph(
             HolidayEditorView(mainViewModel, holidayId)
         }
 
+        // JustMySocks 编辑页面
         composable("just_my_socks_editor") {
             JustMySocksEditorView(mainViewModel)
         }

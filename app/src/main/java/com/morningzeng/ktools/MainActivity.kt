@@ -90,7 +90,8 @@ class MainActivity : ComponentActivity() {
                         ) { innerPadding ->
                             AppNavGraph(
                                 modifier = Modifier.padding(innerPadding),
-                                mainViewModel = viewModel
+                                mainViewModel = viewModel,
+                                settingsViewModel = settingsViewModel
                             )
                         }
                     }
