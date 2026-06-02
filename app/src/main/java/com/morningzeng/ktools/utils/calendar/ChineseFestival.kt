@@ -106,17 +106,25 @@ enum class ChineseFestival(
         /**
          * 农历节日：用 ChineseCalendar 动态转换
          *
-         * 算法：先尝试农历 year = 当前公历年，若结果早于 fromDate 则尝试下一年。
+         * 算法：检查 fromDate.year-1、fromDate.year、fromDate.year+1 三个农历年份，
+         * 返回满足 >= fromDate 的最早日期。
+         *
+         * 需要检查 3 个农历年份的原因：农历年末（10-12月）的公历对应日期在下一年，
+         * 当 fromDate 在公历年初时，农历前一年的年末节日可能是最近的。
          *
          * 除夕特殊处理：农历 12 月可能只有 29 天，需尝试 30 和 29。
          */
         private fun getNextLunarOccurrence(festival: ChineseFestival, fromDate: LocalDate): LocalDate {
-            val solarDate = lunarToSolar(fromDate.year, festival)
-            if (solarDate != null && solarDate >= fromDate) {
-                return solarDate
+            val candidates = mutableListOf<LocalDate>()
+
+            for (lunarYear in (fromDate.year - 1)..(fromDate.year + 1)) {
+                val solarDate = lunarToSolar(lunarYear, festival)
+                if (solarDate != null && solarDate >= fromDate) {
+                    candidates.add(solarDate)
+                }
             }
-            // 当年已过，取下一年
-            return lunarToSolar(fromDate.year + 1, festival) ?: fromDate.plusYears(1)
+
+            return candidates.minOrNull() ?: fromDate.plusYears(1)
         }
 
         /**

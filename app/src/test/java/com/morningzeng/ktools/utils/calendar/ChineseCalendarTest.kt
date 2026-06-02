@@ -232,3 +232,90 @@ class LunarTest {
         assertTrue(str.contains("润"))
     }
 }
+
+/**
+ * ChineseFestival 单元测试
+ *
+ * @author Morning Zeng
+ * @since 2025-07-21
+ */
+class ChineseFestivalTest {
+
+    @Test
+    fun `小年 - 年初查询应返回当年日期`() {
+        // 2025年小年是公历1月22日（农历2024年12月23日）
+        val fromDate = LocalDate.of(2025, 1, 15)
+        val result = ChineseFestival.getAllNextOccurrences(fromDate)
+        val littleNewYear = result.find { it.festival == ChineseFestival.LITTLE_NEW_YEAR }
+
+        assertNotNull(littleNewYear)
+        assertEquals(2025, littleNewYear!!.date.year)
+        assertEquals(1, littleNewYear.date.monthValue)
+        assertEquals(22, littleNewYear.date.dayOfMonth)
+    }
+
+    @Test
+    fun `腊八节 - 年初查询应返回当年日期`() {
+        // 2025年腊八节是公历1月7日（农历2024年12月8日）
+        val fromDate = LocalDate.of(2025, 1, 1)
+        val result = ChineseFestival.getAllNextOccurrences(fromDate)
+        val laba = result.find { it.festival == ChineseFestival.LABA_FESTIVAL }
+
+        assertNotNull(laba)
+        assertEquals(2025, laba!!.date.year)
+        assertEquals(1, laba.date.monthValue)
+        assertEquals(7, laba.date.dayOfMonth)
+    }
+
+    @Test
+    fun `除夕 - 年初查询应返回当年日期`() {
+        // 2025年除夕是公历1月28日（农历2024年12月30日）
+        val fromDate = LocalDate.of(2025, 1, 15)
+        val result = ChineseFestival.getAllNextOccurrences(fromDate)
+        val chineseNewYearEve = result.find { it.festival == ChineseFestival.CHINESE_NEW_YEAR_EVE }
+
+        assertNotNull(chineseNewYearEve)
+        assertEquals(2025, chineseNewYearEve!!.date.year)
+        assertEquals(1, chineseNewYearEve.date.monthValue)
+        assertEquals(28, chineseNewYearEve.date.dayOfMonth)
+    }
+
+    @Test
+    fun `春节 - 年初查询应返回当年日期`() {
+        // 2025年春节是公历1月29日
+        val fromDate = LocalDate.of(2025, 1, 15)
+        val result = ChineseFestival.getAllNextOccurrences(fromDate)
+        val springFestival = result.find { it.festival == ChineseFestival.SPRING_FESTIVAL }
+
+        assertNotNull(springFestival)
+        assertEquals(2025, springFestival!!.date.year)
+        assertEquals(1, springFestival.date.monthValue)
+        assertEquals(29, springFestival.date.dayOfMonth)
+    }
+
+    @Test
+    fun `中秋节 - 年中查询应返回当年日期`() {
+        // 2025年中秋节是公历10月6日
+        val fromDate = LocalDate.of(2025, 6, 1)
+        val result = ChineseFestival.getAllNextOccurrences(fromDate)
+        val midAutumn = result.find { it.festival == ChineseFestival.MID_AUTUMN_FESTIVAL }
+
+        assertNotNull(midAutumn)
+        assertEquals(2025, midAutumn!!.date.year)
+        assertEquals(10, midAutumn.date.monthValue)
+        assertEquals(6, midAutumn.date.dayOfMonth)
+    }
+
+    @Test
+    fun `端午节 - 年中查询应返回当年日期`() {
+        // 2025年端午节是公历5月31日
+        val fromDate = LocalDate.of(2025, 4, 1)
+        val result = ChineseFestival.getAllNextOccurrences(fromDate)
+        val dragonBoat = result.find { it.festival == ChineseFestival.DRAGON_BOAT_FESTIVAL }
+
+        assertNotNull(dragonBoat)
+        assertEquals(2025, dragonBoat!!.date.year)
+        assertEquals(5, dragonBoat.date.monthValue)
+        assertEquals(31, dragonBoat.date.dayOfMonth)
+    }
+}
