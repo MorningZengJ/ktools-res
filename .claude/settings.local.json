@@ -18,7 +18,16 @@
       "Bash(adb devices *)",
       "Bash(./gradlew installDebug)",
       "Bash(adb install *)",
-      "Bash(adb shell *)"
+      "Bash(adb shell *)",
+      "Bash(git push *)",
+      "Bash(./gradlew test *)",
+      "Bash(./gradlew testDebugUnitTest --tests \"com.morningzeng.ktools.utils.calendar.ChineseCalendarTest.除夕 - 年初查询应返回当年日期\")",
+      "Bash(./gradlew testDebugUnitTest --tests \"*ChineseCalendarTest*\")",
+      "Bash(./gradlew testDebugUnitTest --tests \"*DebugTest*\")",
+      "Bash(./gradlew testDebugUnitTest --tests \"*DebugTest*\" --info)",
+      "Bash(./gradlew testDebugUnitTest --tests \"*PreferencesRepositoryTest*\")",
+      "Bash(./gradlew --stop)",
+      "Bash(./gradlew testDebugUnitTest --tests \"*PreferencesRepositoryTest*\" --no-daemon)"
     ]
   }
 }
