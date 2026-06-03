@@ -115,12 +115,8 @@ class BtTransport @Inject constructor(
     private suspend fun connectAndExchange(device: BluetoothDevice, localData: SyncData): SyncData {
         val socket = btHelper.createClientSocket(device)
         try {
-            // 设置连接超时
             socket.connect()
             Log.d(TAG, "蓝牙连接成功")
-
-            // 设置数据传输超时
-            socket.soTimeout = DATA_EXCHANGE_TIMEOUT_MS.toInt()
 
             // 先发送本机数据
             SyncProtocol.send(socket.outputStream, localData)
@@ -156,9 +152,6 @@ class BtTransport @Inject constructor(
                 Log.d(TAG, "等待客户端连接...")
                 val socket = serverSocket.accept()
                 Log.d(TAG, "蓝牙连接已建立: ${socket.remoteDevice?.address}")
-
-                // 设置数据传输超时
-                socket.soTimeout = DATA_EXCHANGE_TIMEOUT_MS.toInt()
 
                 try {
                     // 先接收对端数据
