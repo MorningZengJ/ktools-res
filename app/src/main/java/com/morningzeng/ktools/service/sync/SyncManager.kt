@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +41,9 @@ class SyncManager @Inject constructor(
 ) {
     companion object {
         private const val TAG = "SyncManager"
+
+        /** BLE 广播启动后的延迟时间，确保 RFCOMM 服务端就绪 */
+        private const val BLE_ADVERTISE_READY_DELAY_MS = 500L
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -123,6 +127,7 @@ class SyncManager @Inject constructor(
      * 进入监听模式（等待其他设备连接）
      *
      * 蓝牙模式下会同时启动 BLE 广播，让本机可被其他 KTools 设备发现。
+     * BLE 广播启动后会等待一小段时间，确保 RFCOMM 服务端已就绪。
      */
     fun startListening(type: SyncTransportType) {
         stopListening()
@@ -137,6 +142,10 @@ class SyncManager @Inject constructor(
                     if (!bleAdvertiser.startAdvertising()) {
                         Log.w(TAG, "BLE 广播启动失败，但继续等待 RFCOMM 连接")
                     }
+                    // 等待一小段时间，确保 RFCOMM 服务端已就绪
+                    // 避免客户端扫描到 BLE 广播后立即连接，但服务端还未准备好
+                    delay(BLE_ADVERTISE_READY_DELAY_MS)
+                    Log.d(TAG, "BLE 广播已启动，RFCOMM 服务端已就绪")
                 }
 
                 val localData = dataSyncService.buildSyncData()
