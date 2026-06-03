@@ -137,10 +137,7 @@ fun JustMySocksEditorView(
                 // 保存按钮
                 Button(
                     onClick = {
-                        it.host = host
-                        it.service = service
-                        it.id = id
-                        viewModel.triggerRefresh()
+                        viewModel.saveConfig(host, service, id)
                         navController.popBackStack()
                     },
                     modifier = Modifier

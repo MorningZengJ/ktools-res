@@ -114,10 +114,12 @@ class JustMySocksViewModel @Inject constructor(
     }
 
     /**
-     * 触发刷新（供编辑页面使用）
+     * 保存配置
      */
-    fun triggerRefresh() {
+    fun saveConfig(host: String, service: String, id: String) {
         viewModelScope.launch {
+            preferencesRepository.setJustMySocksConfig(host, service, id)
+            _config.value = JustMySocksConfigDTO(host, service, id)
             _refreshTrigger.emit(Unit)
         }
     }
