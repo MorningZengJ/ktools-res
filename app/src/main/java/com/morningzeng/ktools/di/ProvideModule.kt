@@ -13,6 +13,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import okhttp3.OkHttpClient
+import com.squareup.moshi.Moshi
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.util.concurrent.TimeUnit
@@ -66,10 +67,11 @@ object ProvideModule {
             .build()
 
         // baseUrl 使用占位符，实际 URL 由 DynamicBaseUrlInterceptor 动态设置
+        val moshi = Moshi.Builder().build()
         return Retrofit.Builder()
             .baseUrl("https://${Constants.DEFAULT_JUST_MY_SOCKS_HOST}/")
             .client(client)
-            .addConverterFactory(MoshiConverterFactory.create())
+            .addConverterFactory(MoshiConverterFactory.create(moshi).asLenient())
             .build()
     }
 

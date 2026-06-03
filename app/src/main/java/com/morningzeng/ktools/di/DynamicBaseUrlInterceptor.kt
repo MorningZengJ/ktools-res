@@ -32,9 +32,12 @@ class DynamicBaseUrlInterceptor @Inject constructor(
                 ?: Constants.DEFAULT_JUST_MY_SOCKS_HOST
         }
 
-        // 构建新的 URL：替换 host 部分
-        val originalUrl = originalRequest.url().toString()
-        val newUrl = originalUrl.replaceAfter("://", "$host/")
+        // 构建新的 URL：只替换 host 部分，保留路径和查询参数
+        val originalUrl = originalRequest.url()
+        val newUrl = originalUrl.newBuilder()
+            .scheme(originalUrl.scheme())
+            .host(host)
+            .build()
 
         val newRequest = originalRequest.newBuilder()
             .url(newUrl)
