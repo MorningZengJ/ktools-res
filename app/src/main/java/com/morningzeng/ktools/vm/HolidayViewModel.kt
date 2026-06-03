@@ -8,6 +8,7 @@ import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.service.CalendarService
+import com.morningzeng.ktools.service.TopBarTitleData
 import com.morningzeng.ktools.service.repository.HolidayRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
@@ -284,5 +285,12 @@ class HolidayViewModel @Inject constructor(
      */
     fun getNotificationEmoji(title: String, holidayType: HolidayType): String {
         return calendarService.getNotificationEmoji(title, holidayType)
+    }
+
+    /**
+     * 获取 TopBar 标题数据
+     */
+    fun getTopBarTitleData(): TopBarTitleData {
+        return calendarService.getTopBarTitleData(_allHolidays.value)
     }
 }

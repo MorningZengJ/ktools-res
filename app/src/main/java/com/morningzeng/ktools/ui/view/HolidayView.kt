@@ -29,10 +29,8 @@ import com.morningzeng.ktools.ui.view.holiday.HolidayTypeFilter
 import com.morningzeng.ktools.ui.view.holiday.SearchResultCount
 import com.morningzeng.ktools.ui.view.holiday.SwipeItem
 import com.morningzeng.ktools.ui.view.holiday.VirtualHolidayItem
-import com.morningzeng.ktools.utils.calendar.ChineseCalendar
 import com.morningzeng.ktools.vm.HolidayViewModel
 import com.morningzeng.ktools.vm.MainViewModel
-import java.time.LocalDate
 
 /**
  * 节假日列表页面
@@ -57,7 +55,17 @@ fun HolidayView(
     val pullRefreshState = rememberPullToRefreshState()
 
     LaunchedEffect(Unit) {
-        mainViewModel.modifyTopBarTitle("${ChineseCalendar(LocalDate.now())}")
+        // 设置初始标题
+        mainViewModel.modifyTopBarTitleData(viewModel.getTopBarTitleData())
+
+        // 监听节假日变化，动态更新标题
+        viewModel.allHoliday.collect { allHolidays ->
+            val titleData = viewModel.getTopBarTitleData()
+            mainViewModel.modifyTopBarTitleData(titleData)
+        }
+    }
+
+    LaunchedEffect(Unit) {
         viewModel.refreshTrigger.collect {
             viewModel.refresh()
         }

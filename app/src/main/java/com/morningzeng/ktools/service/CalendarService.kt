@@ -3,11 +3,24 @@ package com.morningzeng.ktools.service
 import android.content.Context
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.CalendarType
+import com.morningzeng.ktools.enums.HolidayType
+import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.utils.calendar.ChineseCalendar
 import java.time.LocalDate
 import java.time.Year
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/**
+ * TopBar 标题数据
+ *
+ * @param primaryLine 主日期行
+ * @param secondaryLine 节日提示行（可选）
+ */
+data class TopBarTitleData(
+    val primaryLine: String,
+    val secondaryLine: String? = null
+)
 
 /**
  * 日历转换服务
@@ -430,12 +443,70 @@ class CalendarService @Inject constructor() {
     /**
      * 获取通知用的节日表情
      */
-    fun getNotificationEmoji(title: String, holidayType: com.morningzeng.ktools.enums.HolidayType): String {
+    fun getNotificationEmoji(title: String, holidayType: HolidayType): String {
         return when (holidayType) {
-            com.morningzeng.ktools.enums.HolidayType.BIRTHDAY -> "🎂"
-            com.morningzeng.ktools.enums.HolidayType.DEAD_ANNIVERSARY -> "🕯️"
-            com.morningzeng.ktools.enums.HolidayType.SUBSCRIPTION_RENEWAL -> "💳"
+            HolidayType.BIRTHDAY -> "🎂"
+            HolidayType.DEAD_ANNIVERSARY -> "🕯️"
+            HolidayType.SUBSCRIPTION_RENEWAL -> "💳"
             else -> getFestivalEmoji(title)
         }
+    }
+
+    // ==================== TopBar 标题 ====================
+
+    /**
+     * 获取 TopBar 标题数据
+     *
+     * @param holidays 节假日列表
+     * @return TopBar 标题数据
+     */
+    fun getTopBarTitleData(holidays: List<Holiday>): TopBarTitleData {
+        val now = LocalDate.now()
+        val todayCalendar = ChineseCalendar(now)
+
+        // 主日期行：6月3日 · 四月十八
+        val primaryLine = "${now.monthValue}月${now.dayOfMonth}日 · ${todayCalendar.lunar.toString(false)}"
+
+        // 查找今日节日
+        val todayHolidays = holidays.filter { holiday ->
+            val month = holiday.month ?: return@filter false
+            val day = holiday.day ?: return@filter false
+            calculateDistance(holiday.year, month, day, holiday.calendarType) == 0
+        }
+
+        if (todayHolidays.isNotEmpty()) {
+            val first = todayHolidays.first()
+            val emoji = getNotificationEmoji(first.title, first.holidayType)
+            val names = todayHolidays.joinToString("、") { it.title }
+
+            // 生日类特殊处理
+            val secondaryLine = if (first.holidayType == HolidayType.BIRTHDAY) {
+                "$emoji ${names}今天生日"
+            } else {
+                "$emoji ${names}快乐！"
+            }
+            return TopBarTitleData(primaryLine, secondaryLine)
+        }
+
+        // 查找最近节日（7天内）
+        val upcomingHolidays = holidays.mapNotNull { holiday ->
+            val month = holiday.month ?: return@mapNotNull null
+            val day = holiday.day ?: return@mapNotNull null
+            val distance = calculateDistance(holiday.year, month, day, holiday.calendarType)
+            if (distance in 1..7) holiday to distance else null
+        }.sortedBy { it.second }
+
+        if (upcomingHolidays.isNotEmpty()) {
+            val (holiday, distance) = upcomingHolidays.first()
+            val emoji = getNotificationEmoji(holiday.title, holiday.holidayType)
+
+            val secondaryLine = when (distance) {
+                1 -> "$emoji 明天就是${holiday.title}了"
+                else -> "$emoji ${holiday.title}还有 $distance 天"
+            }
+            return TopBarTitleData(primaryLine, secondaryLine)
+        }
+
+        return TopBarTitleData(primaryLine)
     }
 }

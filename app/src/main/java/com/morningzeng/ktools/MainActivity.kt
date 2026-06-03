@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
                             topBar = {
                                 ModernTopBar(
                                     title = topBarTitle,
+                                    titleData = viewModel.topBarTitleData.value,
                                     currentRoute = currentRoute,
                                     onMenuClick = {
                                         coroutineScope.launch { drawerState.open() }

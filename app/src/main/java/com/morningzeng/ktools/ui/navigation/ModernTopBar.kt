@@ -2,6 +2,9 @@ package com.morningzeng.ktools.ui.navigation
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -15,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
+import com.morningzeng.ktools.service.TopBarTitleData
 import com.morningzeng.ktools.ui.theme.AnimationDurations
 
 /**
@@ -27,25 +31,60 @@ import com.morningzeng.ktools.ui.theme.AnimationDurations
 @Composable
 fun ModernTopBar(
     title: String,
+    titleData: TopBarTitleData,
     currentRoute: String?,
     onMenuClick: () -> Unit
 ) {
     TopAppBar(
         title = {
-            AnimatedContent(
-                targetState = title,
-                transitionSpec = {
-                    fadeIn(animationSpec = tween(AnimationDurations.normal)) togetherWith
-                    fadeOut(animationSpec = tween(AnimationDurations.normal))
-                },
-                label = "title_animation"
-            ) { targetTitle ->
-                Text(
-                    text = targetTitle,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontWeight = FontWeight.Light
-                )
+            // 优先使用双行标题数据
+            if (titleData.primaryLine.isNotBlank()) {
+                AnimatedContent(
+                    targetState = titleData,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(AnimationDurations.normal)) togetherWith
+                        fadeOut(animationSpec = tween(AnimationDurations.normal))
+                    },
+                    label = "title_animation"
+                ) { data ->
+                    Column {
+                        // 主日期行
+                        Text(
+                            text = data.primaryLine,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            fontWeight = FontWeight.Medium
+                        )
+
+                        // 节日提示行（可选）
+                        data.secondaryLine?.let { line ->
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = line,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+            } else {
+                // 降级：使用传统单行标题
+                AnimatedContent(
+                    targetState = title,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(AnimationDurations.normal)) togetherWith
+                        fadeOut(animationSpec = tween(AnimationDurations.normal))
+                    },
+                    label = "title_animation"
+                ) { targetTitle ->
+                    Text(
+                        text = targetTitle,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontWeight = FontWeight.Light
+                    )
+                }
             }
         },
         navigationIcon = {
