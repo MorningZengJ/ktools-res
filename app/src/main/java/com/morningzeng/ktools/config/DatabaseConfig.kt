@@ -8,8 +8,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.model.entity.Holiday
-import net.sqlcipher.database.SQLiteDatabase
-import net.sqlcipher.database.SupportFactory
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 /**
  * @author Morning Zeng
@@ -43,7 +42,7 @@ abstract class DatabaseConfig : RoomDatabase() {
                     DatabaseConfig::class.java,
                     "k_tools"
                 )
-                    .openHelperFactory(SupportFactory(SQLiteDatabase.getBytes(passphrase.toCharArray())))
+                    .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
                     .addMigrations(MIGRATION_1_2)
                     .build()
                 INSTANCE = build

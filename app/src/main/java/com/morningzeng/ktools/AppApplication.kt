@@ -34,6 +34,7 @@ class AppApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        System.loadLibrary("sqlcipher")
         NotificationInitializer.initialize(this)
         applicationScope.launch {
             syncDataInitializer.initializeIfNeeded()
