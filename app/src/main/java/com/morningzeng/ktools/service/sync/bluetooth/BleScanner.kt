@@ -1,7 +1,6 @@
 package com.morningzeng.ktools.service.sync.bluetooth
 
 import android.annotation.SuppressLint
-import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.le.BluetoothLeScanner
 import android.bluetooth.le.ScanCallback
@@ -23,6 +22,7 @@ import javax.inject.Singleton
  *
  * 负责扫描正在广播 KTools Service UUID 的设备。
  * 通过 Service UUID 过滤，只发现使用 KTools 应用的设备。
+ * 从广播的 manufacturer data 中解析经典蓝牙 MAC 地址。
  *
  * @author Morning Zeng
  * @since 2026-06-03
@@ -54,12 +54,13 @@ class BleScanner @Inject constructor(
      * 启动 BLE 扫描
      *
      * 只扫描广播了 KTools Service UUID 的设备。
+     * 从广播的 manufacturer data 中解析经典蓝牙 MAC 地址。
      *
      * @return 发现的设备流
      * @throws IllegalStateException 蓝牙不可用时
      */
     @SuppressLint("MissingPermission")
-    fun startScan(): Flow<BluetoothDevice> = callbackFlow {
+    fun startScan(): Flow<BleScanResult> = callbackFlow {
         val adapter = bluetoothManager?.adapter
             ?: throw IllegalStateException("蓝牙适配器不可用")
 
@@ -85,14 +86,20 @@ class BleScanner @Inject constructor(
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 val device = result.device
                 val name = result.scanRecord?.deviceName ?: device.name
-                Log.d(TAG, "发现 KTools 设备: ${name ?: "未知"} (${device.address})")
-                trySend(device)
+                val classicAddress = parseClassicAddress(result)
+
+                Log.d(TAG, "发现 KTools 设备: ${name ?: "未知"} (${device.address}), " +
+                        "经典地址: ${classicAddress ?: "无"}")
+
+                trySend(BleScanResult(device, classicAddress, name))
             }
 
             override fun onBatchScanResults(results: List<ScanResult>) {
                 results.forEach { result ->
                     val device = result.device
-                    trySend(device)
+                    val name = result.scanRecord?.deviceName ?: device.name
+                    val classicAddress = parseClassicAddress(result)
+                    trySend(BleScanResult(device, classicAddress, name))
                 }
             }
 
@@ -129,5 +136,21 @@ class BleScanner @Inject constructor(
             }
         }
         currentCallback = null
+    }
+
+    /**
+     * 从扫描结果的 manufacturer data 中解析经典蓝牙 MAC 地址
+     *
+     * @return 经典蓝牙 MAC 地址字符串（如 "AA:BB:CC:DD:EE:FF"），解析失败返回 null
+     */
+    private fun parseClassicAddress(result: ScanResult): String? {
+        val bytes = result.scanRecord
+            ?.getManufacturerSpecificData(BleConstants.MANUFACTURER_COMPANY_ID)
+            ?: return null
+
+        if (bytes.size < BleConstants.CLASSIC_MAC_BYTE_LENGTH) return null
+
+        return bytes.take(BleConstants.CLASSIC_MAC_BYTE_LENGTH)
+            .joinToString(":") { "%02X".format(it) }
     }
 }

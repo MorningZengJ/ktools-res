@@ -50,11 +50,16 @@ object SyncProtocol {
     /**
      * 接收 SyncData
      *
-     * @return 解析后的 SyncData，或 null（连接关闭/协议不匹配）
+     * @return 解析后的 SyncData，或 null（连接正常关闭）
+     * @throws IllegalStateException 协议错误或数据读取不完整
      */
     fun receive(input: InputStream): SyncData? {
         val header = ByteArray(HEADER_SIZE)
-        if (readFully(input, header) != HEADER_SIZE) return null
+        val headerRead = readFully(input, header)
+        if (headerRead == 0) return null  // 连接正常关闭
+        if (headerRead != HEADER_SIZE) {
+            throw IllegalStateException("协议头读取不完整: 期望 $HEADER_SIZE 字节，实际 $headerRead 字节")
+        }
 
         // 校验 Magic Bytes
         if (header[0] != MAGIC[0] || header[1] != MAGIC[1] ||
@@ -77,8 +82,9 @@ object SyncProtocol {
 
         // 读取 payload
         val payload = ByteArray(length)
-        if (readFully(input, payload) != length) {
-            throw IllegalStateException("payload 读取不完整")
+        val payloadRead = readFully(input, payload)
+        if (payloadRead != length) {
+            throw IllegalStateException("payload 读取不完整: 期望 $length 字节，实际 $payloadRead 字节")
         }
 
         val json = String(payload, Charsets.UTF_8)
@@ -86,13 +92,15 @@ object SyncProtocol {
     }
 
     /**
-     * 确保读取指定字节数
+     * 尽可能读取指定字节数
+     *
+     * @return 实际读取的字节数。0 表示连接已正常关闭，小于 buffer.size 表示连接中途关闭。
      */
     private fun readFully(input: InputStream, buffer: ByteArray): Int {
         var offset = 0
         while (offset < buffer.size) {
             val read = input.read(buffer, offset, buffer.size - offset)
-            if (read == -1) break
+            if (read == -1) break  // 连接关闭
             offset += read
         }
         return offset

@@ -18,6 +18,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -167,11 +170,162 @@ class BtHelper @Inject constructor(
     }
 
     /**
+     * 确保设备已配对
+     *
+     * 如果设备未配对，会发起配对请求并等待配对完成。
+     * 会尝试通过设备名称在已配对列表中查找公共地址，解决 BLE 随机地址问题。
+     *
+     * @param device 目标设备（可能是 BLE 扫描到的设备，地址可能是随机的）
+     * @param timeoutMs 配对超时时间（毫秒），默认 60 秒
+     * @return 配对成功的设备（包含正确的公共地址），如果配对失败返回 null
+     */
+    @SuppressLint("MissingPermission")
+    suspend fun ensureBonded(device: BluetoothDevice, timeoutMs: Long = 60_000L): BluetoothDevice? {
+        val deviceName = device.name
+        Log.d(TAG, "ensureBonded: 设备名称=$deviceName, 地址=${device.address}, bondState=${device.bondState}")
+
+        // 已经配对，直接返回
+        if (device.bondState == BluetoothDevice.BOND_BONDED) {
+            Log.d(TAG, "设备已配对: ${device.address}")
+            return device
+        }
+
+        // 尝试在已配对列表中查找（通过名称匹配，解决 BLE 随机地址问题）
+        if (deviceName != null) {
+            val pairedDevice = bluetoothAdapter?.bondedDevices?.find { it.name == deviceName }
+            if (pairedDevice != null) {
+                Log.d(TAG, "在已配对列表中找到设备: ${pairedDevice.address} (BLE地址: ${device.address})")
+                return pairedDevice
+            }
+        }
+
+        Log.d(TAG, "设备未配对，发起配对...")
+
+        // 先注册监听器，再发起配对，避免竞态条件
+        val result = withTimeoutOrNull(timeoutMs) {
+            bondStateFlow(device).first { state ->
+                state == BluetoothDevice.BOND_BONDED || state == BluetoothDevice.BOND_NONE
+            }
+        }
+
+        return when (result) {
+            BluetoothDevice.BOND_BONDED -> {
+                Log.d(TAG, "设备配对成功")
+                // 配对成功后，从已配对列表中获取设备（使用公共地址）
+                val pairedDevice = if (deviceName != null) {
+                    bluetoothAdapter?.bondedDevices?.find { it.name == deviceName }
+                } else null
+                pairedDevice ?: device
+            }
+            BluetoothDevice.BOND_NONE -> {
+                Log.w(TAG, "设备配对被拒绝或失败: ${device.address}")
+                null
+            }
+            else -> {
+                Log.w(TAG, "设备配对超时: ${device.address}")
+                null
+            }
+        }
+    }
+
+    /**
+     * 监听设备配对状态变化
+     *
+     * 注册广播接收器后发起配对，确保不丢失配对状态变化事件。
+     * 只在最终状态（BONDED 或 createBond 失败）时才发送，
+     * 避免初始 BOND_NONE 导致 ensureBonded 立即返回。
+     */
+    @SuppressLint("MissingPermission")
+    private fun bondStateFlow(device: BluetoothDevice): Flow<Int> = callbackFlow {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context, intent: Intent) {
+                if (intent.action == BluetoothDevice.ACTION_BOND_STATE_CHANGED) {
+                    val bondDevice = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
+                    }
+                    if (bondDevice?.address == device.address) {
+                        val bondState = intent.getIntExtra(
+                            BluetoothDevice.EXTRA_BOND_STATE,
+                            BluetoothDevice.BOND_NONE
+                        )
+                        val prevState = intent.getIntExtra(
+                            BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE,
+                            BluetoothDevice.BOND_NONE
+                        )
+                        Log.d(TAG, "配对状态变化: $prevState -> $bondState (${device.address})")
+                        trySend(bondState)
+                    }
+                }
+            }
+        }
+
+        val filter = IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+        context.registerReceiver(receiver, filter)
+
+        val currentState = device.bondState
+        Log.d(TAG, "当前配对状态: $currentState (${device.address})")
+
+        when (currentState) {
+            BluetoothDevice.BOND_BONDED -> {
+                // 已配对，直接发送成功
+                trySend(BluetoothDevice.BOND_BONDED)
+            }
+            BluetoothDevice.BOND_NONE -> {
+                // 未配对，发起配对（不立即发送 BOND_NONE，等待广播结果）
+                Log.d(TAG, "发起设备配对: ${device.address}")
+                val started = device.createBond()
+                Log.d(TAG, "createBond() 返回: $started")
+                if (!started) {
+                    Log.e(TAG, "发起配对失败，createBond() 返回 false")
+                    trySend(BluetoothDevice.BOND_NONE)
+                }
+            }
+            BluetoothDevice.BOND_BONDING -> {
+                // 正在配对中（可能是之前的 createBond），等待广播结果
+                Log.d(TAG, "设备正在配对中，等待结果...")
+            }
+        }
+
+        awaitClose {
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (e: Exception) {
+                Log.w(TAG, "注销配对状态接收器异常", e)
+            }
+        }
+    }
+
+    /**
      * 创建 RFCOMM 客户端连接
+     *
+     * 优先使用标准方式，失败时使用反射方式（兼容性更好）。
+     *
+     * @throws IOException 无法创建 socket
      */
     @SuppressLint("MissingPermission")
     fun createClientSocket(device: BluetoothDevice): BluetoothSocket {
-        return device.createRfcommSocketToServiceRecord(SPP_UUID)
+        // 先尝试标准方式
+        try {
+            val socket = device.createRfcommSocketToServiceRecord(SPP_UUID)
+            Log.d(TAG, "使用标准方式创建 RFCOMM 客户端 socket")
+            return socket
+        } catch (e: Exception) {
+            Log.w(TAG, "标准方式创建 socket 失败，尝试反射方式: ${e.message}")
+        }
+
+        // 备选：使用反射方式创建 RFCOMM socket（channel 1）
+        try {
+            val method = device.javaClass.getMethod("createRfcommSocket", Int::class.javaPrimitiveType)
+            val socket = method.invoke(device, 1) as BluetoothSocket
+            Log.d(TAG, "使用反射方式创建 RFCOMM 客户端 socket (channel 1)")
+            return socket
+        } catch (e: Exception) {
+            Log.e(TAG, "反射方式创建 socket 也失败: ${e.message}")
+            throw IOException("无法创建 RFCOMM 客户端 socket: ${e.message}")
+        }
     }
 
     /**

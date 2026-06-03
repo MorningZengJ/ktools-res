@@ -24,4 +24,23 @@ object BleConstants {
      * BLE 扫描超时时间（毫秒）
      */
     const val SCAN_TIMEOUT = 30_000L
+
+    /**
+     * BLE manufacturer data company ID
+     * 内部使用，非蓝牙 SIG 注册
+     */
+    const val MANUFACTURER_COMPANY_ID = 0xFFFF
+
+    /**
+     * 经典蓝牙 MAC 地址字节长度
+     */
+    const val CLASSIC_MAC_BYTE_LENGTH = 6
+
+    /**
+     * Android 隐私保护占位地址
+     *
+     * Android 6.0+ 隐藏了真实 MAC 地址，BluetoothAdapter.getAddress()
+     * 在部分设备上返回此占位值。
+     */
+    const val PRIVACY_MAC_ADDRESS = "02:00:00:00:00:00"
 }
