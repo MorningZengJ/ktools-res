@@ -48,7 +48,7 @@ class BtTransport @Inject constructor(
     }
 
     override fun stopDiscovery() {
-        btHelper.bluetoothAdapter?.cancelDiscovery()
+        btHelper.cancelDiscoverySafely()
     }
 
     /**
@@ -61,7 +61,7 @@ class BtTransport @Inject constructor(
             val device = btHelper.bluetoothAdapter?.getRemoteDevice(target.address)
                 ?: throw IllegalStateException("蓝牙适配器不可用")
 
-            btHelper.bluetoothAdapter?.cancelDiscovery()
+            btHelper.cancelDiscoverySafely()
 
             val socket = btHelper.createClientSocket(device)
             try {
@@ -122,6 +122,6 @@ class BtTransport @Inject constructor(
     }
 
     override fun close() {
-        btHelper.bluetoothAdapter?.cancelDiscovery()
+        btHelper.cancelDiscoverySafely()
     }
 }

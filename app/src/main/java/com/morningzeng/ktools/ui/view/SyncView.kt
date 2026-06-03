@@ -173,8 +173,13 @@ fun SyncView(
                         isLoading = syncState is SyncState.Discovering,
                         isRunning = syncState is SyncState.Discovering,
                         onClick = {
-                            pendingAction = SyncAction.DISCOVER
-                            permissionLauncher.launch(permissions)
+                            val error = syncViewModel.validateTransport()
+                            if (error != null) {
+                                snackbarMessage = error
+                            } else {
+                                pendingAction = SyncAction.DISCOVER
+                                permissionLauncher.launch(permissions)
+                            }
                         }
                     )
 
@@ -186,8 +191,13 @@ fun SyncView(
                         isLoading = syncState is SyncState.Listening,
                         isRunning = syncState is SyncState.Listening,
                         onClick = {
-                            pendingAction = SyncAction.LISTEN
-                            permissionLauncher.launch(permissions)
+                            val error = syncViewModel.validateTransport()
+                            if (error != null) {
+                                snackbarMessage = error
+                            } else {
+                                pendingAction = SyncAction.LISTEN
+                                permissionLauncher.launch(permissions)
+                            }
                         }
                     )
 

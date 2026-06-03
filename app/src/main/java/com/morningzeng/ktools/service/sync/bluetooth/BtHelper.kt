@@ -142,4 +142,16 @@ class BtHelper @Inject constructor(
         }
         return adapter.listenUsingRfcommWithServiceRecord(SERVICE_NAME, SPP_UUID)
     }
+
+    /**
+     * 安全取消蓝牙发现（不会抛异常）
+     */
+    @SuppressLint("MissingPermission")
+    fun cancelDiscoverySafely() {
+        try {
+            bluetoothAdapter?.cancelDiscovery()
+        } catch (e: Exception) {
+            Log.w(TAG, "取消蓝牙发现异常", e)
+        }
+    }
 }

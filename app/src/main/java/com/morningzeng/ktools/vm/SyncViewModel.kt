@@ -3,12 +3,11 @@ package com.morningzeng.ktools.vm
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.dto.SyncDevice
-import com.morningzeng.ktools.model.dto.SyncResult
 import com.morningzeng.ktools.model.dto.SyncTransportType
 import com.morningzeng.ktools.model.seal.SyncState
 import com.morningzeng.ktools.service.sync.SyncManager
+import com.morningzeng.ktools.service.sync.bluetooth.BtHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +24,8 @@ import javax.inject.Inject
 @HiltViewModel
 class SyncViewModel @Inject constructor(
     application: Application,
-    private val syncManager: SyncManager
+    private val syncManager: SyncManager,
+    private val btHelper: BtHelper
 ) : AndroidViewModel(application) {
 
     val discoveredDevices: StateFlow<List<SyncDevice>> = syncManager.discoveredDevices
@@ -44,7 +44,25 @@ class SyncViewModel @Inject constructor(
     }
 
     /**
-     * 开始发现设备
+     * 校验当前传输方式的前置条件
+     *
+     * @return null 表示校验通过，否则返回错误信息
+     */
+    fun validateTransport(): String? {
+        return when (_selectedTransport.value) {
+            SyncTransportType.WIFI_LAN -> null // WiFi 无需额外校验
+            SyncTransportType.BLUETOOTH -> {
+                when {
+                    btHelper.bluetoothAdapter == null -> "设备不支持蓝牙"
+                    !btHelper.bluetoothAdapter!!.isEnabled -> "蓝牙未开启，请先开启蓝牙"
+                    else -> null
+                }
+            }
+        }
+    }
+
+    /**
+     * 开始发现设备（调用前应先调用 validateTransport）
      */
     fun startDiscovery() {
         syncManager.startDiscovery(_selectedTransport.value)
@@ -71,7 +89,7 @@ class SyncViewModel @Inject constructor(
     }
 
     /**
-     * 进入监听模式
+     * 进入监听模式（调用前应先调用 validateTransport）
      */
     fun startListening() {
         syncManager.startListening(_selectedTransport.value)
