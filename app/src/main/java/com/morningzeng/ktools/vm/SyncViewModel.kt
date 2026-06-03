@@ -1,6 +1,7 @@
 package com.morningzeng.ktools.vm
 
 import android.app.Application
+import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.model.dto.SyncDevice
@@ -52,12 +53,22 @@ class SyncViewModel @Inject constructor(
         return when (_selectedTransport.value) {
             SyncTransportType.WIFI_LAN -> null // WiFi 无需额外校验
             SyncTransportType.BLUETOOTH -> {
-                when {
-                    btHelper.bluetoothAdapter == null -> "设备不支持蓝牙"
-                    !btHelper.bluetoothAdapter!!.isEnabled -> "蓝牙未开启，请先开启蓝牙"
-                    else -> null
-                }
+                btHelper.getBluetoothUnavailableReason()
             }
+        }
+    }
+
+    /**
+     * 创建让本机蓝牙可被发现的 Intent
+     *
+     * 仅蓝牙模式有效，其他模式返回 null。
+     *
+     * @return Intent 或 null（蓝牙不可用时）
+     */
+    fun createDiscoverableIntent(): Intent? {
+        return when (_selectedTransport.value) {
+            SyncTransportType.WIFI_LAN -> null
+            SyncTransportType.BLUETOOTH -> btHelper.createDiscoverableIntent()
         }
     }
 

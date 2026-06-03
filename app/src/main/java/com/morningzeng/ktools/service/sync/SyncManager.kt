@@ -7,6 +7,7 @@ import com.morningzeng.ktools.model.dto.SyncResult
 import com.morningzeng.ktools.model.dto.SyncTransportType
 import com.morningzeng.ktools.model.seal.SyncState
 import com.morningzeng.ktools.service.DataSyncService
+import com.morningzeng.ktools.service.sync.bluetooth.BleAdvertiser
 import com.morningzeng.ktools.service.sync.bluetooth.BtTransport
 import com.morningzeng.ktools.service.sync.wifi.WifiLanTransport
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +35,8 @@ import javax.inject.Singleton
 class SyncManager @Inject constructor(
     private val dataSyncService: DataSyncService,
     private val wifiLanTransport: WifiLanTransport,
-    private val btTransport: BtTransport
+    private val btTransport: BtTransport,
+    private val bleAdvertiser: BleAdvertiser
 ) {
     companion object {
         private const val TAG = "SyncManager"
@@ -119,6 +121,8 @@ class SyncManager @Inject constructor(
 
     /**
      * 进入监听模式（等待其他设备连接）
+     *
+     * 蓝牙模式下会同时启动 BLE 广播，让本机可被其他 KTools 设备发现。
      */
     fun startListening(type: SyncTransportType) {
         stopListening()
@@ -127,6 +131,14 @@ class SyncManager @Inject constructor(
         listenJob = scope.launch {
             try {
                 val transport = getTransport(type)
+
+                // 蓝牙模式：启动 BLE 广播，让本机可被发现
+                if (type == SyncTransportType.BLUETOOTH) {
+                    if (!bleAdvertiser.startAdvertising()) {
+                        Log.w(TAG, "BLE 广播启动失败，但继续等待 RFCOMM 连接")
+                    }
+                }
+
                 val localData = dataSyncService.buildSyncData()
                 val (remoteDevice, remoteData) = transport.respondSync(localData)
                 val result = dataSyncService.mergeSyncData(remoteData)
@@ -134,6 +146,11 @@ class SyncManager @Inject constructor(
             } catch (e: Exception) {
                 Log.e(TAG, "监听同步失败", e)
                 _syncState.value = SyncState.Error(e.message ?: "等待连接失败")
+            } finally {
+                // 蓝牙模式：停止 BLE 广播
+                if (type == SyncTransportType.BLUETOOTH) {
+                    bleAdvertiser.stopAdvertising()
+                }
             }
         }
     }
@@ -146,6 +163,7 @@ class SyncManager @Inject constructor(
         listenJob = null
         wifiLanTransport.close()
         btTransport.close()
+        bleAdvertiser.stopAdvertising()  // 确保停止 BLE 广播
         if (_syncState.value is SyncState.Listening) {
             _syncState.value = SyncState.Idle
         }

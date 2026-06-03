@@ -1,5 +1,6 @@
 package com.morningzeng.ktools.service.sync.bluetooth
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
@@ -10,6 +11,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -40,6 +42,11 @@ class BtHelper @Inject constructor(
          */
         val SPP_UUID: UUID = UUID.fromString("e4b1c2d3-a5f6-4890-ab12-cd34ef56ab78")
         private const val SERVICE_NAME = "KToolsSync"
+
+        /** 默认蓝牙可发现持续时间（秒） */
+        private const val DEFAULT_DISCOVERABLE_DURATION = 120
+        /** 最大蓝牙可发现持续时间（秒） */
+        private const val MAX_DISCOVERABLE_DURATION = 300
     }
 
     private val bluetoothManager: BluetoothManager? by lazy {
@@ -57,6 +64,29 @@ class BtHelper @Inject constructor(
     }
 
     /**
+     * 获取蓝牙不可用的原因
+     *
+     * @return null 表示可用，否则返回原因
+     */
+    fun getBluetoothUnavailableReason(): String? {
+        val adapter = bluetoothAdapter ?: return "设备不支持蓝牙"
+        if (!adapter.isEnabled) return "蓝牙未开启"
+        return null
+    }
+
+    /**
+     * 检查是否具有蓝牙扫描权限
+     */
+    fun hasScanPermission(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) ==
+                    PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+    }
+
+    /**
      * 获取已配对设备列表
      */
     @SuppressLint("MissingPermission")
@@ -70,6 +100,7 @@ class BtHelper @Inject constructor(
      *
      * @return 发现的设备流
      * @throws IllegalStateException 蓝牙不可用时
+     * @throws SecurityException 缺少蓝牙扫描权限时
      */
     @SuppressLint("MissingPermission")
     fun discoverDevices(): Flow<BluetoothDevice> = callbackFlow {
@@ -77,6 +108,11 @@ class BtHelper @Inject constructor(
             ?: throw IllegalStateException("蓝牙适配器不可用")
         if (!adapter.isEnabled) {
             throw IllegalStateException("蓝牙未开启")
+        }
+
+        // 检查 BLUETOOTH_SCAN 权限
+        if (!hasScanPermission()) {
+            throw SecurityException("缺少蓝牙扫描权限")
         }
 
         val receiver = object : BroadcastReceiver() {
@@ -108,7 +144,17 @@ class BtHelper @Inject constructor(
         }
         context.registerReceiver(receiver, filter)
 
-        adapter.startDiscovery()
+        // 检查 startDiscovery 返回值
+        val started = adapter.startDiscovery()
+        if (!started) {
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (e: Exception) {
+                Log.w(TAG, "注销广播接收器异常", e)
+            }
+            throw IllegalStateException("蓝牙发现启动失败，请稍后重试")
+        }
+        Log.d(TAG, "蓝牙发现已启动")
 
         awaitClose {
             adapter.cancelDiscovery()
@@ -141,6 +187,24 @@ class BtHelper @Inject constructor(
             throw IllegalStateException("蓝牙未开启")
         }
         return adapter.listenUsingRfcommWithServiceRecord(SERVICE_NAME, SPP_UUID)
+    }
+
+    /**
+     * 创建让本机可被发现的 Intent
+     *
+     * 调用方需要通过 startActivityForResult 启动此 Intent，
+     * 系统会弹出对话框让用户确认。
+     *
+     * @param duration 可发现持续时间（秒），默认 120 秒，最大 300 秒
+     * @return Intent，如果蓝牙不可用返回 null
+     */
+    fun createDiscoverableIntent(duration: Int = DEFAULT_DISCOVERABLE_DURATION): Intent? {
+        if (bluetoothAdapter == null || !bluetoothAdapter!!.isEnabled) {
+            return null
+        }
+        return Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).apply {
+            putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, duration.coerceAtMost(MAX_DISCOVERABLE_DURATION))
+        }
     }
 
     /**

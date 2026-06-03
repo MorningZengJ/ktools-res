@@ -9,6 +9,7 @@ import com.morningzeng.ktools.model.dto.SyncTransportType
 import com.morningzeng.ktools.service.sync.SyncProtocol
 import com.morningzeng.ktools.service.sync.SyncTransport
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -18,14 +19,17 @@ import javax.inject.Singleton
 /**
  * 蓝牙同步传输
  *
- * 使用蓝牙经典 SPP 协议（RFCOMM）进行设备间数据交换。
+ * 使用 BLE 扫描发现设备，使用蓝牙经典 SPP 协议（RFCOMM）进行数据交换。
+ * BLE 仅用于设备发现（广播/扫描 KTools Service UUID），数据传输仍使用 RFCOMM。
  *
  * @author Morning Zeng
  * @since 2026-06-02
  */
+
 @Singleton
 class BtTransport @Inject constructor(
-    private val btHelper: BtHelper
+    private val btHelper: BtHelper,
+    private val bleScanner: BleScanner
 ) : SyncTransport {
 
     companion object {
@@ -34,21 +38,26 @@ class BtTransport @Inject constructor(
 
     override val type = SyncTransportType.BLUETOOTH
 
+    /**
+     * 启动 BLE 扫描发现设备
+     *
+     * 使用 BLE 扫描过滤 KTools Service UUID，只发现正在等待连接的 KTools 设备。
+     */
     @SuppressLint("MissingPermission")
     override fun startDiscovery(): Flow<SyncDevice> {
-        return btHelper.discoverDevices().map { device ->
+        return bleScanner.startScan().map { device ->
             SyncDevice(
                 id = device.address,
                 name = device.name ?: device.address,
                 address = device.address,
                 transportType = SyncTransportType.BLUETOOTH,
-                isConnectable = device.bondState != BluetoothDevice.BOND_NONE
+                isConnectable = true  // BLE 扫描到的设备都是可连接的
             )
         }
     }
 
     override fun stopDiscovery() {
-        btHelper.cancelDiscoverySafely()
+        bleScanner.stopScan()
     }
 
     /**
@@ -123,5 +132,6 @@ class BtTransport @Inject constructor(
 
     override fun close() {
         btHelper.cancelDiscoverySafely()
+        bleScanner.stopScan()
     }
 }

@@ -1,6 +1,8 @@
 package com.morningzeng.ktools.ui.view
 
 import android.Manifest
+import android.app.Activity
+import android.bluetooth.BluetoothAdapter
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.DrawerNavigationEnum
@@ -64,6 +67,19 @@ fun SyncView(
         arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
     }
 
+    // 蓝牙可发现请求结果处理
+    val discoverableLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != Activity.RESULT_CANCELED) {
+            // 用户同意让本机可被发现，启动监听
+            syncViewModel.startListening()
+            snackbarMessage = context.getString(R.string.sync_bluetooth_discoverable, result.resultCode)
+        } else {
+            snackbarMessage = context.getString(R.string.sync_bluetooth_discoverable_denied)
+        }
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
@@ -71,11 +87,30 @@ fun SyncView(
         if (allGranted) {
             when (pendingAction) {
                 SyncAction.DISCOVER -> syncViewModel.startDiscovery()
-                SyncAction.LISTEN -> syncViewModel.startListening()
+                SyncAction.LISTEN -> {
+                    // 蓝牙模式下，先让本机可被发现
+                    val intent = syncViewModel.createDiscoverableIntent()
+                    if (intent != null) {
+                        discoverableLauncher.launch(intent)
+                    } else {
+                        // WiFi 模式直接启动监听
+                        syncViewModel.startListening()
+                    }
+                }
                 null -> {}
             }
         } else {
-            snackbarMessage = context.getString(R.string.sync_permission_denied)
+            // 检查是否有权限被永久拒绝（用户选择了"不再询问"）
+            val activity = context as? Activity
+            val hasPermanentDenial = results.any { (permission, granted) ->
+                !granted && activity != null &&
+                        !ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+            }
+            snackbarMessage = if (hasPermanentDenial) {
+                context.getString(R.string.sync_permission_permanently_denied)
+            } else {
+                context.getString(R.string.sync_permission_denied)
+            }
         }
         pendingAction = null
     }

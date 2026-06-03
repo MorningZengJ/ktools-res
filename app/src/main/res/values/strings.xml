@@ -232,7 +232,10 @@
     <string name="sync_waiting">等待其他设备连接…</string>
     <string name="sync_devices">发现的设备（%d）</string>
     <string name="sync_connect">连接</string>
-    <string name="sync_permission_denied">同步需要蓝牙和位置权限</string>
+    <string name="sync_permission_denied">同步需要蓝牙权限</string>
+    <string name="sync_permission_permanently_denied">蓝牙权限被永久拒绝，请在系统设置中手动开启</string>
+    <string name="sync_bluetooth_discoverable">本机蓝牙已可被发现（%d 秒）</string>
+    <string name="sync_bluetooth_discoverable_denied">需要允许本机可被发现才能等待连接</string>
 
     <!-- Sync Result -->
     <string name="sync_result_added">新增 %d 条</string>
