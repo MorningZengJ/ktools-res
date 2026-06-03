@@ -32,7 +32,11 @@
       "Bash(./gradlew wrapper *)",
       "Bash(powershell *)",
       "Bash(echo \"exit: $?\")",
-      "Bash(./gradlew assembleDebug *)"
+      "Bash(./gradlew assembleDebug *)",
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:central.sonatype.com)",
+      "WebFetch(domain:mvnrepository.com)"
     ]
   }
 }
