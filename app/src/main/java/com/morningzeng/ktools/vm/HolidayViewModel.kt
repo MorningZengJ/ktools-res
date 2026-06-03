@@ -262,4 +262,27 @@ class HolidayViewModel @Inject constructor(
     fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: com.morningzeng.ktools.enums.CalendarType): String {
         return calendarService.toSolarAndLunarString(year, month, day, calendarType)
     }
+
+    /**
+     * 获取描述（双行情境化）
+     *
+     * @return Pair<第一行日期, 第二行情境文案>
+     */
+    fun getDescriptionPair(holiday: Holiday): Pair<String, String> {
+        return calendarService.getDescriptionPair(
+            holiday.title,
+            holiday.year,
+            holiday.month,
+            holiday.day,
+            holiday.holidayType,
+            holiday.calendarType
+        )
+    }
+
+    /**
+     * 获取通知用的节日表情
+     */
+    fun getNotificationEmoji(title: String, holidayType: HolidayType): String {
+        return calendarService.getNotificationEmoji(title, holidayType)
+    }
 }

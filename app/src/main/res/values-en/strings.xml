@@ -184,11 +184,28 @@
     <string name="festival_laba">Laba Festival</string>
     <string name="festival_little_new_year">Little New Year</string>
 
+    <!-- Holiday Card -->
+    <string name="holiday_today_label">Today</string>
+
     <!-- Notification -->
     <string name="notification_channel_name">Holiday Reminder</string>
     <string name="notification_channel_description">Daily holiday reminder notification</string>
     <string name="notification_title">Holiday Reminder</string>
-    <string name="notification_today_holiday">🎉 Today is %s!</string>
-    <string name="notification_nearest_holiday">📅 The nearest holiday is %1$s, in %2$d days</string>
-    <string name="notification_no_holidays">No holidays added yet, add some now!</string>
+
+    <!-- Today notification - by type -->
+    <string name="notification_today_birthday">🎂 Today is %1$s\'s birthday! Happy birthday!</string>
+    <string name="notification_today_festival">🎉 Today is %1$s, happy holidays!</string>
+    <string name="notification_today_festival_with_emoji">%1$s Today is %2$s, happy holidays!</string>
+    <string name="notification_today_anniversary">🕯️ Today is %1$s anniversary</string>
+    <string name="notification_today_subscription">💳 %1$s expires today, remember to renew</string>
+    <string name="notification_today_multiple">🎉 Today has %1$d holidays: %2$s</string>
+
+    <!-- Upcoming - tiered reminder -->
+    <string name="notification_upcoming_tomorrow">⏰ Tomorrow is %1$s!</string>
+    <string name="notification_upcoming_3days">%1$s is in %2$d days</string>
+    <string name="notification_upcoming_week">📅 Next week is %1$s (in %2$d days)</string>
+    <string name="notification_upcoming_normal">📅 %1$s is in %2$d days</string>
+
+    <!-- Empty state -->
+    <string name="notification_no_holidays">📭 No holidays added yet\nClick to add birthdays, anniversaries or important dates!</string>
 </resources>

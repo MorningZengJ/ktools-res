@@ -17,6 +17,7 @@ import androidx.work.WorkerParameters
 import com.morningzeng.ktools.MainActivity
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.dao.HolidayDAO
+import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.service.CalendarService
 import dagger.assisted.Assisted
@@ -53,8 +54,8 @@ class HolidayReminderWorker @AssistedInject constructor(
             return Result.success()
         }
 
-        val todayHolidays = mutableListOf<String>()
-        val futureHolidays = mutableListOf<Pair<String, Int>>()
+        val todayHolidays = mutableListOf<Holiday>()
+        val futureHolidays = mutableListOf<Pair<Holiday, Int>>()
 
         for (holiday in holidays) {
             val month = holiday.month ?: continue
@@ -63,8 +64,8 @@ class HolidayReminderWorker @AssistedInject constructor(
                 holiday.year, month, day, holiday.calendarType
             )
             when {
-                distance == 0 -> todayHolidays.add(holiday.title)
-                distance > 0 -> futureHolidays.add(holiday.title to distance)
+                distance == 0 -> todayHolidays.add(holiday)
+                distance > 0 -> futureHolidays.add(holiday to distance)
             }
         }
 
@@ -81,26 +82,64 @@ class HolidayReminderWorker @AssistedInject constructor(
      * 优先展示今天的节日；无今天的节日时展示最近的节日。
      */
     private fun buildNotificationMessage(
-        todayHolidays: List<String>,
-        futureHolidays: List<Pair<String, Int>>
+        todayHolidays: List<Holiday>,
+        futureHolidays: List<Pair<Holiday, Int>>
     ): String {
+        // 今日有节日
         if (todayHolidays.isNotEmpty()) {
-            return applicationContext.getString(
-                R.string.notification_today_holiday,
-                todayHolidays.joinToString("、")
-            )
+            return buildTodayMessage(todayHolidays)
         }
 
+        // 即将到来的节日
         if (futureHolidays.isNotEmpty()) {
             val nearest = futureHolidays.minByOrNull { it.second }!!
-            return applicationContext.getString(
-                R.string.notification_nearest_holiday,
-                nearest.first,
-                nearest.second
-            )
+            return buildUpcomingMessage(nearest.first, nearest.second)
         }
 
         return applicationContext.getString(R.string.notification_no_holidays)
+    }
+
+    /**
+     * 构建今日通知消息
+     */
+    private fun buildTodayMessage(holidays: List<Holiday>): String {
+        if (holidays.size == 1) {
+            val holiday = holidays.first()
+            return when (holiday.holidayType) {
+                HolidayType.BIRTHDAY ->
+                    applicationContext.getString(R.string.notification_today_birthday, holiday.title)
+                HolidayType.DEAD_ANNIVERSARY ->
+                    applicationContext.getString(R.string.notification_today_anniversary, holiday.title)
+                HolidayType.SUBSCRIPTION_RENEWAL ->
+                    applicationContext.getString(R.string.notification_today_subscription, holiday.title)
+                else -> {
+                    val emoji = calendarService.getNotificationEmoji(holiday.title, holiday.holidayType)
+                    applicationContext.getString(R.string.notification_today_festival_with_emoji, emoji, holiday.title)
+                }
+            }
+        }
+
+        // 多个节日
+        val names = holidays.joinToString("、") { it.title }
+        return applicationContext.getString(R.string.notification_today_multiple, holidays.size, names)
+    }
+
+    /**
+     * 构建即将到来的节日消息
+     */
+    private fun buildUpcomingMessage(holiday: Holiday, days: Int): String {
+        val emoji = calendarService.getNotificationEmoji(holiday.title, holiday.holidayType)
+
+        return when {
+            days == 1 ->
+                applicationContext.getString(R.string.notification_upcoming_tomorrow, holiday.title)
+            days <= 3 ->
+                applicationContext.getString(R.string.notification_upcoming_3days, holiday.title, days)
+            days <= 7 ->
+                applicationContext.getString(R.string.notification_upcoming_week, holiday.title, days)
+            else ->
+                applicationContext.getString(R.string.notification_upcoming_normal, holiday.title, days)
+        }
     }
 
     /**

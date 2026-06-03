@@ -21,7 +21,7 @@ import com.morningzeng.ktools.vm.HolidayViewModel
 /**
  * 节假日卡片内容组件
  *
- * 提取自 SwipeItem 和 VirtualHolidayItem 的共享卡片布局。
+ * 双行情境化布局：标题 + 日期行 + 情境行。
  *
  * @author Morning Zeng
  * @since 2025-07-22
@@ -32,6 +32,9 @@ fun HolidayCardContent(
     viewModel: HolidayViewModel,
     modifier: Modifier = Modifier
 ) {
+    val (dateLine, contextLine) = viewModel.getDescriptionPair(holiday)
+    val distance = viewModel.calculateDistance(holiday)
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -65,10 +68,11 @@ fun HolidayCardContent(
 
         Spacer(modifier = Modifier.width(16.dp))
 
-        // 文字内容
+        // 文字内容（双行）
         Column(
             modifier = Modifier.weight(1f)
         ) {
+            // 标题
             Text(
                 text = holiday.title,
                 style = MaterialTheme.typography.titleMedium,
@@ -78,32 +82,58 @@ fun HolidayCardContent(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
 
-            Text(
-                text = viewModel.getDescription(holiday),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            // 第一行：日期
+            if (dateLine.isNotBlank()) {
+                Text(
+                    text = dateLine,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.height(2.dp))
+
+            // 第二行：情境文案
+            if (contextLine.isNotBlank()) {
+                Text(
+                    text = contextLine,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
 
-        // 距离天数
+        // 距离天数（今日特殊显示）
         Column(
             horizontalAlignment = Alignment.End
         ) {
-            Text(
-                text = "${viewModel.calculateDistance(holiday)}",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Light
-            )
-            Text(
-                text = stringResource(R.string.label_day),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            if (distance == 0) {
+                // 今日：红色强调
+                Text(
+                    text = stringResource(R.string.holiday_today_label),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.Bold
+                )
+            } else {
+                Text(
+                    text = "$distance",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Light
+                )
+                Text(
+                    text = stringResource(R.string.label_day),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

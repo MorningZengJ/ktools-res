@@ -191,13 +191,30 @@
     <string name="festival_laba">腊八节</string>
     <string name="festival_little_new_year">小年</string>
 
+    <!-- Holiday Card -->
+    <string name="holiday_today_label">今天</string>
+
     <!-- Notification -->
     <string name="notification_channel_name">节日提醒</string>
     <string name="notification_channel_description">每日节日提醒通知</string>
     <string name="notification_title">节日提醒</string>
-    <string name="notification_today_holiday">🎉 今天是【%s】！</string>
-    <string name="notification_nearest_holiday">📅 最近的节日是【%1$s】，还有 %2$d 天</string>
-    <string name="notification_no_holidays">还没有添加节日哦，快来添加吧！</string>
+
+    <!-- 今日通知 - 按类型差异化 -->
+    <string name="notification_today_birthday">🎂 今天是%1$s的生日！祝ta生日快乐～</string>
+    <string name="notification_today_festival">🎉 今天是%1$s，节日快乐！</string>
+    <string name="notification_today_festival_with_emoji">%1$s 今天是%2$s，节日快乐！</string>
+    <string name="notification_today_anniversary">🕯️ 今天是%1$s纪念日</string>
+    <string name="notification_today_subscription">💳 %1$s今天到期，记得续费哦</string>
+    <string name="notification_today_multiple">🎉 今天有%1$d个节日：%2$s</string>
+
+    <!-- 即将到来 - 分级提醒 -->
+    <string name="notification_upcoming_tomorrow">⏰ 明天就是%1$s了！</string>
+    <string name="notification_upcoming_3days">%1$s 还有%2$d天就到了</string>
+    <string name="notification_upcoming_week">📅 下周就是%1$s（%2$d天后）</string>
+    <string name="notification_upcoming_normal">📅 %1$s还有%2$d天</string>
+
+    <!-- 空状态 -->
+    <string name="notification_no_holidays">📭 还没有添加节日\n点击添加生日、纪念日或重要节日吧！</string>
 
     <!-- Sync -->
     <string name="sync_transport">传输方式</string>

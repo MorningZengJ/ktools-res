@@ -229,4 +229,213 @@ class CalendarService @Inject constructor() {
         val chineseCalendar = ChineseCalendar(year, month, day, calendarType)
         return "阳历：${chineseCalendar.solar}\n阴历：${chineseCalendar.lunar}"
     }
+
+    // ==================== 双行情境化文案 ====================
+
+    /**
+     * 获取描述（双行情境化）
+     *
+     * @return Pair<第一行日期, 第二行情境文案>
+     */
+    fun getDescriptionPair(
+        title: String,
+        year: Int?,
+        month: Int?,
+        day: Int?,
+        holidayType: com.morningzeng.ktools.enums.HolidayType,
+        calendarType: CalendarType
+    ): Pair<String, String> {
+        if (month == null || day == null) return "" to ""
+
+        val now = LocalDate.now()
+        val distance = calculateDistance(year, month, day, calendarType, now)
+
+        // 第一行：日期信息
+        val dateLine = buildDateLine(year, month, day, holidayType, calendarType)
+
+        // 第二行：情境文案
+        val contextLine = buildContextLine(title, year, month, day, holidayType, calendarType, distance, now)
+
+        return dateLine to contextLine
+    }
+
+    /**
+     * 构建日期行
+     */
+    private fun buildDateLine(
+        year: Int?,
+        month: Int,
+        day: Int,
+        holidayType: com.morningzeng.ktools.enums.HolidayType,
+        calendarType: CalendarType
+    ): String {
+        // 续订类特殊处理
+        if (holidayType == com.morningzeng.ktools.enums.HolidayType.SUBSCRIPTION_RENEWAL) {
+            return "每月${month}月${day}日"
+        }
+
+        // 根据日历类型显示
+        return if (calendarType == CalendarType.LUNAR) {
+            val calendar = ChineseCalendar(Year.now().value, month, day, calendarType)
+            calendar.lunar.toString(false)
+        } else {
+            "${month}月${day}日"
+        }
+    }
+
+    /**
+     * 构建情境行
+     */
+    private fun buildContextLine(
+        title: String,
+        year: Int?,
+        month: Int,
+        day: Int,
+        holidayType: com.morningzeng.ktools.enums.HolidayType,
+        calendarType: CalendarType,
+        distance: Int,
+        now: LocalDate
+    ): String {
+        return when (holidayType) {
+            com.morningzeng.ktools.enums.HolidayType.BIRTHDAY ->
+                buildBirthdayContext(year, month, day, calendarType, distance, now)
+            com.morningzeng.ktools.enums.HolidayType.DEAD_ANNIVERSARY ->
+                buildMemorialContext(year, month, day, calendarType, distance, now)
+            com.morningzeng.ktools.enums.HolidayType.SUBSCRIPTION_RENEWAL ->
+                buildSubscriptionContext(distance)
+            com.morningzeng.ktools.enums.HolidayType.RED_FESTIVAL,
+            com.morningzeng.ktools.enums.HolidayType.OTHER_FESTIVAL,
+            com.morningzeng.ktools.enums.HolidayType.CN ->
+                buildFestivalContext(title, distance)
+            com.morningzeng.ktools.enums.HolidayType.MARKETING_FESTIVAL ->
+                buildMarketingContext(title, distance)
+        }
+    }
+
+    /**
+     * 计算年龄
+     */
+    private fun calculateAge(year: Int?, month: Int, day: Int, calendarType: CalendarType, now: LocalDate): Int? {
+        if (year == null) return null
+        val targetYear = calculateTargetYear(year, month, day, calendarType, now)
+        return targetYear - year
+    }
+
+    /**
+     * 生日类情境文案
+     */
+    private fun buildBirthdayContext(
+        year: Int?,
+        month: Int,
+        day: Int,
+        calendarType: CalendarType,
+        distance: Int,
+        now: LocalDate
+    ): String {
+        val age = calculateAge(year, month, day, calendarType, now)
+        val ageStr = if (age != null) "${age}岁生日" else "生日"
+
+        return when {
+            distance == 0 -> "🎂 生日快乐！${ageStr}，新的一岁开始了"
+            distance == 1 -> "明天就${ageStr}啦！准备好了吗"
+            distance <= 3 -> "还有${distance}天就${ageStr}了，倒计时开始"
+            distance <= 7 -> "下周的今天，${ageStr}派对"
+            distance <= 30 -> "${ageStr}，还有${distance}天值得期待"
+            distance <= 90 -> "还有${distance}天，可以开始准备礼物了"
+            else -> "${ageStr}，还有${distance}天"
+        }
+    }
+
+    /**
+     * 纪念日类情境文案
+     */
+    private fun buildMemorialContext(
+        year: Int?,
+        month: Int,
+        day: Int,
+        calendarType: CalendarType,
+        distance: Int,
+        now: LocalDate
+    ): String {
+        val years = calculateAge(year, month, day, calendarType, now)
+        val yearsStr = if (years != null) "第${years}年" else ""
+
+        return when {
+            distance == 0 -> "🕯️ 永远怀念，$yearsStr"
+            distance == 1 -> "明天是纪念日，$yearsStr"
+            distance <= 7 -> "还有${distance}天，${yearsStr}纪念"
+            else -> "${yearsStr}纪念，还有${distance}天"
+        }
+    }
+
+    /**
+     * 节日类情境文案
+     */
+    private fun buildFestivalContext(title: String, distance: Int): String {
+        val emoji = getFestivalEmoji(title)
+
+        return when {
+            distance == 0 -> "$emoji ${title}快乐！"
+            distance == 1 -> "明天就是${title}了！"
+            distance <= 3 -> "还有${distance}天就到${title}"
+            distance <= 7 -> "下周${title}，还有${distance}天"
+            distance <= 30 -> "${title}倒计时，还有${distance}天"
+            else -> "${title}还有${distance}天"
+        }
+    }
+
+    /**
+     * 续订类情境文案
+     */
+    private fun buildSubscriptionContext(distance: Int): String {
+        return when {
+            distance == 0 -> "💳 今天到期，记得续费"
+            distance == 1 -> "⚠️ 明天到期，别忘了续费"
+            distance <= 3 -> "还有${distance}天到期，提前续费更安心"
+            distance <= 7 -> "下周到期，还有${distance}天"
+            else -> "下次续费：还有${distance}天"
+        }
+    }
+
+    /**
+     * 营销节日情境文案
+     */
+    private fun buildMarketingContext(title: String, distance: Int): String {
+        return when {
+            distance == 0 -> "🛍️ ${title}来了！准备好剁手了吗"
+            distance == 1 -> "明天${title}，购物车清空了吗"
+            distance <= 7 -> "${title}倒计时，还有${distance}天"
+            else -> "${title}还有${distance}天，可以先加购物车"
+        }
+    }
+
+    /**
+     * 获取节日表情
+     */
+    private fun getFestivalEmoji(title: String): String {
+        return when {
+            title.contains("春节") || title.contains("过年") -> "🧧"
+            title.contains("中秋") -> "🥮"
+            title.contains("端午") -> "🐉"
+            title.contains("元宵") -> "🏮"
+            title.contains("清明") -> "🌿"
+            title.contains("重阳") -> "🏔️"
+            title.contains("七夕") -> "💕"
+            title.contains("除夕") -> "🧨"
+            title.contains("元旦") -> "🎊"
+            else -> "🎉"
+        }
+    }
+
+    /**
+     * 获取通知用的节日表情
+     */
+    fun getNotificationEmoji(title: String, holidayType: com.morningzeng.ktools.enums.HolidayType): String {
+        return when (holidayType) {
+            com.morningzeng.ktools.enums.HolidayType.BIRTHDAY -> "🎂"
+            com.morningzeng.ktools.enums.HolidayType.DEAD_ANNIVERSARY -> "🕯️"
+            com.morningzeng.ktools.enums.HolidayType.SUBSCRIPTION_RENEWAL -> "💳"
+            else -> getFestivalEmoji(title)
+        }
+    }
 }
