@@ -22,7 +22,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  */
 @Database(
     entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class DatabaseConfig : RoomDatabase() {
@@ -126,6 +126,25 @@ abstract class DatabaseConfig : RoomDatabase() {
             }
         }
 
+        /**
+         * 迁移 v3 → v4：周期类型支持
+         *
+         * 新增字段：
+         * - repeat_type: 重复周期类型（YEARLY, MONTHLY, WEEKLY, DAILY, CUSTOM）
+         * - repeat_interval: 自定义周期天数（仅 CUSTOM 类型有效）
+         * - day_of_week: 星期几（仅 WEEKLY 类型有效）
+         */
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // 1. 添加 repeat_type 字段，默认值为 YEARLY
+                db.execSQL("ALTER TABLE holiday ADD COLUMN repeat_type TEXT NOT NULL DEFAULT 'YEARLY'")
+                // 2. 添加 repeat_interval 字段（自定义天数）
+                db.execSQL("ALTER TABLE holiday ADD COLUMN repeat_interval INTEGER")
+                // 3. 添加 day_of_week 字段（星期几，WEEKLY 类型用）
+                db.execSQL("ALTER TABLE holiday ADD COLUMN day_of_week TEXT")
+            }
+        }
+
         fun getDatabase(context: Context, passphrase: String): DatabaseConfig {
             return INSTANCE ?: synchronized(this) {
                 val build = Room.databaseBuilder(
@@ -134,7 +153,8 @@ abstract class DatabaseConfig : RoomDatabase() {
                     "k_tools"
                 )
                     .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                 INSTANCE = build
                 build

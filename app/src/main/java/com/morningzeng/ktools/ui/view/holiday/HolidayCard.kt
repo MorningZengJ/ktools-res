@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
+import com.morningzeng.ktools.enums.RepeatType
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.theme.*

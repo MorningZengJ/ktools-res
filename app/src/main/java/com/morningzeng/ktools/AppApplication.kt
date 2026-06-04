@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
 /**
@@ -42,6 +43,9 @@ class AppApplication : Application(), Configuration.Provider {
         NotificationInitializer.initialize(this)
         applicationScope.launch {
             syncDataInitializer.initializeIfNeeded()
+        }
+        // 同步确保默认标签存在，避免 ViewModel 加载时标签缺失
+        runBlocking {
             tagDataInitializer.initializeIfNeeded()
         }
     }

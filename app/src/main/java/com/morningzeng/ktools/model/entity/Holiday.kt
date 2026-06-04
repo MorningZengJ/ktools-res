@@ -6,6 +6,8 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.morningzeng.ktools.enums.CalendarType
+import com.morningzeng.ktools.enums.DayOfWeek
+import com.morningzeng.ktools.enums.RepeatType
 import com.squareup.moshi.JsonClass
 import java.util.UUID
 
@@ -27,6 +29,9 @@ data class Holiday(
     @ColumnInfo(name = "month") var month: Int? = null,
     @ColumnInfo(name = "day") var day: Int? = null,
     @ColumnInfo(name = "calendar_type") var calendarType: CalendarType = CalendarType.SOLAR,
+    @ColumnInfo(name = "repeat_type") var repeatType: RepeatType = RepeatType.YEARLY,
+    @ColumnInfo(name = "repeat_interval") var repeatInterval: Int? = null,
+    @ColumnInfo(name = "day_of_week") var dayOfWeek: DayOfWeek? = null,
     @ColumnInfo(name = "sync_id") var syncId: String = "",
     @ColumnInfo(name = "updated_at") var updatedAt: Long = 0L
 ) : Parcelable {
@@ -38,6 +43,9 @@ data class Holiday(
         month = parcel.readValue(Int::class.java.classLoader) as? Int,
         day = parcel.readValue(Int::class.java.classLoader) as? Int,
         calendarType = CalendarType.valueOf(parcel.readString().toString()),
+        repeatType = RepeatType.valueOf(parcel.readString().toString()),
+        repeatInterval = parcel.readValue(Int::class.java.classLoader) as? Int,
+        dayOfWeek = parcel.readString()?.let { DayOfWeek.valueOf(it) },
         syncId = parcel.readString().toString(),
         updatedAt = parcel.readLong()
     )
@@ -49,6 +57,9 @@ data class Holiday(
         parcel.writeValue(month)
         parcel.writeValue(day)
         parcel.writeString(calendarType.name)
+        parcel.writeString(repeatType.name)
+        parcel.writeValue(repeatInterval)
+        parcel.writeString(dayOfWeek?.name)
         parcel.writeString(syncId)
         parcel.writeLong(updatedAt)
     }
@@ -74,7 +85,10 @@ data class Holiday(
             year: Int?,
             month: Int?,
             day: Int?,
-            calendarType: CalendarType
+            calendarType: CalendarType,
+            repeatType: RepeatType = RepeatType.YEARLY,
+            repeatInterval: Int? = null,
+            dayOfWeek: DayOfWeek? = null
         ): Holiday = Holiday(
             syncId = UUID.randomUUID().toString(),
             updatedAt = System.currentTimeMillis(),
@@ -82,7 +96,10 @@ data class Holiday(
             year = year,
             month = month,
             day = day,
-            calendarType = calendarType
+            calendarType = calendarType,
+            repeatType = repeatType,
+            repeatInterval = repeatInterval,
+            dayOfWeek = dayOfWeek
         )
     }
 }

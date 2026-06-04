@@ -19,6 +19,12 @@ import kotlinx.coroutines.flow.Flow
 interface HolidayTagRelationDAO {
 
     /**
+     * 获取所有关联关系
+     */
+    @Query("SELECT * FROM holiday_tag_relation")
+    fun getAll(): Flow<List<HolidayTagRelation>>
+
+    /**
      * 获取指定节假日关联的所有标签 ID
      */
     @Query("SELECT tag_id FROM holiday_tag_relation WHERE holiday_id = :holidayId")

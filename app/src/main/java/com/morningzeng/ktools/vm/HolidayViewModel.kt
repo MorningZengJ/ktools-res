@@ -5,7 +5,9 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.enums.CalendarType
+import com.morningzeng.ktools.enums.DayOfWeek
 import com.morningzeng.ktools.enums.LoadState
+import com.morningzeng.ktools.enums.RepeatType
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.service.CalendarService
@@ -322,7 +324,10 @@ class HolidayViewModel @Inject constructor(
             holiday.year,
             holiday.month,
             holiday.day,
-            holiday.calendarType
+            holiday.calendarType,
+            holiday.repeatType,
+            holiday.repeatInterval,
+            holiday.dayOfWeek
         )
     }
 
@@ -334,7 +339,10 @@ class HolidayViewModel @Inject constructor(
             holiday.year,
             holiday.month,
             holiday.day,
-            holiday.calendarType
+            holiday.calendarType,
+            holiday.repeatType,
+            holiday.repeatInterval,
+            holiday.dayOfWeek
         )
     }
 
@@ -365,7 +373,10 @@ class HolidayViewModel @Inject constructor(
             holiday.month,
             holiday.day,
             tags,
-            holiday.calendarType
+            holiday.calendarType,
+            holiday.repeatType,
+            holiday.repeatInterval,
+            holiday.dayOfWeek
         )
     }
 

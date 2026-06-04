@@ -62,10 +62,10 @@ class HolidayReminderWorker @AssistedInject constructor(
         val futureHolidays = mutableListOf<Pair<Holiday, Int>>()
 
         for (holiday in holidays) {
-            val month = holiday.month ?: continue
-            val day = holiday.day ?: continue
             val distance = calendarService.calculateDistance(
-                holiday.year, month, day, holiday.calendarType
+                holiday.year, holiday.month, holiday.day,
+                holiday.calendarType, holiday.repeatType,
+                holiday.repeatInterval, holiday.dayOfWeek
             )
             when {
                 distance == 0 -> todayHolidays.add(holiday)

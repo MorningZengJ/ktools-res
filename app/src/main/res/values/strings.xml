@@ -86,6 +86,7 @@
     <string name="import_error_parse">无法解析备份文件</string>
     <string name="import_error_open_file">无法打开文件</string>
     <string name="import_result_holidays">导入 %d 条节假日数据</string>
+    <string name="import_result_tags">导入 %d 个标签</string>
     <string name="import_result_config">导入 JustMySocks 配置</string>
     <string name="import_result_empty">没有数据需要导入</string>
 
@@ -219,6 +220,34 @@
 
     <!-- Holiday Card -->
     <string name="holiday_today_label">今天</string>
+
+    <!-- Repeat Type -->
+    <string name="repeat_type_yearly">年</string>
+    <string name="repeat_type_monthly">月</string>
+    <string name="repeat_type_weekly">周</string>
+    <string name="repeat_type_daily">日</string>
+    <string name="repeat_type_custom">自定义</string>
+    <string name="repeat_type_daily_hint">每天重复，无需设置日期</string>
+
+    <!-- Day of Week -->
+    <string name="day_of_week_monday">周一</string>
+    <string name="day_of_week_tuesday">周二</string>
+    <string name="day_of_week_wednesday">周三</string>
+    <string name="day_of_week_thursday">周四</string>
+    <string name="day_of_week_friday">周五</string>
+    <string name="day_of_week_saturday">周六</string>
+    <string name="day_of_week_sunday">周日</string>
+    <string name="day_of_week_monday_short">一</string>
+    <string name="day_of_week_tuesday_short">二</string>
+    <string name="day_of_week_wednesday_short">三</string>
+    <string name="day_of_week_thursday_short">四</string>
+    <string name="day_of_week_friday_short">五</string>
+    <string name="day_of_week_saturday_short">六</string>
+    <string name="day_of_week_sunday_short">日</string>
+
+    <!-- Holiday Editor -->
+    <string name="holiday_editor_repeat_type">周期类型</string>
+    <string name="holiday_editor_repeat_interval">间隔天数</string>
 
     <!-- Notification -->
     <string name="notification_channel_name">节日提醒</string>

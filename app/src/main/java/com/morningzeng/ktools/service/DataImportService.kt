@@ -7,8 +7,11 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.dao.HolidayDAO
+import com.morningzeng.ktools.dao.HolidayTagRelationDAO
+import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.dto.BackupData
+import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.utils.MoshiUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
@@ -28,6 +31,8 @@ import javax.inject.Singleton
 class DataImportService @Inject constructor(
     @ApplicationContext private val context: Context,
     private val holidayDAO: HolidayDAO,
+    private val tagDAO: TagDAO,
+    private val holidayTagRelationDAO: HolidayTagRelationDAO,
     private val dataStore: DataStore<Preferences>
 ) {
     /**
@@ -80,9 +85,27 @@ class DataImportService @Inject constructor(
      */
     private suspend fun importData(backupData: BackupData): ImportResult {
         var holidaysImported = 0
+        var tagsImported = 0
         var configImported = false
 
-        // 1. 导入 Holiday 数据
+        // 1. 导入标签数据（如果不存在则自动创建）
+        val oldTagIdToNewTagIdMap = mutableMapOf<Long, Long>()
+        if (backupData.holidayTags.isNotEmpty()) {
+            for (tag in backupData.holidayTags) {
+                val existingTag = tagDAO.getByName(tag.name)
+                if (existingTag != null) {
+                    oldTagIdToNewTagIdMap[tag.id] = existingTag.id
+                } else {
+                    val newTag = HolidayTag(name = tag.name)
+                    val id = tagDAO.insert(newTag)
+                    oldTagIdToNewTagIdMap[tag.id] = id
+                    tagsImported++
+                }
+            }
+        }
+
+        // 2. 导入 Holiday 数据
+        val oldIdToNewIdMap = mutableMapOf<Long, Long>()
         if (backupData.holidays.isNotEmpty()) {
             val now = System.currentTimeMillis()
             val holidaysToMerge = backupData.holidays.map { holiday ->
@@ -94,9 +117,38 @@ class DataImportService @Inject constructor(
             }
             holidayDAO.syncMerge(holidaysToMerge)
             holidaysImported = holidaysToMerge.size
+
+            // 建立旧 ID 到新 ID 的映射
+            val mergedHolidays = holidayDAO.getAll().first()
+            val syncIdToNewId = mergedHolidays.associate { it.syncId to it.id }
+            backupData.holidays.forEachIndexed { index, oldHoliday ->
+                val newHoliday = holidaysToMerge[index]
+                syncIdToNewId[newHoliday.syncId]?.let { newId ->
+                    oldIdToNewIdMap[oldHoliday.id] = newId
+                }
+            }
         }
 
-        // 2. 导入 JustMySocks 配置
+        // 3. 导入标签关联数据
+        if (backupData.holidayTagRelations.isNotEmpty() && oldIdToNewIdMap.isNotEmpty()) {
+            val relations = backupData.holidayTagRelations.mapNotNull { relation ->
+                val newHolidayId = oldIdToNewIdMap[relation.holidayId]
+                val newTagId = oldTagIdToNewTagIdMap[relation.tagId]
+                if (newHolidayId != null && newTagId != null) {
+                    com.morningzeng.ktools.model.entity.HolidayTagRelation(
+                        holidayId = newHolidayId,
+                        tagId = newTagId
+                    )
+                } else {
+                    null
+                }
+            }
+            if (relations.isNotEmpty()) {
+                holidayTagRelationDAO.insertAll(relations)
+            }
+        }
+
+        // 4. 导入 JustMySocks 配置
         backupData.justMySocksConfig?.let { config ->
             dataStore.edit { preferences ->
                 preferences[Constants.JustMySocks.hostKey] = config.host
@@ -108,6 +160,7 @@ class DataImportService @Inject constructor(
 
         return ImportResult(
             holidaysImported = holidaysImported,
+            tagsImported = tagsImported,
             configImported = configImported
         )
     }
@@ -118,12 +171,16 @@ class DataImportService @Inject constructor(
  */
 data class ImportResult(
     val holidaysImported: Int,
+    val tagsImported: Int,
     val configImported: Boolean
 ) {
     fun getMessage(context: Context): String {
         val parts = mutableListOf<String>()
         if (holidaysImported > 0) {
             parts.add(context.getString(R.string.import_result_holidays, holidaysImported))
+        }
+        if (tagsImported > 0) {
+            parts.add(context.getString(R.string.import_result_tags, tagsImported))
         }
         if (configImported) {
             parts.add(context.getString(R.string.import_result_config))

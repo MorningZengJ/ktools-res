@@ -3,11 +3,15 @@ package com.morningzeng.ktools.service
 import android.content.Context
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.CalendarType
+import com.morningzeng.ktools.enums.DayOfWeek
+import com.morningzeng.ktools.enums.RepeatType
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.utils.calendar.ChineseCalendar
+import java.time.DayOfWeek as JavaDayOfWeek
 import java.time.LocalDate
 import java.time.Year
+import java.time.YearMonth
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -100,7 +104,29 @@ class CalendarService @Inject constructor() {
         month: Int?,
         day: Int?,
         calendarType: CalendarType,
+        repeatType: RepeatType = RepeatType.YEARLY,
+        repeatInterval: Int? = null,
+        dayOfWeek: DayOfWeek? = null,
         now: LocalDate = LocalDate.now()
+    ): Int {
+        return when (repeatType) {
+            RepeatType.YEARLY -> calculateYearlyDistance(year, month, day, calendarType, now)
+            RepeatType.MONTHLY -> calculateMonthlyDistance(day, calendarType, now)
+            RepeatType.WEEKLY -> calculateWeeklyDistance(dayOfWeek, now)
+            RepeatType.DAILY -> 0
+            RepeatType.CUSTOM -> calculateCustomDistance(year, month, day, calendarType, repeatInterval, now)
+        }
+    }
+
+    /**
+     * 计算年周期距离
+     */
+    private fun calculateYearlyDistance(
+        year: Int?,
+        month: Int?,
+        day: Int?,
+        calendarType: CalendarType,
+        now: LocalDate
     ): Int {
         if (month == null || day == null) return -1
 
@@ -109,6 +135,148 @@ class CalendarService @Inject constructor() {
         val nowCalendar = ChineseCalendar(now)
 
         return nowCalendar.distance(targetCalendar)
+    }
+
+    /**
+     * 计算月周期距离
+     */
+    private fun calculateMonthlyDistance(
+        day: Int?,
+        calendarType: CalendarType,
+        now: LocalDate
+    ): Int {
+        if (day == null) return -1
+
+        if (calendarType == CalendarType.LUNAR) {
+            // 农历月周期：找到下一个农历 day 匹配的月份
+            return calculateLunarMonthlyDistance(day, now)
+        }
+
+        // 公历月周期：找到下一个 day 匹配的月份
+        return calculateSolarMonthlyDistance(day, now)
+    }
+
+    /**
+     * 计算公历月周期距离
+     */
+    private fun calculateSolarMonthlyDistance(day: Int, now: LocalDate): Int {
+        // 从当前月份开始，找到下一个 day 匹配的月份
+        var targetMonth = now.monthValue
+        var targetYear = now.year
+
+        // 检查当前月是否还有该 day
+        val lastDayOfCurrentMonth = YearMonth.of(targetYear, targetMonth).lengthOfMonth()
+        val currentMonthDay = minOf(day, lastDayOfCurrentMonth)
+
+        val currentDate = LocalDate.of(targetYear, targetMonth, currentMonthDay)
+        if (now.isBefore(currentDate) || now.isEqual(currentDate)) {
+            return now.until(currentDate).days
+        }
+
+        // 移动到下一个月
+        targetMonth++
+        if (targetMonth > 12) {
+            targetMonth = 1
+            targetYear++
+        }
+
+        // 计算目标日期（处理月末）
+        val lastDayOfTargetMonth = YearMonth.of(targetYear, targetMonth).lengthOfMonth()
+        val targetDay = minOf(day, lastDayOfTargetMonth)
+        val targetDate = LocalDate.of(targetYear, targetMonth, targetDay)
+
+        return now.until(targetDate).days
+    }
+
+    /**
+     * 计算农历月周期距离
+     */
+    private fun calculateLunarMonthlyDistance(day: Int, now: LocalDate): Int {
+        val nowCalendar = ChineseCalendar(now)
+        val currentLunarDay = nowCalendar.lunar.day
+
+        // 如果今天就是农历 day，返回 0
+        if (currentLunarDay == day) return 0
+
+        // 从当前农历月开始，找到下一个匹配的农历日
+        val currentLunarMonth = nowCalendar.lunar.month
+        val currentLunarYear = nowCalendar.lunar.year
+
+        // 尝试当前农历月
+        try {
+            val targetCalendar = ChineseCalendar(currentLunarYear, currentLunarMonth, day, CalendarType.LUNAR)
+            val distance = nowCalendar.distance(targetCalendar)
+            if (distance > 0) return distance
+        } catch (_: Exception) {
+            // 当前月没有该日（如三十但该月只有29天），继续下一个月
+        }
+
+        // 尝试下一农历月
+        var nextLunarMonth = currentLunarMonth + 1
+        var nextLunarYear = currentLunarYear
+        if (nextLunarMonth > 12) {
+            nextLunarMonth = 1
+            nextLunarYear = nextLunarYear + 1
+        }
+
+        try {
+            val targetCalendar = ChineseCalendar(nextLunarYear, nextLunarMonth, day, CalendarType.LUNAR)
+            return nowCalendar.distance(targetCalendar)
+        } catch (_: Exception) {
+            // 下月也没有该日，返回 -1
+            return -1
+        }
+    }
+
+    /**
+     * 计算周周期距离
+     */
+    private fun calculateWeeklyDistance(dayOfWeek: DayOfWeek?, now: LocalDate): Int {
+        if (dayOfWeek == null) return -1
+
+        val targetDayOfWeek = when (dayOfWeek) {
+            DayOfWeek.MONDAY -> JavaDayOfWeek.MONDAY
+            DayOfWeek.TUESDAY -> JavaDayOfWeek.TUESDAY
+            DayOfWeek.WEDNESDAY -> JavaDayOfWeek.WEDNESDAY
+            DayOfWeek.THURSDAY -> JavaDayOfWeek.THURSDAY
+            DayOfWeek.FRIDAY -> JavaDayOfWeek.FRIDAY
+            DayOfWeek.SATURDAY -> JavaDayOfWeek.SATURDAY
+            DayOfWeek.SUNDAY -> JavaDayOfWeek.SUNDAY
+        }
+
+        val currentDayOfWeek = now.dayOfWeek
+        val daysUntil = (targetDayOfWeek.value - currentDayOfWeek.value + 7) % 7
+        return if (daysUntil == 0 && now.dayOfWeek == targetDayOfWeek) 0 else daysUntil
+    }
+
+    /**
+     * 计算自定义天数周期距离
+     */
+    private fun calculateCustomDistance(
+        year: Int?,
+        month: Int?,
+        day: Int?,
+        calendarType: CalendarType,
+        repeatInterval: Int?,
+        now: LocalDate
+    ): Int {
+        if (year == null || month == null || day == null || repeatInterval == null || repeatInterval <= 0) return -1
+
+        val startDate = if (calendarType == CalendarType.LUNAR) {
+            ChineseCalendar(year, month, day, CalendarType.LUNAR).date
+        } else {
+            LocalDate.of(year, month, day)
+        }
+
+        val daysSinceStart = startDate.toEpochDay() - now.toEpochDay()
+
+        // 起始日期在未来
+        if (daysSinceStart > 0) return daysSinceStart.toInt()
+
+        // 计算下一次重复的距离
+        val absDaysSinceStart = Math.abs(daysSinceStart).toInt()
+        val remainder = absDaysSinceStart % repeatInterval
+        return if (remainder == 0) 0 else repeatInterval - remainder
     }
 
     /**
@@ -136,14 +304,16 @@ class CalendarService @Inject constructor() {
         year: Int?,
         month: Int?,
         day: Int?,
-        calendarType: CalendarType
+        calendarType: CalendarType,
+        repeatType: RepeatType = RepeatType.YEARLY,
+        repeatInterval: Int? = null,
+        dayOfWeek: DayOfWeek? = null
     ): String {
         val now = LocalDate.now()
-        val targetYear = calculateTargetYear(year, month!!, day!!, calendarType, now)
-        val calendar = ChineseCalendar(targetYear, month, day, calendarType)
-        val distance = calculateDistance(year, month, day, calendarType, now)
+        val distance = calculateDistance(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, now)
 
-        val anniversary = if (year == null) "" else {
+        val anniversary = if (year == null || month == null || day == null || repeatType != RepeatType.YEARLY) "" else {
+            val targetYear = calculateTargetYear(year, month, day, calendarType, now)
             "，${targetYear - year} 周年"
         }
 
@@ -151,7 +321,7 @@ class CalendarService @Inject constructor() {
             return "今天是$title$anniversary"
         }
 
-        return "距离${title}【阳历：${calendar.solar}，阴历：${calendar.lunar}$anniversary】还有 $distance 天"
+        return "距离${title}还有 $distance 天"
     }
 
     /**
@@ -163,14 +333,16 @@ class CalendarService @Inject constructor() {
         year: Int?,
         month: Int?,
         day: Int?,
-        calendarType: CalendarType
+        calendarType: CalendarType,
+        repeatType: RepeatType = RepeatType.YEARLY,
+        repeatInterval: Int? = null,
+        dayOfWeek: DayOfWeek? = null
     ): String {
         val now = LocalDate.now()
-        val targetYear = calculateTargetYear(year, month!!, day!!, calendarType, now)
-        val calendar = ChineseCalendar(targetYear, month, day, calendarType)
-        val distance = calculateDistance(year, month, day, calendarType, now)
+        val distance = calculateDistance(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, now)
 
-        val anniversary = if (year == null) "" else {
+        val anniversary = if (year == null || month == null || day == null || repeatType != RepeatType.YEARLY) "" else {
+            val targetYear = calculateTargetYear(year, month, day, calendarType, now)
             context.getString(R.string.holiday_desc_anniversary, targetYear - year)
         }
 
@@ -181,8 +353,8 @@ class CalendarService @Inject constructor() {
         return context.getString(
             R.string.holiday_desc_distance,
             title,
-            calendar.solar,
-            calendar.lunar,
+            "",
+            "",
             anniversary,
             distance
         )
@@ -214,18 +386,19 @@ class CalendarService @Inject constructor() {
         month: Int?,
         day: Int?,
         tags: List<HolidayTag>,
-        calendarType: CalendarType
+        calendarType: CalendarType,
+        repeatType: RepeatType = RepeatType.YEARLY,
+        repeatInterval: Int? = null,
+        dayOfWeek: DayOfWeek? = null
     ): Pair<String, String> {
-        if (month == null || day == null) return "" to ""
-
         val now = LocalDate.now()
-        val distance = calculateDistance(year, month, day, calendarType, now)
+        val distance = calculateDistance(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, now)
 
         // 第一行：日期信息
-        val dateLine = buildDateLine(year, month, day, tags, calendarType)
+        val dateLine = buildDateLine(year, month, day, tags, calendarType, repeatType, repeatInterval, dayOfWeek)
 
         // 第二行：情境文案
-        val contextLine = buildContextLine(title, year, month, day, tags, calendarType, distance, now)
+        val contextLine = buildContextLine(title, year, month, day, tags, calendarType, repeatType, repeatInterval, dayOfWeek, distance, now)
 
         return dateLine to contextLine
     }
@@ -235,22 +408,62 @@ class CalendarService @Inject constructor() {
      */
     private fun buildDateLine(
         year: Int?,
-        month: Int,
-        day: Int,
+        month: Int?,
+        day: Int?,
         tags: List<HolidayTag>,
-        calendarType: CalendarType
+        calendarType: CalendarType,
+        repeatType: RepeatType,
+        repeatInterval: Int?,
+        dayOfWeek: DayOfWeek?
     ): String {
         // 续订类特殊处理
         if (tags.any { it.name == TAG_NAME_SUBSCRIPTION }) {
-            return "每月${month}月${day}日"
+            return if (month != null && day != null) "每月${month}月${day}日" else ""
         }
 
-        // 根据日历类型显示
-        return if (calendarType == CalendarType.LUNAR) {
-            val calendar = ChineseCalendar(Year.now().value, month, day, calendarType)
-            calendar.lunar.toString(false)
-        } else {
-            "${month}月${day}日"
+        // 根据周期类型显示
+        return when (repeatType) {
+            RepeatType.YEARLY -> {
+                if (month == null || day == null) return ""
+                if (calendarType == CalendarType.LUNAR) {
+                    val calendar = ChineseCalendar(Year.now().value, month, day, calendarType)
+                    calendar.lunar.toString(false)
+                } else {
+                    "${month}月${day}日"
+                }
+            }
+            RepeatType.MONTHLY -> {
+                if (day == null) return ""
+                if (calendarType == CalendarType.LUNAR) {
+                    "每月初${day}" // 简化显示
+                } else {
+                    "每月${day}日"
+                }
+            }
+            RepeatType.WEEKLY -> {
+                if (dayOfWeek == null) return ""
+                "每${getDayOfWeekName(dayOfWeek)}"
+            }
+            RepeatType.DAILY -> "每天"
+            RepeatType.CUSTOM -> {
+                if (repeatInterval == null) return ""
+                "每${repeatInterval}天"
+            }
+        }
+    }
+
+    /**
+     * 获取星期名称
+     */
+    private fun getDayOfWeekName(dayOfWeek: DayOfWeek): String {
+        return when (dayOfWeek) {
+            DayOfWeek.MONDAY -> "周一"
+            DayOfWeek.TUESDAY -> "周二"
+            DayOfWeek.WEDNESDAY -> "周三"
+            DayOfWeek.THURSDAY -> "周四"
+            DayOfWeek.FRIDAY -> "周五"
+            DayOfWeek.SATURDAY -> "周六"
+            DayOfWeek.SUNDAY -> "周日"
         }
     }
 
@@ -260,10 +473,13 @@ class CalendarService @Inject constructor() {
     private fun buildContextLine(
         title: String,
         year: Int?,
-        month: Int,
-        day: Int,
+        month: Int?,
+        day: Int?,
         tags: List<HolidayTag>,
         calendarType: CalendarType,
+        repeatType: RepeatType,
+        repeatInterval: Int?,
+        dayOfWeek: DayOfWeek?,
         distance: Int,
         now: LocalDate
     ): String {
@@ -300,12 +516,13 @@ class CalendarService @Inject constructor() {
      */
     private fun buildBirthdayContext(
         year: Int?,
-        month: Int,
-        day: Int,
+        month: Int?,
+        day: Int?,
         calendarType: CalendarType,
         distance: Int,
         now: LocalDate
     ): String {
+        if (month == null || day == null) return ""
         val age = calculateAge(year, month, day, calendarType, now)
         val ageStr = if (age != null) "${age}岁生日" else "生日"
 
@@ -325,12 +542,13 @@ class CalendarService @Inject constructor() {
      */
     private fun buildMemorialContext(
         year: Int?,
-        month: Int,
-        day: Int,
+        month: Int?,
+        day: Int?,
         calendarType: CalendarType,
         distance: Int,
         now: LocalDate
     ): String {
+        if (month == null || day == null) return ""
         val years = calculateAge(year, month, day, calendarType, now)
         val yearsStr = if (years != null) "第${years}年" else ""
 
@@ -435,9 +653,11 @@ class CalendarService @Inject constructor() {
 
         // 查找今日节日
         val todayHolidays = holidays.filter { holiday ->
-            val month = holiday.month ?: return@filter false
-            val day = holiday.day ?: return@filter false
-            calculateDistance(holiday.year, month, day, holiday.calendarType) == 0
+            calculateDistance(
+                holiday.year, holiday.month, holiday.day,
+                holiday.calendarType, holiday.repeatType,
+                holiday.repeatInterval, holiday.dayOfWeek
+            ) == 0
         }
 
         if (todayHolidays.isNotEmpty()) {
@@ -457,9 +677,11 @@ class CalendarService @Inject constructor() {
 
         // 查找最近节日（7天内）
         val upcomingHolidays = holidays.mapNotNull { holiday ->
-            val month = holiday.month ?: return@mapNotNull null
-            val day = holiday.day ?: return@mapNotNull null
-            val distance = calculateDistance(holiday.year, month, day, holiday.calendarType)
+            val distance = calculateDistance(
+                holiday.year, holiday.month, holiday.day,
+                holiday.calendarType, holiday.repeatType,
+                holiday.repeatInterval, holiday.dayOfWeek
+            )
             if (distance in 1..7) holiday to distance else null
         }.sortedBy { it.second }
 

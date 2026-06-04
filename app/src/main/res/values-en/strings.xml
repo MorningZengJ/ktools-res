@@ -81,6 +81,7 @@
     <string name="import_error_parse">Cannot parse backup file</string>
     <string name="import_error_open_file">Cannot open file</string>
     <string name="import_result_holidays">Imported %d holidays</string>
+    <string name="import_result_tags">Imported %d tags</string>
     <string name="import_result_config">Imported JustMySocks config</string>
     <string name="import_result_empty">No data to import</string>
 
@@ -212,6 +213,34 @@
 
     <!-- Holiday Card -->
     <string name="holiday_today_label">Today</string>
+
+    <!-- Repeat Type -->
+    <string name="repeat_type_yearly">Yearly</string>
+    <string name="repeat_type_monthly">Monthly</string>
+    <string name="repeat_type_weekly">Weekly</string>
+    <string name="repeat_type_daily">Daily</string>
+    <string name="repeat_type_custom">Custom</string>
+    <string name="repeat_type_daily_hint">Repeats daily, no date required</string>
+
+    <!-- Day of Week -->
+    <string name="day_of_week_monday">Monday</string>
+    <string name="day_of_week_tuesday">Tuesday</string>
+    <string name="day_of_week_wednesday">Wednesday</string>
+    <string name="day_of_week_thursday">Thursday</string>
+    <string name="day_of_week_friday">Friday</string>
+    <string name="day_of_week_saturday">Saturday</string>
+    <string name="day_of_week_sunday">Sunday</string>
+    <string name="day_of_week_monday_short">Mon</string>
+    <string name="day_of_week_tuesday_short">Tue</string>
+    <string name="day_of_week_wednesday_short">Wed</string>
+    <string name="day_of_week_thursday_short">Thu</string>
+    <string name="day_of_week_friday_short">Fri</string>
+    <string name="day_of_week_saturday_short">Sat</string>
+    <string name="day_of_week_sunday_short">Sun</string>
+
+    <!-- Holiday Editor -->
+    <string name="holiday_editor_repeat_type">Repeat Type</string>
+    <string name="holiday_editor_repeat_interval">Interval</string>
 
     <!-- Notification -->
     <string name="notification_channel_name">Holiday Reminder</string>

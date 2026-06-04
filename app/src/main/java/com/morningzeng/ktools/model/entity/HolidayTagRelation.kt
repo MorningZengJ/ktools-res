@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
+import com.squareup.moshi.JsonClass
 
 /**
  * 节假日-标签关联表（多对多中间表）
@@ -35,6 +36,7 @@ import androidx.room.Index
         Index(value = ["tag_id"])
     ]
 )
+@JsonClass(generateAdapter = true)
 data class HolidayTagRelation(
     @ColumnInfo(name = "holiday_id")
     val holidayId: Long,
