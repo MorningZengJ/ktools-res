@@ -8,6 +8,8 @@
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_add">Add</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_close">Close</string>
 
     <!-- Common Labels -->
     <string name="label_name">Name</string>
@@ -108,7 +110,7 @@
     <string name="calendar_type_lunar">Lunar</string>
     <string name="calendar_type_solar">Solar</string>
 
-    <!-- HolidayType -->
+    <!-- HolidayType (Legacy - kept for migration) -->
     <string name="holiday_type_birthday">Birthday</string>
     <string name="holiday_type_red_festival">Red Festival</string>
     <string name="holiday_type_other_festival">Other Festival</string>
@@ -116,6 +118,30 @@
     <string name="holiday_type_dead_anniversary">Death Anniversary</string>
     <string name="holiday_type_subscription_renewal">Subscription</string>
     <string name="holiday_type_cn">Chinese Festival</string>
+
+    <!-- Tag System -->
+    <string name="holiday_editor_tags">Tags</string>
+    <string name="tag_selector_add">Select Tags</string>
+    <string name="tag_selector_title">Select Tags</string>
+    <string name="tag_selector_search_hint">Search or create new tag…</string>
+    <string name="tag_selector_selected">Selected Tags</string>
+    <string name="tag_selector_all">All Tags</string>
+    <string name="tag_selector_create">Create new tag \"%s\"</string>
+
+    <string name="tag_manager_title">Tag Manager</string>
+    <string name="tag_manager_subtitle">%d tags in total</string>
+    <string name="tag_holiday_count">%d holidays</string>
+
+    <string name="tag_create_title">New Tag</string>
+    <string name="tag_create_hint">Tag name</string>
+    <string name="tag_edit_title">Edit Tag</string>
+
+    <string name="tag_delete_title">Delete Tag</string>
+    <string name="tag_delete_message">Are you sure you want to delete the tag \"%s\"? It is associated with %d holidays.</string>
+    <string name="tag_delete_warning">After deletion, associated holidays will lose this tag.</string>
+
+    <string name="tag_error_empty_name">Tag name cannot be empty</string>
+    <string name="tag_error_duplicate_name">Tag name already exists</string>
 
     <!-- Theme Mode -->
     <string name="theme_mode_system">System</string>

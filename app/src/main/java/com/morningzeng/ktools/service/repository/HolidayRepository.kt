@@ -4,8 +4,9 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.morningzeng.ktools.dao.HolidayDAO
+import com.morningzeng.ktools.dao.HolidayTagRelationDAO
+import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.enums.CalendarType
-import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.service.CalendarService
@@ -29,12 +30,16 @@ import javax.inject.Singleton
 class HolidayRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val holidayDAO: HolidayDAO,
+    private val tagDAO: TagDAO,
+    private val relationDAO: HolidayTagRelationDAO,
     private val dataStore: DataStore<Preferences>,
     private val calendarService: CalendarService
 ) {
     companion object {
         private const val SOLAR_TERM_ID_OFFSET = 1000L
         private const val FESTIVAL_ID_OFFSET = 2000L
+        private const val TAG_NAME_CHINESE_HOLIDAY = "中国节假日"
+        private const val TAG_NAME_SOLAR_TERM = "节气"
     }
 
     /**
@@ -96,6 +101,38 @@ class HolidayRepository @Inject constructor(
     suspend fun deleteHoliday(holiday: Holiday) = holidayDAO.delete(holiday)
 
     /**
+     * 获取指定节假日的标签 ID 列表
+     */
+    suspend fun getTagIdsForHoliday(holidayId: Long): List<Long> {
+        return relationDAO.getTagIdsByHolidayId(holidayId)
+    }
+
+    /**
+     * 设置节假日的标签
+     */
+    suspend fun setTagsForHoliday(holidayId: Long, tagIds: List<Long>) {
+        relationDAO.replaceTagsForHoliday(holidayId, tagIds)
+    }
+
+    /**
+     * 根据标签 ID 列表筛选节假日
+     *
+     * @param tagIds 标签 ID 列表，为空时返回所有节假日
+     * @return 筛选后的节假日列表
+     */
+    suspend fun getHolidaysByTagIds(tagIds: List<Long>): List<Holiday> {
+        if (tagIds.isEmpty()) return holidayDAO.getAllSync()
+
+        // 获取每个标签关联的节假日 ID，取交集
+        val holidayIdSets = tagIds.map { tagId ->
+            relationDAO.getHolidayIdsByTagId(tagId).toSet()
+        }
+        val commonHolidayIds = holidayIdSets.reduce { acc, set -> acc.intersect(set) }
+
+        return commonHolidayIds.mapNotNull { holidayDAO.get(it) }
+    }
+
+    /**
      * 构建24节气虚拟节假日列表
      */
     private fun buildSolarTermHolidays(): List<Holiday> {
@@ -107,7 +144,6 @@ class HolidayRepository @Inject constructor(
                 year = null,
                 month = termDate.date.monthValue,
                 day = termDate.date.dayOfMonth,
-                holidayType = HolidayType.CN,
                 calendarType = CalendarType.SOLAR
             )
         }
@@ -125,9 +161,26 @@ class HolidayRepository @Inject constructor(
                 year = null,
                 month = festivalDate.date.monthValue,
                 day = festivalDate.date.dayOfMonth,
-                holidayType = HolidayType.CN,
                 calendarType = CalendarType.SOLAR
             )
+        }
+    }
+
+    /**
+     * 获取虚拟节假日的默认标签 ID 列表
+     *
+     * @param isSolarTerm 是否为节气
+     * @return 标签 ID 列表
+     */
+    suspend fun getVirtualHolidayTagIds(isSolarTerm: Boolean): List<Long> {
+        val chineseHolidayTag = tagDAO.getByName(TAG_NAME_CHINESE_HOLIDAY)
+        val solarTermTag = tagDAO.getByName(TAG_NAME_SOLAR_TERM)
+
+        return buildList {
+            chineseHolidayTag?.let { add(it.id) }
+            if (isSolarTerm) {
+                solarTermTag?.let { add(it.id) }
+            }
         }
     }
 }

@@ -2,11 +2,12 @@ package com.morningzeng.ktools.vm
 
 import android.app.Application
 import com.morningzeng.ktools.enums.CalendarType
-import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.service.CalendarService
 import com.morningzeng.ktools.service.repository.HolidayRepository
+import com.morningzeng.ktools.service.repository.TagRepository
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
 import kotlinx.coroutines.Dispatchers
@@ -34,10 +35,18 @@ class HolidayViewModelTest {
     private lateinit var holidayRepository: HolidayRepository
 
     @MockK
+    private lateinit var tagRepository: TagRepository
+
+    @MockK
     private lateinit var calendarService: CalendarService
 
     private lateinit var viewModel: HolidayViewModel
     private val testDispatcher = UnconfinedTestDispatcher()
+
+    private val testTags = listOf(
+        HolidayTag(id = 1, name = "生日"),
+        HolidayTag(id = 2, name = "中国节假日")
+    )
 
     private val testHolidays = listOf(
         Holiday(
@@ -46,7 +55,6 @@ class HolidayViewModelTest {
             year = 1990,
             month = 6,
             day = 15,
-            holidayType = HolidayType.BIRTHDAY,
             calendarType = CalendarType.SOLAR
         ),
         Holiday(
@@ -55,7 +63,6 @@ class HolidayViewModelTest {
             year = null,
             month = 1,
             day = 1,
-            holidayType = HolidayType.CN,
             calendarType = CalendarType.LUNAR
         )
     )
@@ -67,14 +74,16 @@ class HolidayViewModelTest {
 
         // 设置默认行为
         every { holidayRepository.getHolidaysWithVirtual() } returns flowOf(testHolidays)
+        every { tagRepository.getAllTags() } returns flowOf(testTags)
         coEvery { holidayRepository.getHoliday(any()) } returns null
         coEvery { holidayRepository.insertHoliday(any()) } just runs
         coEvery { holidayRepository.updateHoliday(any()) } just runs
         coEvery { holidayRepository.deleteHoliday(any()) } just runs
+        coEvery { tagRepository.getTagsForHoliday(any()) } returns emptyList()
         every { calendarService.getDescription(any(), any(), any(), any(), any()) } returns "测试描述"
         every { calendarService.calculateDistance(any(), any(), any(), any()) } returns 30
 
-        viewModel = HolidayViewModel(application, holidayRepository, calendarService)
+        viewModel = HolidayViewModel(application, holidayRepository, tagRepository, calendarService)
     }
 
     @After
@@ -135,49 +144,49 @@ class HolidayViewModelTest {
         assertEquals("", viewModel.searchQuery.value)
     }
 
-    // ========== 筛选测试 ==========
+    // ========== 标签筛选测试 ==========
 
     @Test
-    fun `toggleType - 添加类型筛选`() = runTest {
+    fun `toggleTag - 添加标签筛选`() = runTest {
         // When
-        viewModel.toggleType(HolidayType.BIRTHDAY)
+        viewModel.toggleTag(1L)
 
         // Then
-        assertTrue(viewModel.selectedTypes.value.contains(HolidayType.BIRTHDAY))
+        assertTrue(viewModel.selectedTagIds.value.contains(1L))
     }
 
     @Test
-    fun `toggleType - 移除类型筛选`() = runTest {
+    fun `toggleTag - 移除标签筛选`() = runTest {
         // Given
-        viewModel.toggleType(HolidayType.BIRTHDAY)
+        viewModel.toggleTag(1L)
 
         // When
-        viewModel.toggleType(HolidayType.BIRTHDAY)
+        viewModel.toggleTag(1L)
 
         // Then
-        assertFalse(viewModel.selectedTypes.value.contains(HolidayType.BIRTHDAY))
+        assertFalse(viewModel.selectedTagIds.value.contains(1L))
     }
 
     @Test
-    fun `clearTypeFilter - 清空所有筛选`() = runTest {
+    fun `clearTagFilter - 清空所有筛选`() = runTest {
         // Given
-        viewModel.toggleType(HolidayType.BIRTHDAY)
-        viewModel.toggleType(HolidayType.CN)
+        viewModel.toggleTag(1L)
+        viewModel.toggleTag(2L)
 
         // When
-        viewModel.clearTypeFilter()
+        viewModel.clearTagFilter()
 
         // Then
-        assertTrue(viewModel.selectedTypes.value.isEmpty())
+        assertTrue(viewModel.selectedTagIds.value.isEmpty())
     }
 
     @Test
     fun `isFiltering - 有筛选时为 true`() = runTest {
         // When
-        viewModel.toggleType(HolidayType.BIRTHDAY)
+        viewModel.toggleTag(1L)
 
         // Then
-        assertTrue(viewModel.selectedTypes.value.contains(HolidayType.BIRTHDAY))
+        assertTrue(viewModel.selectedTagIds.value.contains(1L))
     }
 
     // ========== CRUD 操作测试 ==========

@@ -3,18 +3,29 @@ package com.morningzeng.ktools.ui.view.holiday
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.HolidayViewModel
 
@@ -32,6 +43,8 @@ fun HolidayCardContent(
     viewModel: HolidayViewModel,
     modifier: Modifier = Modifier
 ) {
+    val holidayTagsMap by viewModel.holidayTagsMap.collectAsState()
+    val tags = holidayTagsMap[holiday.id] ?: emptyList()
     val (dateLine, contextLine) = viewModel.getDescriptionPair(holiday)
     val distance = viewModel.calculateDistance(holiday)
 
@@ -50,7 +63,7 @@ fun HolidayCardContent(
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 类型图标
+        // 标签图标
         Box(
             modifier = Modifier
                 .size(48.dp)
@@ -59,8 +72,8 @@ fun HolidayCardContent(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painter = holiday.holidayType.painter(),
-                contentDescription = stringResource(holiday.holidayType.descResId),
+                imageVector = getTagIcon(tags),
+                contentDescription = getTagDescription(tags),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(28.dp)
             )
@@ -136,4 +149,28 @@ fun HolidayCardContent(
             }
         }
     }
+}
+
+/**
+ * 根据标签获取图标
+ */
+private fun getTagIcon(tags: List<HolidayTag>): ImageVector {
+    val tagNames = tags.map { it.name }.toSet()
+    return when {
+        tagNames.contains("生日") -> Icons.Outlined.Star
+        tagNames.contains("逝世周年纪念日") -> Icons.Outlined.FavoriteBorder
+        tagNames.contains("续订") -> Icons.Outlined.Refresh
+        tagNames.contains("营销节日") -> Icons.Outlined.ShoppingCart
+        tagNames.contains("红节") -> Icons.Outlined.Star
+        tagNames.contains("节气") -> Icons.Outlined.DateRange
+        tagNames.contains("中国节假日") -> Icons.Outlined.Star
+        else -> Icons.Outlined.DateRange
+    }
+}
+
+/**
+ * 根据标签获取描述
+ */
+private fun getTagDescription(tags: List<HolidayTag>): String {
+    return tags.firstOrNull()?.name ?: "节日"
 }

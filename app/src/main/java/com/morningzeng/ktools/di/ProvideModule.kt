@@ -5,6 +5,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.morningzeng.ktools.config.DatabaseConfig
 import com.morningzeng.ktools.config.KeyStoreManager
 import com.morningzeng.ktools.dao.HolidayDAO
+import com.morningzeng.ktools.dao.HolidayTagRelationDAO
+import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.di.annotations.JustMySocksRetrofit
 import com.morningzeng.ktools.model.Constants
 import dagger.Module
@@ -20,6 +22,8 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 /**
+ * Hilt 依赖注入模块
+ *
  * @author Morning Zeng
  * @since 2025-03-10
  */
@@ -36,6 +40,18 @@ object ProvideModule {
     @Singleton
     fun provideHolidayDAO(databaseConfig: DatabaseConfig): HolidayDAO {
         return databaseConfig.holidayDAO()
+    }
+
+    @Provides
+    @Singleton
+    fun provideTagDAO(databaseConfig: DatabaseConfig): TagDAO {
+        return databaseConfig.tagDAO()
+    }
+
+    @Provides
+    @Singleton
+    fun provideHolidayTagRelationDAO(databaseConfig: DatabaseConfig): HolidayTagRelationDAO {
+        return databaseConfig.holidayTagRelationDAO()
     }
 
     @Provides

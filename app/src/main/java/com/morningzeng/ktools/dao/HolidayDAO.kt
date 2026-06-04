@@ -21,6 +21,9 @@ interface HolidayDAO {
     @Query("SELECT * FROM holiday")
     fun getAll(): Flow<List<Holiday>>
 
+    @Query("SELECT * FROM holiday")
+    suspend fun getAllSync(): List<Holiday>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(holiday: Holiday)
 

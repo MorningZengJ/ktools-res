@@ -8,6 +8,8 @@
     <string name="action_edit">编辑</string>
     <string name="action_delete">删除</string>
     <string name="action_add">添加</string>
+    <string name="action_remove">移除</string>
+    <string name="action_close">关闭</string>
 
     <!-- 通用标签 -->
     <string name="label_name">名称</string>
@@ -113,7 +115,7 @@
     <string name="calendar_type_lunar">阴历</string>
     <string name="calendar_type_solar">阳历</string>
 
-    <!-- HolidayType -->
+    <!-- HolidayType (Legacy - kept for migration) -->
     <string name="holiday_type_birthday">生日</string>
     <string name="holiday_type_red_festival">红节</string>
     <string name="holiday_type_other_festival">其他节日</string>
@@ -121,6 +123,30 @@
     <string name="holiday_type_dead_anniversary">逝世周年纪念日</string>
     <string name="holiday_type_subscription_renewal">续订</string>
     <string name="holiday_type_cn">中国节日</string>
+
+    <!-- Tag System -->
+    <string name="holiday_editor_tags">标签</string>
+    <string name="tag_selector_add">选择标签</string>
+    <string name="tag_selector_title">选择标签</string>
+    <string name="tag_selector_search_hint">搜索或新建标签…</string>
+    <string name="tag_selector_selected">已选标签</string>
+    <string name="tag_selector_all">所有标签</string>
+    <string name="tag_selector_create">创建新标签 \"%s\"</string>
+
+    <string name="tag_manager_title">标签管理</string>
+    <string name="tag_manager_subtitle">共 %d 个标签</string>
+    <string name="tag_holiday_count">%d 个节日</string>
+
+    <string name="tag_create_title">新建标签</string>
+    <string name="tag_create_hint">标签名称</string>
+    <string name="tag_edit_title">编辑标签</string>
+
+    <string name="tag_delete_title">删除标签</string>
+    <string name="tag_delete_message">确定要删除标签\"%s\"吗？该标签关联了 %d 个节日。</string>
+    <string name="tag_delete_warning">删除后，关联的节日将失去此标签。</string>
+
+    <string name="tag_error_empty_name">标签名称不能为空</string>
+    <string name="tag_error_duplicate_name">标签名称已存在</string>
 
     <!-- Theme Mode -->
     <string name="theme_mode_system">跟随系统</string>

@@ -24,7 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.enums.HolidayType
+import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.theme.*
 
 /**
@@ -133,15 +133,16 @@ fun SearchResultCount(
 }
 
 /**
- * 类型筛选器组件
+ * 标签筛选器组件
  *
  * @author Morning Zeng
  * @since 2025-07-21
  */
 @Composable
-fun HolidayTypeFilter(
-    selectedTypes: Set<HolidayType>,
-    onTypeToggle: (HolidayType) -> Unit,
+fun TagFilter(
+    tags: List<HolidayTag>,
+    selectedTagIds: Set<Long>,
+    onTagToggle: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyRow(
@@ -149,25 +150,25 @@ fun HolidayTypeFilter(
         horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
         contentPadding = PaddingValues(vertical = Dimens.spacingXs)
     ) {
-        items(HolidayType.entries) { type ->
-            HolidayTypeChip(
-                type = type,
-                isSelected = selectedTypes.contains(type),
-                onClick = { onTypeToggle(type) }
+        items(tags) { tag ->
+            TagFilterChip(
+                tag = tag,
+                isSelected = selectedTagIds.contains(tag.id),
+                onClick = { onTagToggle(tag.id) }
             )
         }
     }
 }
 
 /**
- * 类型筛选 Chip 组件
+ * 标签筛选 Chip 组件
  *
  * @author Morning Zeng
  * @since 2025-07-21
  */
 @Composable
-fun HolidayTypeChip(
-    type: HolidayType,
+fun TagFilterChip(
+    tag: HolidayTag,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -192,7 +193,7 @@ fun HolidayTypeChip(
             },
         label = {
             Text(
-                text = stringResource(type.descResId),
+                text = tag.name,
                 style = MaterialTheme.typography.labelMedium
             )
         },

@@ -246,6 +246,7 @@ private fun DrawerFooter() {
 private fun getIconForNav(nav: DrawerNavigationEnum): ImageVector {
     return when (nav) {
         DrawerNavigationEnum.Holiday -> Icons.Outlined.DateRange
+        DrawerNavigationEnum.TagManager -> Icons.Outlined.Star
         DrawerNavigationEnum.JustMySocks -> Icons.Outlined.Info
         DrawerNavigationEnum.Sync -> Icons.Outlined.Refresh
         DrawerNavigationEnum.Settings -> Icons.Outlined.Settings

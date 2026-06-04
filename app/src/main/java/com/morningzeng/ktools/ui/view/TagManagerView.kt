@@ -1,0 +1,311 @@
+package com.morningzeng.ktools.ui.view
+
+import androidx.compose.animation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.morningzeng.ktools.R
+import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
+import com.morningzeng.ktools.ui.theme.Dimens
+import com.morningzeng.ktools.vm.MainViewModel
+import com.morningzeng.ktools.vm.TagViewModel
+import kotlinx.coroutines.launch
+
+/**
+ * 标签管理页面
+ *
+ * @author Morning Zeng
+ * @since 2026-06-04
+ */
+@Composable
+fun TagManagerView(
+    mainViewModel: MainViewModel,
+    viewModel: TagViewModel = hiltViewModel()
+) {
+    val tags by viewModel.allTags.collectAsState()
+    val holidayCounts by viewModel.tagHolidayCounts.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var editingTag by remember { mutableStateOf<HolidayTag?>(null) }
+    var deletingTag by remember { mutableStateOf<HolidayTag?>(null) }
+
+    // 监听错误和成功事件
+    LaunchedEffect(Unit) {
+        viewModel.error.collect { message ->
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.success.collect { message ->
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(paddingValues)
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = Dimens.spacingMd,
+                    end = Dimens.spacingMd,
+                    top = Dimens.spacingSm,
+                    bottom = 100.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+            ) {
+                // 统计信息
+                item {
+                    Text(
+                        text = stringResource(R.string.tag_manager_subtitle, tags.size),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = Dimens.spacingSm)
+                    )
+                }
+
+                // 标签列表
+                items(
+                    items = tags,
+                    key = { it.id }
+                ) { tag ->
+                    val count = holidayCounts[tag.id] ?: 0
+                    TagManagerItem(
+                        tag = tag,
+                        holidayCount = count,
+                        onEdit = { editingTag = tag },
+                        onDelete = { deletingTag = tag }
+                    )
+                }
+            }
+
+            // FAB 添加按钮
+            DraggableFloatingButton(
+                modifier = Modifier,
+                onClick = { showCreateDialog = true }
+            ) {
+                Icon(
+                    Icons.Outlined.Add,
+                    contentDescription = stringResource(R.string.tag_create_title),
+                    tint = Color.White
+                )
+            }
+        }
+    }
+
+    // 创建标签对话框
+    if (showCreateDialog) {
+        TagEditDialog(
+            title = stringResource(R.string.tag_create_title),
+            initialName = "",
+            onConfirm = { name ->
+                coroutineScope.launch {
+                    viewModel.createTag(name)
+                }
+                showCreateDialog = false
+            },
+            onDismiss = { showCreateDialog = false }
+        )
+    }
+
+    // 编辑标签对话框
+    editingTag?.let { tag ->
+        TagEditDialog(
+            title = stringResource(R.string.tag_edit_title),
+            initialName = tag.name,
+            onConfirm = { newName ->
+                coroutineScope.launch {
+                    viewModel.updateTag(tag, newName)
+                }
+                editingTag = null
+            },
+            onDismiss = { editingTag = null }
+        )
+    }
+
+    // 删除确认对话框
+    deletingTag?.let { tag ->
+        val count = holidayCounts[tag.id] ?: 0
+        AlertDialog(
+            onDismissRequest = { deletingTag = null },
+            title = { Text(stringResource(R.string.tag_delete_title)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.tag_delete_message, tag.name, count))
+                    if (count > 0) {
+                        Spacer(modifier = Modifier.height(Dimens.spacingSm))
+                        Text(
+                            text = stringResource(R.string.tag_delete_warning),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteTag(tag)
+                        deletingTag = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingTag = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun TagManagerItem(
+    tag: HolidayTag,
+    holidayCount: Int,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = Dimens.cardElevationLow,
+                shape = MaterialTheme.shapes.medium,
+                ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f),
+                spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f)
+            ),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Dimens.spacingMd),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // 标签图标
+            Box(
+                modifier = Modifier
+                    .size(Dimens.cardIconContainerSize)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Star,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
+                    modifier = Modifier.size(Dimens.iconMd)
+                )
+            }
+
+            Spacer(modifier = Modifier.width(Dimens.spacingMd))
+
+            // 标签信息
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = tag.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = stringResource(R.string.tag_holiday_count, holidayCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            // 操作按钮
+            IconButton(onClick = onEdit) {
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = stringResource(R.string.action_edit),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Outlined.Delete,
+                    contentDescription = stringResource(R.string.action_delete),
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TagEditDialog(
+    title: String,
+    initialName: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var name by remember { mutableStateOf(initialName) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(R.string.tag_create_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(name) },
+                enabled = name.isNotBlank()
+            ) {
+                Text(stringResource(R.string.action_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}

@@ -7,16 +7,28 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.morningzeng.ktools.dao.HolidayDAO
+import com.morningzeng.ktools.dao.HolidayTagRelationDAO
+import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.entity.HolidayTagRelation
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 /**
+ * Room 数据库配置
+ *
  * @author Morning Zeng
  * @since 2025-03-10
  */
-@Database(entities = [Holiday::class], version = 2, exportSchema = true)
+@Database(
+    entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class],
+    version = 3,
+    exportSchema = true
+)
 abstract class DatabaseConfig : RoomDatabase() {
     abstract fun holidayDAO(): HolidayDAO
+    abstract fun tagDAO(): TagDAO
+    abstract fun holidayTagRelationDAO(): HolidayTagRelationDAO
 
     companion object {
         @Volatile
@@ -35,6 +47,85 @@ abstract class DatabaseConfig : RoomDatabase() {
             }
         }
 
+        /**
+         * 迁移 v2 → v3：标签系统改造
+         *
+         * 1. 创建标签表和关联表
+         * 2. 将旧的 holiday_type 数据迁移为标签关联
+         * 3. 重建 holiday 表移除 holiday_type 字段
+         */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val now = System.currentTimeMillis()
+
+                // 1. 创建标签表
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS holiday_tag (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        name TEXT NOT NULL,
+                        created_at INTEGER NOT NULL DEFAULT 0,
+                        updated_at INTEGER NOT NULL DEFAULT 0
+                    )
+                """)
+
+                // 2. 创建关联表
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS holiday_tag_relation (
+                        holiday_id INTEGER NOT NULL,
+                        tag_id INTEGER NOT NULL,
+                        PRIMARY KEY(holiday_id, tag_id),
+                        FOREIGN KEY(holiday_id) REFERENCES holiday(id) ON DELETE CASCADE,
+                        FOREIGN KEY(tag_id) REFERENCES holiday_tag(id) ON DELETE CASCADE
+                    )
+                """)
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_holiday_tag_relation_holiday_id ON holiday_tag_relation(holiday_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_holiday_tag_relation_tag_id ON holiday_tag_relation(tag_id)")
+
+                // 3. 插入默认标签
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (1, '生日', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (2, '红节', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (3, '其他节日', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (4, '营销节日', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (5, '逝世周年纪念日', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (6, '续订', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (7, '中国节假日', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (8, '节气', $now, $now)")
+
+                // 4. 迁移旧数据：将 holiday_type 转换为标签关联
+                // BIRTHDAY → tag_id 1 (生日)
+                db.execSQL("INSERT INTO holiday_tag_relation (holiday_id, tag_id) SELECT id, 1 FROM holiday WHERE holiday_type = 'BIRTHDAY'")
+                // RED_FESTIVAL → tag_id 2 (红节)
+                db.execSQL("INSERT INTO holiday_tag_relation (holiday_id, tag_id) SELECT id, 2 FROM holiday WHERE holiday_type = 'RED_FESTIVAL'")
+                // OTHER_FESTIVAL → tag_id 3 (其他节日)
+                db.execSQL("INSERT INTO holiday_tag_relation (holiday_id, tag_id) SELECT id, 3 FROM holiday WHERE holiday_type = 'OTHER_FESTIVAL'")
+                // MARKETING_FESTIVAL → tag_id 4 (营销节日)
+                db.execSQL("INSERT INTO holiday_tag_relation (holiday_id, tag_id) SELECT id, 4 FROM holiday WHERE holiday_type = 'MARKETING_FESTIVAL'")
+                // DEAD_ANNIVERSARY → tag_id 5 (逝世周年纪念日)
+                db.execSQL("INSERT INTO holiday_tag_relation (holiday_id, tag_id) SELECT id, 5 FROM holiday WHERE holiday_type = 'DEAD_ANNIVERSARY'")
+                // SUBSCRIPTION_RENEWAL → tag_id 6 (续订)
+                db.execSQL("INSERT INTO holiday_tag_relation (holiday_id, tag_id) SELECT id, 6 FROM holiday WHERE holiday_type = 'SUBSCRIPTION_RENEWAL'")
+                // CN → tag_id 7 (中国节假日)
+                db.execSQL("INSERT INTO holiday_tag_relation (holiday_id, tag_id) SELECT id, 7 FROM holiday WHERE holiday_type = 'CN'")
+
+                // 5. 重建 holiday 表移除 holiday_type 字段
+                db.execSQL("""
+                    CREATE TABLE holiday_new (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        title TEXT NOT NULL,
+                        year INTEGER,
+                        month INTEGER,
+                        day INTEGER,
+                        calendar_type TEXT NOT NULL DEFAULT 'SOLAR',
+                        sync_id TEXT NOT NULL DEFAULT '',
+                        updated_at INTEGER NOT NULL DEFAULT 0
+                    )
+                """)
+                db.execSQL("INSERT INTO holiday_new SELECT id, title, year, month, day, calendar_type, sync_id, updated_at FROM holiday")
+                db.execSQL("DROP TABLE holiday")
+                db.execSQL("ALTER TABLE holiday_new RENAME TO holiday")
+            }
+        }
+
         fun getDatabase(context: Context, passphrase: String): DatabaseConfig {
             return INSTANCE ?: synchronized(this) {
                 val build = Room.databaseBuilder(
@@ -43,7 +134,7 @@ abstract class DatabaseConfig : RoomDatabase() {
                     "k_tools"
                 )
                     .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                 INSTANCE = build
                 build

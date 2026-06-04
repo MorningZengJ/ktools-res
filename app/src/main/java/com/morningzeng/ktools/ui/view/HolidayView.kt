@@ -25,9 +25,9 @@ import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.ui.view.holiday.HolidaySearchBar
-import com.morningzeng.ktools.ui.view.holiday.HolidayTypeFilter
 import com.morningzeng.ktools.ui.view.holiday.SearchResultCount
 import com.morningzeng.ktools.ui.view.holiday.SwipeItem
+import com.morningzeng.ktools.ui.view.holiday.TagFilter
 import com.morningzeng.ktools.ui.view.holiday.VirtualHolidayItem
 import com.morningzeng.ktools.vm.HolidayViewModel
 import com.morningzeng.ktools.vm.MainViewModel
@@ -48,7 +48,8 @@ fun HolidayView(
     val navController = mainViewModel.navController()
     val holidays by viewModel.displayHolidays.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
-    val selectedTypes by viewModel.selectedTypes.collectAsState()
+    val allTags by viewModel.allTags.collectAsState()
+    val selectedTagIds by viewModel.selectedTagIds.collectAsState()
     val isSearching by viewModel.isSearching.collectAsState()
     val isFiltering by viewModel.isFiltering.collectAsState()
     val refreshing by viewModel.refreshing.collectAsState()
@@ -101,9 +102,10 @@ fun HolidayView(
                 }
 
                 item {
-                    HolidayTypeFilter(
-                        selectedTypes = selectedTypes,
-                        onTypeToggle = viewModel::toggleType
+                    TagFilter(
+                        tags = allTags,
+                        selectedTagIds = selectedTagIds,
+                        onTagToggle = viewModel::toggleTag
                     )
                 }
 

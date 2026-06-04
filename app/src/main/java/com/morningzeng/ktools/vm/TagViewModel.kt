@@ -1,0 +1,157 @@
+package com.morningzeng.ktools.vm
+
+import android.app.Application
+import android.util.Log
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.service.repository.TagRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * 标签管理 ViewModel
+ *
+ * @author Morning Zeng
+ * @since 2026-06-04
+ */
+@HiltViewModel
+class TagViewModel @Inject constructor(
+    application: Application,
+    private val tagRepository: TagRepository
+) : AndroidViewModel(application) {
+
+    companion object {
+        private const val TAG = "TagVM"
+    }
+
+    /**
+     * 所有标签
+     */
+    val allTags: StateFlow<List<HolidayTag>> = tagRepository.getAllTags()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(),
+            initialValue = emptyList()
+        )
+
+    /**
+     * 标签关联的节假日数量
+     */
+    private val _tagHolidayCounts = MutableStateFlow<Map<Long, Int>>(emptyMap())
+    val tagHolidayCounts: StateFlow<Map<Long, Int>> = _tagHolidayCounts.asStateFlow()
+
+    /**
+     * 错误事件
+     */
+    private val _error = MutableSharedFlow<String>()
+    val error: SharedFlow<String> = _error.asSharedFlow()
+
+    /**
+     * 操作成功事件
+     */
+    private val _success = MutableSharedFlow<String>()
+    val success: SharedFlow<String> = _success.asSharedFlow()
+
+    init {
+        loadHolidayCounts()
+    }
+
+    /**
+     * 加载每个标签关联的节假日数量
+     */
+    fun loadHolidayCounts() {
+        viewModelScope.launch {
+            try {
+                val tagsWithCounts = tagRepository.getTagsWithHolidayCount()
+                _tagHolidayCounts.value = tagsWithCounts.associate { it.first.id to it.second }
+            } catch (e: Exception) {
+                Log.e(TAG, "loadHolidayCounts failed", e)
+                _error.emit("加载标签数据失败")
+            }
+        }
+    }
+
+    /**
+     * 创建标签
+     *
+     * @return 创建的标签，如果名称已存在或为空则返回 null
+     */
+    suspend fun createTag(name: String): HolidayTag? {
+        val trimmedName = name.trim()
+        if (trimmedName.isBlank()) {
+            _error.emit("标签名称不能为空")
+            return null
+        }
+
+        if (tagRepository.isTagNameExists(trimmedName)) {
+            _error.emit("标签名称已存在")
+            return null
+        }
+
+        return try {
+            val tag = tagRepository.createTag(trimmedName)
+            loadHolidayCounts()
+            _success.emit("标签创建成功")
+            tag
+        } catch (e: Exception) {
+            Log.e(TAG, "createTag failed", e)
+            _error.emit("创建标签失败")
+            null
+        }
+    }
+
+    /**
+     * 更新标签名称
+     *
+     * @return 是否更新成功
+     */
+    suspend fun updateTag(tag: HolidayTag, newName: String): Boolean {
+        val trimmedName = newName.trim()
+        if (trimmedName.isBlank()) {
+            _error.emit("标签名称不能为空")
+            return false
+        }
+
+        if (tagRepository.isTagNameExists(trimmedName, excludeId = tag.id)) {
+            _error.emit("标签名称已存在")
+            return false
+        }
+
+        return try {
+            tagRepository.updateTag(tag.copy(name = trimmedName))
+            loadHolidayCounts()
+            _success.emit("标签更新成功")
+            true
+        } catch (e: Exception) {
+            Log.e(TAG, "updateTag failed", e)
+            _error.emit("更新标签失败")
+            false
+        }
+    }
+
+    /**
+     * 删除标签
+     */
+    fun deleteTag(tag: HolidayTag) {
+        viewModelScope.launch {
+            try {
+                tagRepository.deleteTag(tag)
+                loadHolidayCounts()
+                _success.emit("标签已删除")
+            } catch (e: Exception) {
+                Log.e(TAG, "deleteTag failed", e)
+                _error.emit("删除标签失败")
+            }
+        }
+    }
+
+    /**
+     * 获取指定标签关联的节假日数量
+     */
+    fun getHolidayCount(tagId: Long): Int {
+        return _tagHolidayCounts.value[tagId] ?: 0
+    }
+}

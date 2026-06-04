@@ -17,8 +17,10 @@ import androidx.work.WorkerParameters
 import com.morningzeng.ktools.MainActivity
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.dao.HolidayDAO
-import com.morningzeng.ktools.enums.HolidayType
+import com.morningzeng.ktools.dao.HolidayTagRelationDAO
+import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.service.CalendarService
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -42,6 +44,8 @@ class HolidayReminderWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted workerParams: WorkerParameters,
     private val holidayDAO: HolidayDAO,
+    private val tagDAO: TagDAO,
+    private val relationDAO: HolidayTagRelationDAO,
     private val calendarService: CalendarService
 ) : CoroutineWorker(appContext, workerParams) {
 
@@ -81,7 +85,7 @@ class HolidayReminderWorker @AssistedInject constructor(
      *
      * 优先展示今天的节日；无今天的节日时展示最近的节日。
      */
-    private fun buildNotificationMessage(
+    private suspend fun buildNotificationMessage(
         todayHolidays: List<Holiday>,
         futureHolidays: List<Pair<Holiday, Int>>
     ): String {
@@ -100,20 +104,31 @@ class HolidayReminderWorker @AssistedInject constructor(
     }
 
     /**
+     * 获取节假日的标签列表
+     */
+    private suspend fun getHolidayTags(holidayId: Long): List<HolidayTag> {
+        val tagIds = relationDAO.getTagIdsByHolidayId(holidayId)
+        return tagIds.mapNotNull { tagDAO.get(it) }
+    }
+
+    /**
      * 构建今日通知消息
      */
-    private fun buildTodayMessage(holidays: List<Holiday>): String {
+    private suspend fun buildTodayMessage(holidays: List<Holiday>): String {
         if (holidays.size == 1) {
             val holiday = holidays.first()
-            return when (holiday.holidayType) {
-                HolidayType.BIRTHDAY ->
+            val tags = getHolidayTags(holiday.id)
+            val tagNames = tags.map { it.name }.toSet()
+
+            return when {
+                tagNames.contains(TAG_NAME_BIRTHDAY) ->
                     applicationContext.getString(R.string.notification_today_birthday, holiday.title)
-                HolidayType.DEAD_ANNIVERSARY ->
+                tagNames.contains(TAG_NAME_DEAD_ANNIVERSARY) ->
                     applicationContext.getString(R.string.notification_today_anniversary, holiday.title)
-                HolidayType.SUBSCRIPTION_RENEWAL ->
+                tagNames.contains(TAG_NAME_SUBSCRIPTION) ->
                     applicationContext.getString(R.string.notification_today_subscription, holiday.title)
                 else -> {
-                    val emoji = calendarService.getNotificationEmoji(holiday.title, holiday.holidayType)
+                    val emoji = calendarService.getNotificationEmoji(holiday.title, tags)
                     applicationContext.getString(R.string.notification_today_festival_with_emoji, emoji, holiday.title)
                 }
             }
@@ -127,8 +142,9 @@ class HolidayReminderWorker @AssistedInject constructor(
     /**
      * 构建即将到来的节日消息
      */
-    private fun buildUpcomingMessage(holiday: Holiday, days: Int): String {
-        val emoji = calendarService.getNotificationEmoji(holiday.title, holiday.holidayType)
+    private suspend fun buildUpcomingMessage(holiday: Holiday, days: Int): String {
+        val tags = getHolidayTags(holiday.id)
+        val emoji = calendarService.getNotificationEmoji(holiday.title, tags)
 
         return when {
             days == 1 ->
@@ -182,6 +198,9 @@ class HolidayReminderWorker @AssistedInject constructor(
     }
 
     companion object {
+        private const val TAG_NAME_BIRTHDAY = "生日"
+        private const val TAG_NAME_DEAD_ANNIVERSARY = "逝世周年纪念日"
+        private const val TAG_NAME_SUBSCRIPTION = "续订"
 
         /**
          * 调度每日提醒（首次调用或重新调度）

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.morningzeng.ktools.config.SyncDataInitializer
+import com.morningzeng.ktools.config.TagDataInitializer
 import com.morningzeng.ktools.notification.NotificationInitializer
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +26,9 @@ class AppApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var syncDataInitializer: SyncDataInitializer
 
+    @Inject
+    lateinit var tagDataInitializer: TagDataInitializer
+
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val workManagerConfiguration: Configuration
@@ -38,6 +42,7 @@ class AppApplication : Application(), Configuration.Provider {
         NotificationInitializer.initialize(this)
         applicationScope.launch {
             syncDataInitializer.initializeIfNeeded()
+            tagDataInitializer.initializeIfNeeded()
         }
     }
 }

@@ -1,0 +1,50 @@
+package com.morningzeng.ktools.dao
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import com.morningzeng.ktools.model.entity.HolidayTag
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * 标签数据访问对象
+ *
+ * @author Morning Zeng
+ * @since 2026-06-04
+ */
+@Dao
+interface TagDAO {
+
+    @Query("SELECT * FROM holiday_tag ORDER BY name ASC")
+    fun getAll(): Flow<List<HolidayTag>>
+
+    @Query("SELECT * FROM holiday_tag ORDER BY name ASC")
+    suspend fun getAllSync(): List<HolidayTag>
+
+    @Query("SELECT * FROM holiday_tag WHERE id = :id")
+    suspend fun get(id: Long): HolidayTag?
+
+    @Query("SELECT * FROM holiday_tag WHERE name = :name LIMIT 1")
+    suspend fun getByName(name: String): HolidayTag?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(tag: HolidayTag): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(tags: List<HolidayTag>)
+
+    @Update
+    suspend fun update(tag: HolidayTag)
+
+    @Delete
+    suspend fun delete(tag: HolidayTag)
+
+    @Query("DELETE FROM holiday_tag WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("SELECT COUNT(*) FROM holiday_tag")
+    suspend fun count(): Int
+}

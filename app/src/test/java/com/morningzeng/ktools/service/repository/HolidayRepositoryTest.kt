@@ -1,8 +1,9 @@
 package com.morningzeng.ktools.service.repository
 
 import com.morningzeng.ktools.dao.HolidayDAO
+import com.morningzeng.ktools.dao.HolidayTagRelationDAO
+import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.enums.CalendarType
-import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.service.CalendarService
 import io.mockk.*
@@ -26,6 +27,12 @@ class HolidayRepositoryTest {
     private lateinit var holidayDAO: HolidayDAO
 
     @MockK
+    private lateinit var tagDAO: TagDAO
+
+    @MockK
+    private lateinit var relationDAO: HolidayTagRelationDAO
+
+    @MockK
     private lateinit var calendarService: CalendarService
 
     private lateinit var repository: HolidayRepository
@@ -37,7 +44,6 @@ class HolidayRepositoryTest {
             year = 1990,
             month = 6,
             day = 15,
-            holidayType = HolidayType.BIRTHDAY,
             calendarType = CalendarType.SOLAR
         ),
         Holiday(
@@ -46,7 +52,6 @@ class HolidayRepositoryTest {
             year = null,
             month = 1,
             day = 1,
-            holidayType = HolidayType.CN,
             calendarType = CalendarType.LUNAR
         )
     )
@@ -113,7 +118,6 @@ class HolidayRepositoryTest {
             year = 2025,
             month = 12,
             day = 25,
-            holidayType = HolidayType.OTHER_FESTIVAL,
             calendarType = CalendarType.SOLAR
         )
         coEvery { repository.insertHoliday(newHoliday) } just runs

@@ -1,7 +1,6 @@
 package com.morningzeng.ktools.model.entity
 
 import com.morningzeng.ktools.enums.CalendarType
-import com.morningzeng.ktools.enums.HolidayType
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -23,7 +22,6 @@ class HolidayTest {
         assertNull(holiday.year)
         assertNull(holiday.month)
         assertNull(holiday.day)
-        assertEquals(HolidayType.BIRTHDAY, holiday.holidayType)
         assertEquals(CalendarType.SOLAR, holiday.calendarType)
     }
 
@@ -35,7 +33,6 @@ class HolidayTest {
             year = 1990,
             month = 6,
             day = 15,
-            holidayType = HolidayType.BIRTHDAY,
             calendarType = CalendarType.SOLAR
         )
         assertEquals(1, holiday.id)
@@ -43,7 +40,6 @@ class HolidayTest {
         assertEquals(1990, holiday.year)
         assertEquals(6, holiday.month)
         assertEquals(15, holiday.day)
-        assertEquals(HolidayType.BIRTHDAY, holiday.holidayType)
         assertEquals(CalendarType.SOLAR, holiday.calendarType)
     }
 
@@ -142,5 +138,26 @@ class HolidayTest {
         assertTrue(str.contains("1"))
         assertTrue(str.contains("Birthday"))
         assertTrue(str.contains("2025"))
+    }
+
+    // ========== new() 工厂方法测试 ==========
+
+    @Test
+    fun `new - creates holiday with syncId and updatedAt`() {
+        val holiday = Holiday.new(
+            title = "Test Holiday",
+            year = 2025,
+            month = 12,
+            day = 25,
+            calendarType = CalendarType.SOLAR
+        )
+
+        assertEquals("Test Holiday", holiday.title)
+        assertEquals(2025, holiday.year)
+        assertEquals(12, holiday.month)
+        assertEquals(25, holiday.day)
+        assertEquals(CalendarType.SOLAR, holiday.calendarType)
+        assertTrue(holiday.syncId.isNotBlank())
+        assertTrue(holiday.updatedAt > 0)
     }
 }

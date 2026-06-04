@@ -1,0 +1,125 @@
+package com.morningzeng.ktools.service.repository
+
+import com.morningzeng.ktools.dao.HolidayTagRelationDAO
+import com.morningzeng.ktools.dao.TagDAO
+import com.morningzeng.ktools.model.entity.HolidayTag
+import kotlinx.coroutines.flow.Flow
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * 标签 Repository
+ *
+ * 封装标签相关的数据访问逻辑。
+ *
+ * @author Morning Zeng
+ * @since 2026-06-04
+ */
+@Singleton
+class TagRepository @Inject constructor(
+    private val tagDAO: TagDAO,
+    private val relationDAO: HolidayTagRelationDAO
+) {
+
+    /**
+     * 获取所有标签（Flow）
+     */
+    fun getAllTags(): Flow<List<HolidayTag>> = tagDAO.getAll()
+
+    /**
+     * 获取所有标签（同步）
+     */
+    suspend fun getAllTagsSync(): List<HolidayTag> = tagDAO.getAllSync()
+
+    /**
+     * 获取单个标签
+     */
+    suspend fun getTag(id: Long): HolidayTag? = tagDAO.get(id)
+
+    /**
+     * 根据名称获取标签
+     */
+    suspend fun getTagByName(name: String): HolidayTag? = tagDAO.getByName(name)
+
+    /**
+     * 创建标签（如果已存在则返回已有标签）
+     */
+    suspend fun createTag(name: String): HolidayTag {
+        val trimmedName = name.trim()
+        val existing = tagDAO.getByName(trimmedName)
+        if (existing != null) return existing
+
+        val tag = HolidayTag(name = trimmedName)
+        val id = tagDAO.insert(tag)
+        return tag.copy(id = id)
+    }
+
+    /**
+     * 更新标签
+     */
+    suspend fun updateTag(tag: HolidayTag) {
+        tagDAO.update(tag.copy(updatedAt = System.currentTimeMillis()))
+    }
+
+    /**
+     * 删除标签
+     */
+    suspend fun deleteTag(tag: HolidayTag) {
+        tagDAO.delete(tag)
+    }
+
+    /**
+     * 获取指定标签关联的节假日数量
+     */
+    suspend fun getHolidayCountForTag(tagId: Long): Int {
+        return relationDAO.countHolidaysByTagId(tagId)
+    }
+
+    /**
+     * 获取指定节假日的标签列表
+     */
+    suspend fun getTagsForHoliday(holidayId: Long): List<HolidayTag> {
+        val tagIds = relationDAO.getTagIdsByHolidayId(holidayId)
+        return tagIds.mapNotNull { tagDAO.get(it) }
+    }
+
+    /**
+     * 获取指定节假日的标签 ID 列表
+     */
+    suspend fun getTagIdsForHoliday(holidayId: Long): List<Long> {
+        return relationDAO.getTagIdsByHolidayId(holidayId)
+    }
+
+    /**
+     * 设置节假日的标签（替换所有）
+     */
+    suspend fun setTagsForHoliday(holidayId: Long, tagIds: List<Long>) {
+        relationDAO.replaceTagsForHoliday(holidayId, tagIds)
+    }
+
+    /**
+     * 获取指定标签关联的节假日 ID 列表
+     */
+    suspend fun getHolidayIdsForTag(tagId: Long): List<Long> {
+        return relationDAO.getHolidayIdsByTagId(tagId)
+    }
+
+    /**
+     * 检查标签名称是否已存在
+     */
+    suspend fun isTagNameExists(name: String, excludeId: Long? = null): Boolean {
+        val existing = tagDAO.getByName(name.trim())
+        return existing != null && existing.id != excludeId
+    }
+
+    /**
+     * 获取所有标签及其关联的节假日数量
+     */
+    suspend fun getTagsWithHolidayCount(): List<Pair<HolidayTag, Int>> {
+        val tags = tagDAO.getAllSync()
+        return tags.map { tag ->
+            val count = relationDAO.countHolidaysByTagId(tag.id)
+            tag to count
+        }
+    }
+}

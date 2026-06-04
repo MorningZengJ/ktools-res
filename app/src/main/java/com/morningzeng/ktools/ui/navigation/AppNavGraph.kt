@@ -36,6 +36,11 @@ fun AppNavGraph(
             DrawerNavigationEnum.Holiday.component(mainViewModel)
         }
 
+        // 标签管理页面
+        composable(DrawerNavigationEnum.TagManager.route) {
+            DrawerNavigationEnum.TagManager.component(mainViewModel)
+        }
+
         // JustMySocks 页面
         composable(DrawerNavigationEnum.JustMySocks.route) {
             DrawerNavigationEnum.JustMySocks.component(mainViewModel)

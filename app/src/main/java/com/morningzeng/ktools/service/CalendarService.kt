@@ -3,8 +3,8 @@ package com.morningzeng.ktools.service
 import android.content.Context
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.CalendarType
-import com.morningzeng.ktools.enums.HolidayType
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.utils.calendar.ChineseCalendar
 import java.time.LocalDate
 import java.time.Year
@@ -33,14 +33,19 @@ data class TopBarTitleData(
 @Singleton
 class CalendarService @Inject constructor() {
 
+    companion object {
+        // 标签名称常量
+        private const val TAG_NAME_BIRTHDAY = "生日"
+        private const val TAG_NAME_DEAD_ANNIVERSARY = "逝世周年纪念日"
+        private const val TAG_NAME_SUBSCRIPTION = "续订"
+        private const val TAG_NAME_RED_FESTIVAL = "红节"
+        private const val TAG_NAME_OTHER_FESTIVAL = "其他节日"
+        private const val TAG_NAME_CHINESE_HOLIDAY = "中国节假日"
+        private const val TAG_NAME_MARKETING = "营销节日"
+    }
+
     /**
      * 转换为公历字符串
-     *
-     * @param year 年份（可选）
-     * @param month 月份
-     * @param day 日期
-     * @param calendarType 日历类型
-     * @return 公历字符串，格式为 "阳历：yyyy-MM-dd"
      */
     fun toSolarString(
         year: Int?,
@@ -57,12 +62,6 @@ class CalendarService @Inject constructor() {
 
     /**
      * 转换为农历字符串
-     *
-     * @param year 年份（可选）
-     * @param month 月份
-     * @param day 日期
-     * @param calendarType 日历类型
-     * @return 农历字符串，格式为 "阴历：xxxx年x月xx日"
      */
     fun toLunarString(
         year: Int?,
@@ -79,12 +78,6 @@ class CalendarService @Inject constructor() {
 
     /**
      * 获取日期字符串
-     *
-     * @param year 年份（可选）
-     * @param month 月份
-     * @param day 日期
-     * @param calendarType 日历类型
-     * @return 日期字符串
      */
     fun toDateString(
         year: Int?,
@@ -101,13 +94,6 @@ class CalendarService @Inject constructor() {
 
     /**
      * 计算距离天数
-     *
-     * @param year 年份（可选）
-     * @param month 月份
-     * @param day 日期
-     * @param calendarType 日历类型
-     * @param now 当前日期（默认为今天）
-     * @return 距离天数
      */
     fun calculateDistance(
         year: Int?,
@@ -127,13 +113,6 @@ class CalendarService @Inject constructor() {
 
     /**
      * 计算目标年份
-     *
-     * @param year 年份（可选）
-     * @param month 月份
-     * @param day 日期
-     * @param calendarType 日历类型
-     * @param now 当前日期
-     * @return 目标年份
      */
     private fun calculateTargetYear(
         year: Int?,
@@ -151,13 +130,6 @@ class CalendarService @Inject constructor() {
 
     /**
      * 获取描述（无国际化）
-     *
-     * @param title 标题
-     * @param year 年份（可选）
-     * @param month 月份
-     * @param day 日期
-     * @param calendarType 日历类型
-     * @return 描述字符串
      */
     fun getDescription(
         title: String,
@@ -184,14 +156,6 @@ class CalendarService @Inject constructor() {
 
     /**
      * 获取描述（有国际化）
-     *
-     * @param context 上下文
-     * @param title 标题
-     * @param year 年份（可选）
-     * @param month 月份
-     * @param day 日期
-     * @param calendarType 日历类型
-     * @return 描述字符串
      */
     fun getDescription(
         context: Context,
@@ -226,12 +190,6 @@ class CalendarService @Inject constructor() {
 
     /**
      * 获取公历和农历字符串组合
-     *
-     * @param year 年份
-     * @param month 月份
-     * @param day 日期
-     * @param calendarType 日历类型
-     * @return 公历和农历字符串，以换行符分隔
      */
     fun toSolarAndLunarString(
         year: Int,
@@ -255,7 +213,7 @@ class CalendarService @Inject constructor() {
         year: Int?,
         month: Int?,
         day: Int?,
-        holidayType: com.morningzeng.ktools.enums.HolidayType,
+        tags: List<HolidayTag>,
         calendarType: CalendarType
     ): Pair<String, String> {
         if (month == null || day == null) return "" to ""
@@ -264,10 +222,10 @@ class CalendarService @Inject constructor() {
         val distance = calculateDistance(year, month, day, calendarType, now)
 
         // 第一行：日期信息
-        val dateLine = buildDateLine(year, month, day, holidayType, calendarType)
+        val dateLine = buildDateLine(year, month, day, tags, calendarType)
 
         // 第二行：情境文案
-        val contextLine = buildContextLine(title, year, month, day, holidayType, calendarType, distance, now)
+        val contextLine = buildContextLine(title, year, month, day, tags, calendarType, distance, now)
 
         return dateLine to contextLine
     }
@@ -279,11 +237,11 @@ class CalendarService @Inject constructor() {
         year: Int?,
         month: Int,
         day: Int,
-        holidayType: com.morningzeng.ktools.enums.HolidayType,
+        tags: List<HolidayTag>,
         calendarType: CalendarType
     ): String {
         // 续订类特殊处理
-        if (holidayType == com.morningzeng.ktools.enums.HolidayType.SUBSCRIPTION_RENEWAL) {
+        if (tags.any { it.name == TAG_NAME_SUBSCRIPTION }) {
             return "每月${month}月${day}日"
         }
 
@@ -304,24 +262,27 @@ class CalendarService @Inject constructor() {
         year: Int?,
         month: Int,
         day: Int,
-        holidayType: com.morningzeng.ktools.enums.HolidayType,
+        tags: List<HolidayTag>,
         calendarType: CalendarType,
         distance: Int,
         now: LocalDate
     ): String {
-        return when (holidayType) {
-            com.morningzeng.ktools.enums.HolidayType.BIRTHDAY ->
+        val tagNames = tags.map { it.name }.toSet()
+
+        return when {
+            tagNames.contains(TAG_NAME_BIRTHDAY) ->
                 buildBirthdayContext(year, month, day, calendarType, distance, now)
-            com.morningzeng.ktools.enums.HolidayType.DEAD_ANNIVERSARY ->
+            tagNames.contains(TAG_NAME_DEAD_ANNIVERSARY) ->
                 buildMemorialContext(year, month, day, calendarType, distance, now)
-            com.morningzeng.ktools.enums.HolidayType.SUBSCRIPTION_RENEWAL ->
+            tagNames.contains(TAG_NAME_SUBSCRIPTION) ->
                 buildSubscriptionContext(distance)
-            com.morningzeng.ktools.enums.HolidayType.RED_FESTIVAL,
-            com.morningzeng.ktools.enums.HolidayType.OTHER_FESTIVAL,
-            com.morningzeng.ktools.enums.HolidayType.CN ->
+            tagNames.contains(TAG_NAME_RED_FESTIVAL) ||
+            tagNames.contains(TAG_NAME_OTHER_FESTIVAL) ||
+            tagNames.contains(TAG_NAME_CHINESE_HOLIDAY) ->
                 buildFestivalContext(title, distance)
-            com.morningzeng.ktools.enums.HolidayType.MARKETING_FESTIVAL ->
+            tagNames.contains(TAG_NAME_MARKETING) ->
                 buildMarketingContext(title, distance)
+            else -> buildFestivalContext(title, distance)
         }
     }
 
@@ -443,11 +404,12 @@ class CalendarService @Inject constructor() {
     /**
      * 获取通知用的节日表情
      */
-    fun getNotificationEmoji(title: String, holidayType: HolidayType): String {
-        return when (holidayType) {
-            HolidayType.BIRTHDAY -> "🎂"
-            HolidayType.DEAD_ANNIVERSARY -> "🕯️"
-            HolidayType.SUBSCRIPTION_RENEWAL -> "💳"
+    fun getNotificationEmoji(title: String, tags: List<HolidayTag>): String {
+        val tagNames = tags.map { it.name }.toSet()
+        return when {
+            tagNames.contains(TAG_NAME_BIRTHDAY) -> "🎂"
+            tagNames.contains(TAG_NAME_DEAD_ANNIVERSARY) -> "🕯️"
+            tagNames.contains(TAG_NAME_SUBSCRIPTION) -> "💳"
             else -> getFestivalEmoji(title)
         }
     }
@@ -458,9 +420,13 @@ class CalendarService @Inject constructor() {
      * 获取 TopBar 标题数据
      *
      * @param holidays 节假日列表
+     * @param holidayTagsMap 节假日标签映射
      * @return TopBar 标题数据
      */
-    fun getTopBarTitleData(holidays: List<Holiday>): TopBarTitleData {
+    fun getTopBarTitleData(
+        holidays: List<Holiday>,
+        holidayTagsMap: Map<Long, List<HolidayTag>> = emptyMap()
+    ): TopBarTitleData {
         val now = LocalDate.now()
         val todayCalendar = ChineseCalendar(now)
 
@@ -476,11 +442,12 @@ class CalendarService @Inject constructor() {
 
         if (todayHolidays.isNotEmpty()) {
             val first = todayHolidays.first()
-            val emoji = getNotificationEmoji(first.title, first.holidayType)
+            val firstTags = holidayTagsMap[first.id] ?: emptyList()
+            val emoji = getNotificationEmoji(first.title, firstTags)
             val names = todayHolidays.joinToString("、") { it.title }
 
             // 生日类特殊处理
-            val secondaryLine = if (first.holidayType == HolidayType.BIRTHDAY) {
+            val secondaryLine = if (firstTags.any { it.name == TAG_NAME_BIRTHDAY }) {
                 "$emoji ${names}今天生日"
             } else {
                 "$emoji ${names}快乐！"
@@ -498,7 +465,8 @@ class CalendarService @Inject constructor() {
 
         if (upcomingHolidays.isNotEmpty()) {
             val (holiday, distance) = upcomingHolidays.first()
-            val emoji = getNotificationEmoji(holiday.title, holiday.holidayType)
+            val holidayTags = holidayTagsMap[holiday.id] ?: emptyList()
+            val emoji = getNotificationEmoji(holiday.title, holidayTags)
 
             val secondaryLine = when (distance) {
                 1 -> "$emoji 明天就是${holiday.title}了"
