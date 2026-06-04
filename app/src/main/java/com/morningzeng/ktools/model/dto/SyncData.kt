@@ -18,5 +18,6 @@ data class SyncData(
     val deviceName: String,
     val syncTime: Long = System.currentTimeMillis(),
     val holidays: List<Holiday> = emptyList(),
+    val holidayTags: List<SyncHolidayTag> = emptyList(),
     val justMySocksConfig: JustMySocksConfigDTO? = null
 )

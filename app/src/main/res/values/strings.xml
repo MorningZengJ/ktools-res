@@ -297,5 +297,7 @@
     <string name="sync_result_updated">更新 %d 条</string>
     <string name="sync_result_skipped">跳过 %d 条</string>
     <string name="sync_result_config_updated">配置已更新</string>
+    <string name="sync_result_tags_created">新建标签 %d 个</string>
+    <string name="sync_result_tags_linked">关联标签 %d 条</string>
     <string name="sync_result_no_changes">数据已是最新，无需更新</string>
 </resources>
