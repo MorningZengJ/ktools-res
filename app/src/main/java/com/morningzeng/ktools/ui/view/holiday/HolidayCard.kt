@@ -121,6 +121,19 @@ fun HolidayCardContent(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+
+            // 第三行：关联标签
+            if (tags.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    tags.forEach { tag ->
+                        TagDisplayChip(tag = tag)
+                    }
+                }
+            }
         }
 
         // 距离天数（今日特殊显示）
@@ -174,4 +187,26 @@ private fun getTagIcon(tags: List<HolidayTag>): ImageVector {
  */
 private fun getTagDescription(tags: List<HolidayTag>): String {
     return tags.firstOrNull()?.name ?: "节日"
+}
+
+/**
+ * 标签展示 Chip（只读，用于列表项）
+ */
+@Composable
+private fun TagDisplayChip(
+    tag: HolidayTag,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(4.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+    ) {
+        Text(
+            text = tag.name,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+    }
 }

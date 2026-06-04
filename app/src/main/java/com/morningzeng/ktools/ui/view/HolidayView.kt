@@ -53,6 +53,7 @@ fun HolidayView(
     val holidays by viewModel.displayHolidays.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val allTags by viewModel.allTags.collectAsState()
+    val associatedTags by viewModel.associatedTags.collectAsState()
     val selectedTagIds by viewModel.selectedTagIds.collectAsState()
     val isSearching by viewModel.isSearching.collectAsState()
     val isFiltering by viewModel.isFiltering.collectAsState()
@@ -141,7 +142,7 @@ fun HolidayView(
 
                 item {
                     TagFilter(
-                        tags = allTags,
+                        tags = associatedTags,
                         selectedTagIds = selectedTagIds,
                         onTagToggle = viewModel::toggleTag
                     )

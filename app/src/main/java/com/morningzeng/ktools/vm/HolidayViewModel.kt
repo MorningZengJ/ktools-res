@@ -49,6 +49,22 @@ class HolidayViewModel @Inject constructor(
     private val _allTags = MutableStateFlow<List<HolidayTag>>(emptyList())
     val allTags: StateFlow<List<HolidayTag>> = _allTags.asStateFlow()
 
+    /** 只包含被节假日关联的标签（用于过滤栏） */
+    val associatedTags: StateFlow<List<HolidayTag>> = combine(
+        _allTags,
+        _holidayTagsMap
+    ) { allTags, tagsMap ->
+        val associatedIds = tagsMap.values
+            .flatMap { tags -> tags.map { it.id } }
+            .toSet()
+        allTags.filter { it.id in associatedIds }
+    }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(),
+            initialValue = emptyList()
+        )
+
     private val _holidayTagsMap = MutableStateFlow<Map<Long, List<HolidayTag>>>(emptyMap())
     val holidayTagsMap: StateFlow<Map<Long, List<HolidayTag>>> = _holidayTagsMap.asStateFlow()
 
