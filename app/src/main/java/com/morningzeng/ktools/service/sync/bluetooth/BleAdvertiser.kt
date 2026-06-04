@@ -31,6 +31,17 @@ class BleAdvertiser @Inject constructor(
 ) {
     companion object {
         private const val TAG = "BleAdvertiser"
+
+        /**
+         * manufacturer data 中设备名最大字节数
+         *
+         * BLE 广告 31 字节限制：
+         * - Service UUID (16-bit): 4 bytes
+         * - Manufacturer data header: 4 bytes (length + type + company ID)
+         * - MAC: 6 bytes
+         * - 设备名: 剩余 17 bytes
+         */
+        private const val MAX_DEVICE_NAME_BYTES = 17
     }
 
     private val bluetoothManager: BluetoothManager? by lazy {
@@ -39,8 +50,9 @@ class BleAdvertiser @Inject constructor(
 
     private var advertiser: BluetoothLeAdvertiser? = null
     private var isAdvertising = false
-    private var hasRetried = false
     private var currentSettings: AdvertiseSettings? = null
+
+    private var retryCount = 0
 
     private val advertiseCallback = object : AdvertiseCallback() {
         override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
@@ -49,12 +61,27 @@ class BleAdvertiser @Inject constructor(
         }
 
         override fun onStartFailure(errorCode: Int) {
-            if (errorCode == ADVERTISE_FAILED_DATA_TOO_LARGE && !hasRetried) {
-                hasRetried = true
-                Log.w(TAG, "广播数据超限($errorCode)，降级为仅 Service UUID")
-                val fallbackData = AdvertiseData.Builder()
-                    .addServiceUuid(ParcelUuid(BleConstants.SERVICE_UUID))
-                    .build()
+            if (errorCode == ADVERTISE_FAILED_DATA_TOO_LARGE && retryCount < 2) {
+                retryCount++
+                val fallbackData = when (retryCount) {
+                    1 -> {
+                        // 第一次降级：仅 MAC，去掉设备名
+                        Log.w(TAG, "广播数据超限($errorCode)，降级为仅 MAC")
+                        val macBytes = getClassicMacBytes(bluetoothManager?.adapter!!)
+                            ?: BleConstants.EMPTY_MAC_BYTES
+                        AdvertiseData.Builder()
+                            .addServiceUuid(ParcelUuid(BleConstants.SERVICE_UUID))
+                            .addManufacturerData(BleConstants.MANUFACTURER_COMPANY_ID, macBytes)
+                            .build()
+                    }
+                    else -> {
+                        // 第二次降级：仅 Service UUID
+                        Log.w(TAG, "广播数据仍超限，降级为仅 Service UUID")
+                        AdvertiseData.Builder()
+                            .addServiceUuid(ParcelUuid(BleConstants.SERVICE_UUID))
+                            .build()
+                    }
+                }
                 advertiser?.startAdvertising(currentSettings, fallbackData, this)
             } else {
                 Log.e(TAG, "BLE 广播启动失败: $errorCode")
@@ -107,7 +134,7 @@ class BleAdvertiser @Inject constructor(
             return false
         }
 
-        hasRetried = false
+        retryCount = 0
 
         currentSettings = AdvertiseSettings.Builder()
             .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
@@ -146,20 +173,29 @@ class BleAdvertiser @Inject constructor(
     /**
      * 构建 BLE 广播数据
      *
-     * 包含 Service UUID（用于扫描过滤）和 manufacturer data（携带经典蓝牙 MAC）。
+     * 包含 Service UUID（用于扫描过滤）和 manufacturer data（经典 MAC + 设备名）。
+     * manufacturer data 格式：[6 bytes MAC] [N bytes 设备名 UTF-8]
+     * MAC 获取不到时填全零，设备名用于按名称解析经典地址（策略2/3）。
      */
     @SuppressLint("MissingPermission")
     private fun buildAdvertiseData(adapter: BluetoothAdapter): AdvertiseData {
         val dataBuilder = AdvertiseData.Builder()
             .addServiceUuid(ParcelUuid(BleConstants.SERVICE_UUID))
 
-        val classicMacBytes = getClassicMacBytes(adapter)
-        if (classicMacBytes != null) {
-            dataBuilder.addManufacturerData(BleConstants.MANUFACTURER_COMPANY_ID, classicMacBytes)
-            Log.d(TAG, "BLE 广播将携带经典蓝牙 MAC")
-        } else {
-            Log.w(TAG, "无法获取经典蓝牙 MAC，广播不含 manufacturer data")
-        }
+        val macBytes = getClassicMacBytes(adapter) ?: BleConstants.EMPTY_MAC_BYTES
+        val hasMac = macBytes !== BleConstants.EMPTY_MAC_BYTES
+
+        val deviceName = adapter.name ?: ""
+        val nameBytes = deviceName.toByteArray(Charsets.UTF_8)
+            .take(MAX_DEVICE_NAME_BYTES)
+            .toByteArray()
+
+        // 组合: [6 bytes MAC] [N bytes name]
+        val payload = macBytes + nameBytes
+        dataBuilder.addManufacturerData(BleConstants.MANUFACTURER_COMPANY_ID, payload)
+
+        Log.d(TAG, "BLE 广播: MAC=${if (hasMac) "有" else "无(全零)"}, " +
+                "设备名=$deviceName (${nameBytes.size}B), payload=${payload.size}B")
 
         return dataBuilder.build()
     }

@@ -85,11 +85,13 @@ class BleScanner @Inject constructor(
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
                 val device = result.device
-                val name = result.scanRecord?.deviceName ?: device.name
                 val classicAddress = parseClassicAddress(result)
+                val mfgName = parseDeviceName(result)
+                val name = mfgName ?: result.scanRecord?.deviceName ?: device.name
 
                 Log.d(TAG, "发现 KTools 设备: ${name ?: "未知"} (${device.address}), " +
-                        "经典地址: ${classicAddress ?: "无"}")
+                        "经典地址: ${classicAddress ?: "无"}, " +
+                        "广播名=${mfgName ?: "无"}")
 
                 trySend(BleScanResult(device, classicAddress, name))
             }
@@ -97,8 +99,9 @@ class BleScanner @Inject constructor(
             override fun onBatchScanResults(results: List<ScanResult>) {
                 results.forEach { result ->
                     val device = result.device
-                    val name = result.scanRecord?.deviceName ?: device.name
                     val classicAddress = parseClassicAddress(result)
+                    val mfgName = parseDeviceName(result)
+                    val name = mfgName ?: result.scanRecord?.deviceName ?: device.name
                     trySend(BleScanResult(device, classicAddress, name))
                 }
             }
@@ -141,7 +144,10 @@ class BleScanner @Inject constructor(
     /**
      * 从扫描结果的 manufacturer data 中解析经典蓝牙 MAC 地址
      *
-     * @return 经典蓝牙 MAC 地址字符串（如 "AA:BB:CC:DD:EE:FF"），解析失败返回 null
+     * manufacturer data 格式：[6 bytes MAC] [N bytes 设备名 UTF-8]
+     * MAC 全零表示经典地址不可用。
+     *
+     * @return 经典蓝牙 MAC 地址字符串（如 "AA:BB:CC:DD:EE:FF"），不可用或解析失败返回 null
      */
     private fun parseClassicAddress(result: ScanResult): String? {
         val bytes = result.scanRecord
@@ -150,7 +156,36 @@ class BleScanner @Inject constructor(
 
         if (bytes.size < BleConstants.CLASSIC_MAC_BYTE_LENGTH) return null
 
-        return bytes.take(BleConstants.CLASSIC_MAC_BYTE_LENGTH)
-            .joinToString(":") { "%02X".format(it) }
+        val macBytes = bytes.take(BleConstants.CLASSIC_MAC_BYTE_LENGTH)
+        // 全零表示经典地址不可用
+        if (macBytes.all { it == 0.toByte() }) return null
+
+        return macBytes.joinToString(":") { "%02X".format(it) }
+    }
+
+    /**
+     * 从扫描结果的 manufacturer data 中解析设备名
+     *
+     * manufacturer data 格式：[6 bytes MAC] [N bytes 设备名 UTF-8]
+     * 设备名紧跟在 MAC 之后，用于按名称解析经典地址（策略2/3）。
+     *
+     * @return 设备名字符串，解析失败返回 null
+     */
+    private fun parseDeviceName(result: ScanResult): String? {
+        val bytes = result.scanRecord
+            ?.getManufacturerSpecificData(BleConstants.MANUFACTURER_COMPANY_ID)
+            ?: return null
+
+        if (bytes.size <= BleConstants.CLASSIC_MAC_BYTE_LENGTH) return null
+
+        val nameBytes = bytes.drop(BleConstants.CLASSIC_MAC_BYTE_LENGTH).toByteArray()
+        if (nameBytes.isEmpty()) return null
+
+        return try {
+            String(nameBytes, Charsets.UTF_8).takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            Log.w(TAG, "解析 manufacturer data 设备名失败", e)
+            null
+        }
     }
 }

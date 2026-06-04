@@ -37,6 +37,11 @@ object BleConstants {
     const val CLASSIC_MAC_BYTE_LENGTH = 6
 
     /**
+     * 全零 MAC 地址字节数组（表示经典地址不可用）
+     */
+    val EMPTY_MAC_BYTES = ByteArray(CLASSIC_MAC_BYTE_LENGTH)
+
+    /**
      * Android 隐私保护占位地址
      *
      * Android 6.0+ 隐藏了真实 MAC 地址，BluetoothAdapter.getAddress()
