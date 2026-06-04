@@ -110,4 +110,10 @@ interface HolidayTagRelationDAO {
     suspend fun addTagToHolidays(holidayIds: List<Long>, tagId: Long) {
         insertAll(holidayIds.map { HolidayTagRelation(it, tagId) })
     }
+
+    /**
+     * 删除所有关联关系
+     */
+    @Query("DELETE FROM holiday_tag_relation")
+    suspend fun deleteAll()
 }

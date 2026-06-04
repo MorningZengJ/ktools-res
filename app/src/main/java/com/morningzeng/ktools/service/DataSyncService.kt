@@ -14,6 +14,7 @@ import com.morningzeng.ktools.model.dto.SyncHolidayTag
 import com.morningzeng.ktools.model.dto.SyncResult
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.entity.HolidayTagRelation
+import com.morningzeng.ktools.model.seal.MergeMode
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import kotlinx.coroutines.flow.first
 import java.util.UUID
@@ -24,7 +25,9 @@ import javax.inject.Singleton
  * 数据同步服务
  *
  * 负责构建本机同步数据和合并远端同步数据。
- * 合并策略：基于 syncId 去重，updatedAt 取最新（last-write-wins）。
+ * 支持两种合并模式：
+ * - 增量合并：基于 syncId 去重，updatedAt 取最新（last-write-wins）
+ * - 覆盖替换：删除本地所有数据，导入远端数据
  *
  * @author Morning Zeng
  * @since 2026-06-02
@@ -90,11 +93,48 @@ class DataSyncService @Inject constructor(
     }
 
     /**
-     * 合并远端 SyncData 到本地
+     * 根据用户选择过滤 SyncData
      *
-     * @return 合并结果统计
+     * @param original 原始完整数据
+     * @param selectedHolidayIds 用户勾选的节假日 syncId 集合
+     * @param includeConfig 是否包含 JustMySocks 配置
+     * @return 过滤后的 SyncData
      */
-    suspend fun mergeSyncData(remote: SyncData): SyncResult {
+    fun buildFilteredSyncData(
+        original: SyncData,
+        selectedHolidayIds: Set<String>,
+        includeConfig: Boolean
+    ): SyncData {
+        return original.copy(
+            holidays = original.holidays.filter { it.syncId in selectedHolidayIds },
+            holidayTags = original.holidayTags.filter { it.holidaySyncId in selectedHolidayIds },
+            justMySocksConfig = if (includeConfig) original.justMySocksConfig else null
+        )
+    }
+
+    /**
+     * 统一合并入口：根据 MergeMode 选择合并策略
+     */
+    suspend fun mergeByMode(
+        remote: SyncData,
+        mergeMode: MergeMode,
+        includeConfig: Boolean
+    ): SyncResult {
+        return when (mergeMode) {
+            MergeMode.INCREMENTAL -> mergeSyncDataIncremental(remote, includeConfig)
+            MergeMode.OVERWRITE -> mergeSyncDataOverwrite(remote, includeConfig)
+        }
+    }
+
+    /**
+     * 增量合并远端 SyncData 到本地
+     *
+     * 基于 syncId 去重，updatedAt 取最新（last-write-wins）。
+     */
+    private suspend fun mergeSyncDataIncremental(
+        remote: SyncData,
+        includeConfig: Boolean
+    ): SyncResult {
         if (remote.version > 1) {
             throw IllegalStateException("不支持的同步数据版本: ${remote.version}")
         }
@@ -102,11 +142,8 @@ class DataSyncService @Inject constructor(
         var added = 0
         var updated = 0
         var skipped = 0
-
-        // 记录远端 syncId → 本地 holiday id 的映射
         val holidayIdMap = mutableMapOf<String, Long>()
 
-        // 合并节假日数据
         for (remoteHoliday in remote.holidays) {
             if (remoteHoliday.syncId.isEmpty()) {
                 skipped++
@@ -135,7 +172,6 @@ class DataSyncService @Inject constructor(
             }
         }
 
-        // 合并标签关联
         var tagsCreated = 0
         var tagsLinked = 0
         for (syncTag in remote.holidayTags) {
@@ -159,15 +195,16 @@ class DataSyncService @Inject constructor(
             }
         }
 
-        // 合并 JustMySocks 配置（远端覆盖本地）
         var configUpdated = false
-        remote.justMySocksConfig?.let { config ->
-            dataStore.edit { preferences ->
-                preferences[Constants.JustMySocks.hostKey] = config.host
-                preferences[Constants.JustMySocks.serviceKey] = config.service
-                preferences[Constants.JustMySocks.idKey] = config.id
+        if (includeConfig) {
+            remote.justMySocksConfig?.let { config ->
+                dataStore.edit { preferences ->
+                    preferences[Constants.JustMySocks.hostKey] = config.host
+                    preferences[Constants.JustMySocks.serviceKey] = config.service
+                    preferences[Constants.JustMySocks.idKey] = config.id
+                }
+                configUpdated = true
             }
-            configUpdated = true
         }
 
         return SyncResult(
@@ -176,7 +213,88 @@ class DataSyncService @Inject constructor(
             holidaysSkipped = skipped,
             tagsCreated = tagsCreated,
             tagsLinked = tagsLinked,
-            configUpdated = configUpdated
+            configUpdated = configUpdated,
+            mergeMode = MergeMode.INCREMENTAL
+        )
+    }
+
+    /**
+     * 覆盖合并：删除本地所有节假日数据，然后导入远端数据
+     *
+     * 整个操作在一个 Room 事务中执行，确保原子性。
+     */
+    @androidx.room.Transaction
+    suspend fun mergeSyncDataOverwrite(
+        remote: SyncData,
+        includeConfig: Boolean
+    ): SyncResult {
+        if (remote.version > 1) {
+            throw IllegalStateException("不支持的同步数据版本: ${remote.version}")
+        }
+
+        // 1. 统计本地现有数据
+        val localCount = holidayDAO.count()
+
+        // 2. 清空本地数据
+        holidayTagRelationDAO.deleteAll()
+        holidayDAO.deleteAll()
+
+        // 3. 插入远端数据
+        var added = 0
+        val holidayIdMap = mutableMapOf<String, Long>()
+
+        for (remoteHoliday in remote.holidays) {
+            if (remoteHoliday.syncId.isEmpty()) continue
+            holidayDAO.insert(remoteHoliday.copy(id = 0))
+            val inserted = holidayDAO.getBySyncId(remoteHoliday.syncId)
+            if (inserted != null) {
+                holidayIdMap[remoteHoliday.syncId] = inserted.id
+                added++
+            }
+        }
+
+        // 4. 重建标签关联
+        var tagsCreated = 0
+        var tagsLinked = 0
+        for (syncTag in remote.holidayTags) {
+            val localHolidayId = holidayIdMap[syncTag.holidaySyncId] ?: continue
+            for (tagName in syncTag.tagNames) {
+                val existingTag = tagDAO.getByName(tagName)
+                val localTagId = if (existingTag != null) {
+                    existingTag.id
+                } else {
+                    val newTag = HolidayTag(name = tagName)
+                    val newId = tagDAO.insert(newTag)
+                    tagsCreated++
+                    newId
+                }
+                holidayTagRelationDAO.insert(
+                    HolidayTagRelation(holidayId = localHolidayId, tagId = localTagId)
+                )
+                tagsLinked++
+            }
+        }
+
+        // 5. 覆盖配置
+        var configUpdated = false
+        if (includeConfig) {
+            remote.justMySocksConfig?.let { config ->
+                dataStore.edit { preferences ->
+                    preferences[Constants.JustMySocks.hostKey] = config.host
+                    preferences[Constants.JustMySocks.serviceKey] = config.service
+                    preferences[Constants.JustMySocks.idKey] = config.id
+                }
+                configUpdated = true
+            }
+        }
+
+        return SyncResult(
+            holidaysAdded = added,
+            holidaysDeleted = localCount,
+            tagsCreated = tagsCreated,
+            tagsLinked = tagsLinked,
+            configUpdated = configUpdated,
+            mergeMode = MergeMode.OVERWRITE
         )
     }
 

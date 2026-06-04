@@ -2,10 +2,10 @@ package com.morningzeng.ktools.ui.view
 
 import android.Manifest
 import android.app.Activity
-import android.bluetooth.BluetoothAdapter
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,7 +18,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -31,6 +30,7 @@ import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
 import com.morningzeng.ktools.model.seal.SyncState
 import com.morningzeng.ktools.ui.compose.AppCard
+import com.morningzeng.ktools.ui.compose.SyncDataSheet
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.SyncViewModel
@@ -38,9 +38,14 @@ import com.morningzeng.ktools.vm.SyncViewModel
 /**
  * 同步页面
  *
+ * 支持发送方/接收方单向同步流程：
+ * - 发送方：选择传输方式 → 发现设备 → 选择设备 → 选择数据 → 发送
+ * - 接收方：选择传输方式 → 等待连接 → 选择数据 → 合并
+ *
  * @author Morning Zeng
  * @since 2026-06-02
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SyncView(
     mainViewModel: MainViewModel,
@@ -72,7 +77,6 @@ fun SyncView(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode != Activity.RESULT_CANCELED) {
-            // 用户同意让本机可被发现，启动监听
             syncViewModel.startListening()
             snackbarMessage = context.getString(R.string.sync_bluetooth_discoverable, result.resultCode)
         } else {
@@ -88,19 +92,16 @@ fun SyncView(
             when (pendingAction) {
                 SyncAction.DISCOVER -> syncViewModel.startDiscovery()
                 SyncAction.LISTEN -> {
-                    // 蓝牙模式下，先让本机可被发现
                     val intent = syncViewModel.createDiscoverableIntent()
                     if (intent != null) {
                         discoverableLauncher.launch(intent)
                     } else {
-                        // WiFi 模式直接启动监听
                         syncViewModel.startListening()
                     }
                 }
                 null -> {}
             }
         } else {
-            // 检查是否有权限被永久拒绝（用户选择了"不再询问"）
             val activity = context as? Activity
             val hasPermanentDenial = results.any { (permission, granted) ->
                 !granted && activity != null &&
@@ -121,10 +122,6 @@ fun SyncView(
 
     LaunchedEffect(syncState) {
         when (val state = syncState) {
-            is SyncState.Success -> {
-                snackbarMessage = state.result.getMessage(context)
-                syncViewModel.resetState()
-            }
             is SyncState.Error -> {
                 snackbarMessage = state.message
                 syncViewModel.resetState()
@@ -140,6 +137,14 @@ fun SyncView(
         }
     }
 
+    // BottomSheet 显示条件
+    val showSheet = syncState is SyncState.SelectingSend
+            || syncState is SyncState.SelectingRecv
+            || syncState is SyncState.Sending
+            || syncState is SyncState.Receiving
+            || syncState is SyncState.SendComplete
+            || syncState is SyncState.RecvComplete
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -153,158 +158,62 @@ fun SyncView(
             verticalArrangement = Arrangement.spacedBy(Dimens.spacingLg)
         ) {
             // 传输方式选择
-            AppCard(
-                title = stringResource(R.string.sync_transport),
-                icon = Icons.Outlined.Settings
-            ) {
-                Column(
-                    modifier = Modifier.padding(Dimens.spacingMd),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
-                ) {
-                    Text(
-                        text = stringResource(R.string.sync_transport_description),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
-                    ) {
-                        SyncTransportType.entries.forEach { type ->
-                            FilterChip(
-                                selected = selectedTransport == type,
-                                onClick = { syncViewModel.setTransport(type) },
-                                label = {
-                                    Text(
-                                        text = when (type) {
-                                            SyncTransportType.WIFI_LAN -> stringResource(R.string.sync_wifi_lan)
-                                            SyncTransportType.BLUETOOTH -> stringResource(R.string.sync_bluetooth)
-                                        },
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(Dimens.radiusMd)
-                            )
-                        }
-                    }
-                }
-            }
+            TransportSelector(
+                selectedTransport = selectedTransport,
+                onSelect = { syncViewModel.setTransport(it) }
+            )
 
             // 操作区域
-            AppCard(
-                title = stringResource(R.string.sync_actions),
-                icon = Icons.Outlined.PlayArrow
-            ) {
-                Column(
-                    modifier = Modifier.padding(Dimens.spacingMd),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+            ActionButtons(
+                syncState = syncState,
+                onSendClick = {
+                    val error = syncViewModel.validateTransport()
+                    if (error != null) {
+                        snackbarMessage = error
+                    } else {
+                        pendingAction = SyncAction.DISCOVER
+                        permissionLauncher.launch(permissions)
+                    }
+                },
+                onReceiveClick = {
+                    val error = syncViewModel.validateTransport()
+                    if (error != null) {
+                        snackbarMessage = error
+                    } else {
+                        pendingAction = SyncAction.LISTEN
+                        permissionLauncher.launch(permissions)
+                    }
+                },
+                onStopClick = {
+                    syncViewModel.stopDiscovery()
+                    syncViewModel.cancelAndReset()
+                }
+            )
+
+            // 连接中状态
+            if (syncState is SyncState.Connecting) {
+                AppCard(
+                    title = stringResource(R.string.sync_status),
+                    icon = Icons.Outlined.Refresh
                 ) {
-                    // 发现并同步按钮
-                    SyncButton(
-                        label = stringResource(R.string.sync_discover),
-                        description = stringResource(R.string.sync_discover_description),
-                        icon = Icons.Outlined.Search,
-                        isLoading = syncState is SyncState.Discovering,
-                        isRunning = syncState is SyncState.Discovering,
-                        onClick = {
-                            val error = syncViewModel.validateTransport()
-                            if (error != null) {
-                                snackbarMessage = error
-                            } else {
-                                pendingAction = SyncAction.DISCOVER
-                                permissionLauncher.launch(permissions)
-                            }
-                        }
-                    )
-
-                    // 等待连接按钮
-                    SyncButton(
-                        label = stringResource(R.string.sync_listen),
-                        description = stringResource(R.string.sync_listen_description),
-                        icon = Icons.Outlined.Search,
-                        isLoading = syncState is SyncState.Listening,
-                        isRunning = syncState is SyncState.Listening,
-                        onClick = {
-                            val error = syncViewModel.validateTransport()
-                            if (error != null) {
-                                snackbarMessage = error
-                            } else {
-                                pendingAction = SyncAction.LISTEN
-                                permissionLauncher.launch(permissions)
-                            }
-                        }
-                    )
-
-                    // 停止按钮
-                    if (syncState is SyncState.Discovering || syncState is SyncState.Listening) {
-                        OutlinedButton(
-                            onClick = {
-                                syncViewModel.stopDiscovery()
-                                syncViewModel.stopListening()
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(Dimens.radiusMd)
-                        ) {
-                            Icon(
-                                Icons.Outlined.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.sync_stop))
-                        }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Dimens.spacingMd),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                        Text(
+                            text = stringResource(R.string.sync_connecting_to, (syncState as SyncState.Connecting).deviceName),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 }
             }
 
-            // 同步状态
-            when (val state = syncState) {
-                is SyncState.Syncing -> {
-                    AppCard(
-                        title = stringResource(R.string.sync_status),
-                        icon = Icons.Outlined.Refresh
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(Dimens.spacingMd),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
-                        ) {
-                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                            Text(
-                                text = stringResource(R.string.sync_syncing_with, state.deviceName),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                    }
-                }
-                is SyncState.Listening -> {
-                    AppCard(
-                        title = stringResource(R.string.sync_status),
-                        icon = Icons.Outlined.Refresh
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(Dimens.spacingMd),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
-                        ) {
-                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
-                            Text(
-                                text = stringResource(R.string.sync_waiting),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                    }
-                }
-                else -> {}
-            }
-
-            // 发现的设备列表
-            if (discoveredDevices.isNotEmpty()) {
+            // 发现的设备列表（仅发送方发现阶段显示）
+            if (syncState is SyncState.Discovering && discoveredDevices.isNotEmpty()) {
                 AppCard(
                     title = stringResource(R.string.sync_devices, discoveredDevices.size),
                     icon = Icons.Outlined.List
@@ -316,8 +225,7 @@ fun SyncView(
                         discoveredDevices.forEach { device ->
                             DeviceItem(
                                 device = device,
-                                isSyncing = syncState is SyncState.Syncing,
-                                onClick = { syncViewModel.syncWith(device) }
+                                onClick = { syncViewModel.connectAsSender(device) }
                             )
                         }
                     }
@@ -335,60 +243,133 @@ fun SyncView(
                 .padding(16.dp)
         )
     }
-}
 
-@Composable
-private fun DeviceItem(
-    device: SyncDevice,
-    isSyncing: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = !isSyncing) { onClick() },
-        shape = RoundedCornerShape(Dimens.radiusMd),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Dimens.spacingMd),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+    // 数据预览 BottomSheet
+    if (showSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+        ModalBottomSheet(
+            onDismissRequest = { syncViewModel.cancelAndReset() },
+            sheetState = sheetState,
+            dragHandle = null
         ) {
-            Icon(
-                imageVector = when (device.transportType) {
-                    SyncTransportType.WIFI_LAN -> Icons.Outlined.Home
-                    SyncTransportType.BLUETOOTH -> Icons.Outlined.Share
-                },
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = device.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = device.address,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                imageVector = Icons.Outlined.ArrowForward,
-                contentDescription = stringResource(R.string.sync_connect),
-                tint = MaterialTheme.colorScheme.primary
+            SyncDataSheet(
+                syncState = syncState,
+                onConfirmSend = { selection -> syncViewModel.confirmSend(selection) },
+                onConfirmReceive = { selection -> syncViewModel.confirmReceive(selection) },
+                onDone = { syncViewModel.resetState() }
             )
         }
     }
 }
 
+// ==================== 子组件 ====================
+
 @Composable
-private fun SyncButton(
+private fun TransportSelector(
+    selectedTransport: SyncTransportType,
+    onSelect: (SyncTransportType) -> Unit
+) {
+    AppCard(
+        title = stringResource(R.string.sync_transport),
+        icon = Icons.Outlined.Settings
+    ) {
+        Column(
+            modifier = Modifier.padding(Dimens.spacingMd),
+            verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+        ) {
+            Text(
+                text = stringResource(R.string.sync_transport_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+            ) {
+                SyncTransportType.entries.forEach { type ->
+                    FilterChip(
+                        selected = selectedTransport == type,
+                        onClick = { onSelect(type) },
+                        label = {
+                            Text(
+                                text = when (type) {
+                                    SyncTransportType.WIFI_LAN -> stringResource(R.string.sync_wifi_lan)
+                                    SyncTransportType.BLUETOOTH -> stringResource(R.string.sync_bluetooth)
+                                },
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(Dimens.radiusMd)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionButtons(
+    syncState: SyncState,
+    onSendClick: () -> Unit,
+    onReceiveClick: () -> Unit,
+    onStopClick: () -> Unit
+) {
+    val isIdle = syncState is SyncState.Idle || syncState is SyncState.Error
+    val isDiscovering = syncState is SyncState.Discovering
+    val isListening = syncState is SyncState.Listening
+
+    AppCard(
+        title = stringResource(R.string.sync_actions),
+        icon = Icons.Outlined.PlayArrow
+    ) {
+        Column(
+            modifier = Modifier.padding(Dimens.spacingMd),
+            verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+        ) {
+            // 发送数据按钮
+            ActionButton(
+                label = stringResource(R.string.sync_send),
+                description = stringResource(R.string.sync_send_description),
+                icon = Icons.Outlined.Share,
+                isLoading = isDiscovering || syncState is SyncState.Connecting,
+                isRunning = isDiscovering || syncState is SyncState.Connecting,
+                onClick = onSendClick
+            )
+
+            // 接收数据按钮
+            ActionButton(
+                label = stringResource(R.string.sync_receive),
+                description = stringResource(R.string.sync_receive_description),
+                icon = Icons.Outlined.Search,
+                isLoading = isListening,
+                isRunning = isListening,
+                onClick = onReceiveClick
+            )
+
+            // 停止按钮
+            if (isDiscovering || isListening) {
+                OutlinedButton(
+                    onClick = onStopClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(Dimens.radiusMd)
+                ) {
+                    Icon(
+                        Icons.Outlined.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.sync_stop))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionButton(
     label: String,
     description: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -457,6 +438,55 @@ private fun SyncButton(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun DeviceItem(
+    device: SyncDevice,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        shape = RoundedCornerShape(Dimens.radiusMd),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Dimens.spacingMd),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+        ) {
+            Icon(
+                imageVector = when (device.transportType) {
+                    SyncTransportType.WIFI_LAN -> Icons.Outlined.Home
+                    SyncTransportType.BLUETOOTH -> Icons.Outlined.Share
+                },
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = device.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = device.address,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = Icons.Outlined.ArrowForward,
+                contentDescription = stringResource(R.string.sync_connect),
+                tint = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }

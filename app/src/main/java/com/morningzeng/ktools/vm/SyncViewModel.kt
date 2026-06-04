@@ -3,8 +3,8 @@ package com.morningzeng.ktools.vm
 import android.app.Application
 import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.model.dto.SyncDevice
+import com.morningzeng.ktools.model.dto.SyncSelectionResult
 import com.morningzeng.ktools.model.dto.SyncTransportType
 import com.morningzeng.ktools.model.seal.SyncState
 import com.morningzeng.ktools.service.sync.SyncManager
@@ -13,7 +13,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -40,30 +39,22 @@ class SyncViewModel @Inject constructor(
      */
     fun setTransport(type: SyncTransportType) {
         if (_selectedTransport.value == type) return
-        stopAll()
+        cancelAndReset()
         _selectedTransport.value = type
     }
 
     /**
      * 校验当前传输方式的前置条件
-     *
-     * @return null 表示校验通过，否则返回错误信息
      */
     fun validateTransport(): String? {
         return when (_selectedTransport.value) {
-            SyncTransportType.WIFI_LAN -> null // WiFi 无需额外校验
-            SyncTransportType.BLUETOOTH -> {
-                btHelper.getBluetoothUnavailableReason()
-            }
+            SyncTransportType.WIFI_LAN -> null
+            SyncTransportType.BLUETOOTH -> btHelper.getBluetoothUnavailableReason()
         }
     }
 
     /**
      * 创建让本机蓝牙可被发现的 Intent
-     *
-     * 仅蓝牙模式有效，其他模式返回 null。
-     *
-     * @return Intent 或 null（蓝牙不可用时）
      */
     fun createDiscoverableIntent(): Intent? {
         return when (_selectedTransport.value) {
@@ -72,8 +63,10 @@ class SyncViewModel @Inject constructor(
         }
     }
 
+    // ==================== 设备发现 ====================
+
     /**
-     * 开始发现设备（调用前应先调用 validateTransport）
+     * 开始发现设备
      */
     fun startDiscovery() {
         syncManager.startDiscovery(_selectedTransport.value)
@@ -86,21 +79,26 @@ class SyncViewModel @Inject constructor(
         syncManager.stopDiscovery()
     }
 
+    // ==================== 发送方流程 ====================
+
     /**
-     * 发起同步
+     * 发送方：连接目标设备
      */
-    fun syncWith(device: SyncDevice) {
-        viewModelScope.launch {
-            try {
-                syncManager.syncWith(device)
-            } catch (_: Exception) {
-                // Error state is set in SyncManager
-            }
-        }
+    fun connectAsSender(device: SyncDevice) {
+        syncManager.connectAsSender(device)
     }
 
     /**
-     * 进入监听模式（调用前应先调用 validateTransport）
+     * 发送方：确认发送勾选的数据
+     */
+    fun confirmSend(selection: SyncSelectionResult) {
+        syncManager.confirmSend(selection)
+    }
+
+    // ==================== 接收方流程 ====================
+
+    /**
+     * 进入监听模式（接收方）
      */
     fun startListening() {
         syncManager.startListening(_selectedTransport.value)
@@ -114,23 +112,30 @@ class SyncViewModel @Inject constructor(
     }
 
     /**
-     * 重置状态
+     * 接收方：确认接收勾选的数据
+     */
+    fun confirmReceive(selection: SyncSelectionResult) {
+        syncManager.confirmReceive(selection)
+    }
+
+    // ==================== 通用 ====================
+
+    /**
+     * 取消当前操作并重置
+     */
+    fun cancelAndReset() {
+        syncManager.cancelAndReset()
+    }
+
+    /**
+     * 重置状态为 Idle
      */
     fun resetState() {
         syncManager.resetState()
     }
 
-    /**
-     * 停止所有操作
-     */
-    private fun stopAll() {
-        syncManager.stopDiscovery()
-        syncManager.stopListening()
-        syncManager.resetState()
-    }
-
     override fun onCleared() {
         super.onCleared()
-        stopAll()
+        syncManager.cancelAndReset()
     }
 }

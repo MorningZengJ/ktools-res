@@ -3,8 +3,9 @@ package com.morningzeng.ktools.service.sync
 import android.util.Log
 import com.morningzeng.ktools.model.dto.SyncData
 import com.morningzeng.ktools.model.dto.SyncDevice
-import com.morningzeng.ktools.model.dto.SyncResult
+import com.morningzeng.ktools.model.dto.SyncSelectionResult
 import com.morningzeng.ktools.model.dto.SyncTransportType
+import com.morningzeng.ktools.model.seal.MergeMode
 import com.morningzeng.ktools.model.seal.SyncState
 import com.morningzeng.ktools.service.DataSyncService
 import com.morningzeng.ktools.service.sync.bluetooth.BleAdvertiser
@@ -27,7 +28,9 @@ import javax.inject.Singleton
  * 同步管理器
  *
  * 协调设备发现、连接、数据传输和合并的完整同步流程。
- * 是 UI 层与底层传输/引擎之间的统一入口。
+ * 支持发送方/接收方单向同步模式：
+ * - 发送方：发现设备 → 连接 → 展示本机数据（用户选择） → 发送勾选的数据
+ * - 接收方：等待连接 → 接收远端数据 → 展示（用户选择） → 合并勾选的数据
  *
  * @author Morning Zeng
  * @since 2026-06-02
@@ -41,8 +44,6 @@ class SyncManager @Inject constructor(
 ) {
     companion object {
         private const val TAG = "SyncManager"
-
-        /** BLE 广播启动后的延迟时间，确保 RFCOMM 服务端就绪 */
         private const val BLE_ADVERTISE_READY_DELAY_MS = 500L
     }
 
@@ -57,15 +58,20 @@ class SyncManager @Inject constructor(
     private var discoveryJob: Job? = null
     private var listenJob: Job? = null
 
-    /**
-     * 获取指定类型的传输层
-     */
+    /** 当前活跃的连接句柄，由 establishConnection / acceptConnection 设置 */
+    private var activeConnection: SyncConnection? = null
+
+    /** 当前连接的传输类型，用于 acceptConnection 中的 BLE 广播控制 */
+    private var activeTransportType: SyncTransportType? = null
+
     private fun getTransport(type: SyncTransportType): SyncTransport {
         return when (type) {
             SyncTransportType.WIFI_LAN -> wifiLanTransport
             SyncTransportType.BLUETOOTH -> btTransport
         }
     }
+
+    // ==================== 设备发现 ====================
 
     /**
      * 开始发现设备
@@ -103,63 +109,153 @@ class SyncManager @Inject constructor(
         }
     }
 
-    /**
-     * 发起同步（主动连接对端）
-     */
-    suspend fun syncWith(device: SyncDevice): SyncResult {
-        _syncState.value = SyncState.Syncing(device.name)
+    // ==================== 发送方流程 ====================
 
-        return try {
-            val transport = getTransport(device.transportType)
-            val localData = dataSyncService.buildSyncData()
-            val remoteData = transport.initiateSync(device, localData)
-            val result = dataSyncService.mergeSyncData(remoteData)
-            _syncState.value = SyncState.Success(result)
-            result
-        } catch (e: Exception) {
-            Log.e(TAG, "同步失败", e)
-            _syncState.value = SyncState.Error(e.message ?: "同步失败")
-            throw e
+    /**
+     * 发送方：连接目标设备，进入数据选择状态
+     *
+     * 建立连接后暂停，等待用户在 UI 上勾选数据后调用 [confirmSend]。
+     */
+    fun connectAsSender(device: SyncDevice) {
+        stopDiscovery()
+        _syncState.value = SyncState.Connecting(device.name)
+        activeTransportType = device.transportType
+
+        scope.launch {
+            try {
+                val transport = getTransport(device.transportType)
+                val connection = transport.establishConnection(device)
+                activeConnection = connection
+
+                val localData = dataSyncService.buildSyncData()
+                _syncState.value = SyncState.SelectingSend(
+                    targetDevice = device,
+                    localData = localData
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "发送方连接失败", e)
+                cleanupConnection()
+                _syncState.value = SyncState.Error(e.message ?: "连接失败")
+            }
         }
     }
 
     /**
-     * 进入监听模式（等待其他设备连接）
+     * 发送方：用户确认后，发送勾选的数据
+     */
+    fun confirmSend(selection: SyncSelectionResult) {
+        val state = _syncState.value as? SyncState.SelectingSend ?: return
+        val connection = activeConnection ?: run {
+            _syncState.value = SyncState.Error("连接已断开")
+            return
+        }
+
+        _syncState.value = SyncState.Sending(state.targetDevice.name)
+
+        scope.launch {
+            try {
+                val filteredData = dataSyncService.buildFilteredSyncData(
+                    state.localData,
+                    selection.selectedHolidayIds,
+                    selection.includeConfig
+                )
+                connection.send(filteredData)
+                Log.d(TAG, "数据已发送: ${filteredData.holidays.size} 条节假日")
+
+                _syncState.value = SyncState.SendComplete(
+                    deviceName = state.targetDevice.name,
+                    sentHolidays = filteredData.holidays.size,
+                    sentConfig = filteredData.justMySocksConfig != null && selection.includeConfig
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "发送失败", e)
+                _syncState.value = SyncState.Error(e.message ?: "发送失败")
+            } finally {
+                cleanupConnection()
+            }
+        }
+    }
+
+    // ==================== 接收方流程 ====================
+
+    /**
+     * 接收方：进入监听模式
      *
-     * 蓝牙模式下会同时启动 BLE 广播，让本机可被其他 KTools 设备发现。
-     * BLE 广播启动后会等待一小段时间，确保 RFCOMM 服务端已就绪。
+     * 等待对端连接，连接建立后接收数据并进入选择状态。
+     * 蓝牙模式下同时启动 BLE 广播。
      */
     fun startListening(type: SyncTransportType) {
         stopListening()
         _syncState.value = SyncState.Listening
+        activeTransportType = type
 
         listenJob = scope.launch {
             try {
                 val transport = getTransport(type)
 
-                // 蓝牙模式：启动 BLE 广播，让本机可被发现
                 if (type == SyncTransportType.BLUETOOTH) {
                     if (!bleAdvertiser.startAdvertising()) {
                         Log.w(TAG, "BLE 广播启动失败，但继续等待 RFCOMM 连接")
                     }
-                    // 等待一小段时间，确保 RFCOMM 服务端已就绪
-                    // 避免客户端扫描到 BLE 广播后立即连接，但服务端还未准备好
                     delay(BLE_ADVERTISE_READY_DELAY_MS)
                     Log.d(TAG, "BLE 广播已启动，RFCOMM 服务端已就绪")
                 }
 
-                val localData = dataSyncService.buildSyncData()
-                val (remoteDevice, remoteData) = transport.respondSync(localData)
-                val result = dataSyncService.mergeSyncData(remoteData)
-                _syncState.value = SyncState.Success(result)
+                val (remoteDevice, connection) = transport.acceptConnection()
+                activeConnection = connection
+
+                Log.d(TAG, "连接已建立，等待接收数据...")
+                val remoteData = connection.receive()
+                    ?: throw IllegalStateException("未收到对端同步数据")
+                Log.d(TAG, "数据已接收: ${remoteData.holidays.size} 条节假日, 来自 ${remoteData.deviceName}")
+
+                _syncState.value = SyncState.SelectingRecv(
+                    sourceDevice = remoteDevice.copy(name = remoteData.deviceName),
+                    remoteData = remoteData
+                )
             } catch (e: Exception) {
-                Log.e(TAG, "监听同步失败", e)
+                Log.e(TAG, "接收方流程失败", e)
+                cleanupConnection()
                 _syncState.value = SyncState.Error(e.message ?: "等待连接失败")
             } finally {
-                // 蓝牙模式：停止 BLE 广播
                 if (type == SyncTransportType.BLUETOOTH) {
                     bleAdvertiser.stopAdvertising()
                 }
+            }
+        }
+    }
+
+    /**
+     * 接收方：用户确认后，合并勾选的数据
+     */
+    fun confirmReceive(selection: SyncSelectionResult) {
+        val state = _syncState.value as? SyncState.SelectingRecv ?: return
+
+        _syncState.value = SyncState.Receiving(state.sourceDevice.name)
+
+        scope.launch {
+            try {
+                val filteredData = dataSyncService.buildFilteredSyncData(
+                    state.remoteData,
+                    selection.selectedHolidayIds,
+                    selection.includeConfig
+                )
+                val result = dataSyncService.mergeByMode(
+                    filteredData,
+                    selection.mergeMode,
+                    selection.includeConfig
+                )
+                Log.d(TAG, "数据合并完成: $result")
+
+                _syncState.value = SyncState.RecvComplete(
+                    deviceName = state.sourceDevice.name,
+                    result = result
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "合并失败", e)
+                _syncState.value = SyncState.Error(e.message ?: "数据合并失败")
+            } finally {
+                cleanupConnection()
             }
         }
     }
@@ -170,12 +266,29 @@ class SyncManager @Inject constructor(
     fun stopListening() {
         listenJob?.cancel()
         listenJob = null
+        cleanupConnection()
         wifiLanTransport.close()
         btTransport.close()
-        bleAdvertiser.stopAdvertising()  // 确保停止 BLE 广播
+        bleAdvertiser.stopAdvertising()
         if (_syncState.value is SyncState.Listening) {
             _syncState.value = SyncState.Idle
         }
+    }
+
+    // ==================== 通用 ====================
+
+    /**
+     * 取消当前操作并重置状态
+     */
+    fun cancelAndReset() {
+        stopDiscovery()
+        listenJob?.cancel()
+        listenJob = null
+        cleanupConnection()
+        wifiLanTransport.close()
+        btTransport.close()
+        bleAdvertiser.stopAdvertising()
+        _syncState.value = SyncState.Idle
     }
 
     /**
@@ -183,5 +296,17 @@ class SyncManager @Inject constructor(
      */
     fun resetState() {
         _syncState.value = SyncState.Idle
+    }
+
+    /**
+     * 清理连接句柄
+     */
+    private fun cleanupConnection() {
+        try {
+            activeConnection?.close()
+        } catch (e: Exception) {
+            Log.w(TAG, "关闭连接异常", e)
+        }
+        activeConnection = null
     }
 }

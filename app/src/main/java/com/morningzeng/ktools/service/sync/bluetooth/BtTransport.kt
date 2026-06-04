@@ -6,6 +6,7 @@ import android.util.Log
 import com.morningzeng.ktools.model.dto.SyncData
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
+import com.morningzeng.ktools.service.sync.SyncConnection
 import com.morningzeng.ktools.service.sync.SyncProtocol
 import com.morningzeng.ktools.service.sync.SyncTransport
 import kotlinx.coroutines.Dispatchers
@@ -13,7 +14,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import javax.inject.Inject
@@ -31,7 +31,6 @@ import javax.inject.Singleton
  * @author Morning Zeng
  * @since 2026-06-02
  */
-
 @Singleton
 class BtTransport @Inject constructor(
     private val btHelper: BtHelper,
@@ -45,9 +44,6 @@ class BtTransport @Inject constructor(
         /** RFCOMM 连接超时时间（毫秒） */
         private const val CONNECT_TIMEOUT_MS = 15_000L
 
-        /** 数据交换超时时间（毫秒） */
-        private const val DATA_EXCHANGE_TIMEOUT_MS = 30_000L
-
         /** 连接重试次数 */
         private const val MAX_RETRY_COUNT = 2
 
@@ -59,9 +55,6 @@ class BtTransport @Inject constructor(
 
     /**
      * 启动 BLE 扫描发现设备
-     *
-     * 使用 BLE 扫描过滤 KTools Service UUID，只发现正在等待连接的 KTools 设备。
-     * 从广播的 manufacturer data 中提取经典蓝牙地址用于后续连接。
      */
     @SuppressLint("MissingPermission")
     override fun startDiscovery(): Flow<SyncDevice> {
@@ -91,27 +84,25 @@ class BtTransport @Inject constructor(
     }
 
     /**
-     * 发起同步：连接对端蓝牙设备、交换数据
+     * 建立连接（发起方）
      *
-     * 包含地址解析、配对检查和重试机制，最多重试 [MAX_RETRY_COUNT] 次。
+     * 连接对端蓝牙设备，返回 [SyncConnection] 句柄。
+     * 包含地址解析、配对检查和重试机制。
      */
     @SuppressLint("MissingPermission")
-    override suspend fun initiateSync(target: SyncDevice, localData: SyncData): SyncData {
+    override suspend fun establishConnection(target: SyncDevice): SyncConnection {
         return withContext(Dispatchers.IO) {
             Log.d(TAG, "连接蓝牙设备: ${target.name} (${target.address})")
 
-            // 停止扫描，避免干扰
             btHelper.cancelDiscoverySafely()
             bleScanner.stopScan()
 
-            // 解析经典蓝牙地址
             val classicAddress = resolveClassicAddress(target)
             Log.d(TAG, "使用经典地址: $classicAddress (原始: ${target.address})")
 
             val device = btHelper.bluetoothAdapter?.getRemoteDevice(classicAddress)
                 ?: throw IllegalStateException("蓝牙适配器不可用")
 
-            // 确保设备已配对
             Log.d(TAG, "检查设备配对状态...")
             val pairedDevice = btHelper.ensureBonded(device)
                 ?: throw IOException("设备配对失败或被拒绝，请在系统蓝牙设置中手动配对后重试")
@@ -122,8 +113,8 @@ class BtTransport @Inject constructor(
             for (attempt in 1..MAX_RETRY_COUNT) {
                 try {
                     Log.d(TAG, "尝试连接 (第 $attempt 次)")
-                    val result = connectAndExchange(pairedDevice, localData)
-                    return@withContext result
+                    val socket = connectSocket(pairedDevice)
+                    return@withContext BtSyncConnection(socket)
                 } catch (e: Exception) {
                     lastException = e
                     Log.w(TAG, "连接失败 (第 $attempt 次): ${e.message}")
@@ -138,18 +129,47 @@ class BtTransport @Inject constructor(
     }
 
     /**
-     * 解析经典蓝牙地址
+     * 等待连接（监听方）
      *
-     * 如果 target.address 已经是经典地址，直接使用。
-     * 否则通过 [BleAddressResolver] 解析。
+     * 启动 RFCOMM 服务端等待连接，返回连接句柄和对端设备信息。
      */
+    @SuppressLint("MissingPermission")
+    override suspend fun acceptConnection(): Pair<SyncDevice, SyncConnection> {
+        return withContext(Dispatchers.IO) {
+            Log.d(TAG, "启动蓝牙监听，创建 RFCOMM 服务端 socket...")
+            val serverSocket = btHelper.createServerSocket()
+            Log.d(TAG, "RFCOMM 服务端 socket 已创建，等待连接...")
+
+            try {
+                val socket = withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
+                    Log.d(TAG, "阻塞等待 accept()...")
+                    serverSocket.accept()
+                } ?: throw IOException("等待客户端连接超时: ${CONNECT_TIMEOUT_MS / 1000}秒内无设备连接")
+                Log.d(TAG, "蓝牙连接已建立: ${socket.remoteDevice?.address}")
+
+                val device = SyncDevice(
+                    id = socket.remoteDevice?.address ?: "",
+                    name = socket.remoteDevice?.name ?: socket.remoteDevice?.address ?: "",
+                    address = socket.remoteDevice?.address ?: "",
+                    transportType = SyncTransportType.BLUETOOTH
+                )
+
+                // 关闭 server socket，不再接受新连接
+                serverSocket.close()
+
+                device to BtSyncConnection(socket) as SyncConnection
+            } catch (e: Exception) {
+                try { serverSocket.close() } catch (_: Exception) {}
+                throw e
+            }
+        }
+    }
+
     private suspend fun resolveClassicAddress(target: SyncDevice): String {
-        // 如果地址不是随机地址格式，直接使用
         if (!isRandomBleAddress(target.address)) {
             return target.address
         }
 
-        // 通过 resolver 解析
         val scanResult = BleScanResult(
             device = btHelper.bluetoothAdapter!!.getRemoteDevice(target.address),
             classicAddress = null,
@@ -162,30 +182,16 @@ class BtTransport @Inject constructor(
             )
     }
 
-    /**
-     * 判断是否为 BLE 随机地址
-     *
-     * BLE 随机地址的最高两位为 11（二进制），即第一字节的高两位为 11。
-     * 或者第一字节高两位为 01（静态随机地址）。
-     */
     private fun isRandomBleAddress(address: String): Boolean {
         val firstByte = address.split(":").firstOrNull()?.toIntOrNull(16) ?: return false
-        // 高两位为 11 或 01 表示随机地址
         return (firstByte and 0xC0) == 0xC0 || (firstByte and 0xC0) == 0x40
     }
 
     /**
-     * 建立 RFCOMM 连接并交换数据
-     *
-     * 使用 [CONNECT_TIMEOUT_MS] 控制连接超时，[DATA_EXCHANGE_TIMEOUT_MS] 控制数据交换超时。
+     * 建立 RFCOMM 连接并返回 socket
      */
     @SuppressLint("MissingPermission")
-    private suspend fun connectAndExchange(device: BluetoothDevice, localData: SyncData): SyncData {
-        Log.d(TAG, "准备连接设备: ${device.name ?: device.address}, " +
-                "bondState=${device.bondState}, " +
-                "type=${device.type}, " +
-                "address=${device.address}")
-
+    private suspend fun connectSocket(device: BluetoothDevice): android.bluetooth.BluetoothSocket {
         val socket = btHelper.createClientSocket(device)
         try {
             Log.d(TAG, "开始 RFCOMM 连接...")
@@ -196,87 +202,14 @@ class BtTransport @Inject constructor(
                 }
             }
             if (connected != true) {
+                socket.close()
                 throw IOException("蓝牙连接超时: ${CONNECT_TIMEOUT_MS / 1000}秒内未能建立连接")
             }
             Log.d(TAG, "蓝牙连接成功")
-
-            val result = withTimeoutOrNull(DATA_EXCHANGE_TIMEOUT_MS) {
-                // 先发送本机数据
-                SyncProtocol.send(socket.outputStream, localData)
-                Log.d(TAG, "本机数据已发送")
-
-                // 再接收对端数据
-                val remoteData = SyncProtocol.receive(socket.inputStream)
-                    ?: throw IllegalStateException("未收到对端同步数据")
-                Log.d(TAG, "对端数据已接收")
-                remoteData
-            }
-            return result ?: throw IOException("数据交换超时: ${DATA_EXCHANGE_TIMEOUT_MS / 1000}秒内未完成数据传输")
-        } finally {
-            try {
-                socket.close()
-            } catch (e: Exception) {
-                Log.w(TAG, "关闭蓝牙 socket 异常", e)
-            }
-        }
-    }
-
-    /**
-     * 响应同步：启动蓝牙服务端等待连接、交换数据
-     *
-     * 使用 [CONNECT_TIMEOUT_MS] 控制 accept 超时，[DATA_EXCHANGE_TIMEOUT_MS] 控制数据交换超时。
-     */
-    @SuppressLint("MissingPermission")
-    override suspend fun respondSync(localData: SyncData): Pair<SyncDevice, SyncData> {
-        return withContext(Dispatchers.IO) {
-            Log.d(TAG, "启动蓝牙监听，创建 RFCOMM 服务端 socket...")
-            val serverSocket = btHelper.createServerSocket()
-            Log.d(TAG, "RFCOMM 服务端 socket 已创建，等待连接...")
-
-            try {
-                val socket = withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
-                    Log.d(TAG, "阻塞等待 accept()...")
-                    serverSocket.accept()
-                } ?: throw IOException("等待客户端连接超时: ${CONNECT_TIMEOUT_MS / 1000}秒内无设备连接")
-                Log.d(TAG, "蓝牙连接已建立: ${socket.remoteDevice?.address}, " +
-                        "bondState=${socket.remoteDevice?.bondState}")
-
-                try {
-                    val result = withTimeoutOrNull(DATA_EXCHANGE_TIMEOUT_MS) {
-                        // 先接收对端数据
-                        Log.d(TAG, "等待接收对端数据...")
-                        val remoteData = SyncProtocol.receive(socket.inputStream)
-                            ?: throw IllegalStateException("未收到对端同步数据")
-                        Log.d(TAG, "对端数据已接收: ${remoteData.deviceName}")
-
-                        // 再发送本机数据
-                        Log.d(TAG, "发送本机数据...")
-                        SyncProtocol.send(socket.outputStream, localData)
-                        Log.d(TAG, "本机数据已发送")
-
-                        val device = SyncDevice(
-                            id = remoteData.deviceId,
-                            name = remoteData.deviceName,
-                            address = socket.remoteDevice?.address ?: "",
-                            transportType = SyncTransportType.BLUETOOTH
-                        )
-                        device to remoteData
-                    }
-                    result ?: throw IOException("数据交换超时: ${DATA_EXCHANGE_TIMEOUT_MS / 1000}秒内未完成数据传输")
-                } finally {
-                    try {
-                        socket.close()
-                    } catch (e: Exception) {
-                        Log.w(TAG, "关闭蓝牙连接异常", e)
-                    }
-                }
-            } finally {
-                try {
-                    serverSocket.close()
-                } catch (e: Exception) {
-                    Log.w(TAG, "关闭蓝牙服务端异常", e)
-                }
-            }
+            return socket
+        } catch (e: Exception) {
+            try { socket.close() } catch (_: Exception) {}
+            throw e
         }
     }
 

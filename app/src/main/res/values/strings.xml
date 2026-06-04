@@ -277,13 +277,13 @@
     <string name="sync_wifi_lan">WiFi 局域网</string>
     <string name="sync_bluetooth">蓝牙</string>
     <string name="sync_actions">同步操作</string>
-    <string name="sync_discover">发现设备</string>
-    <string name="sync_discover_description">搜索局域网内的其他 KTools 设备并同步数据</string>
-    <string name="sync_listen">等待连接</string>
-    <string name="sync_listen_description">进入监听模式，等待其他设备发起同步</string>
+    <string name="sync_send">发送数据</string>
+    <string name="sync_send_description">将本机数据发送到其他设备</string>
+    <string name="sync_receive">接收数据</string>
+    <string name="sync_receive_description">等待其他设备发送数据过来</string>
     <string name="sync_stop">停止</string>
     <string name="sync_status">同步状态</string>
-    <string name="sync_syncing_with">正在与 %s 同步…</string>
+    <string name="sync_connecting_to">正在连接 %s…</string>
     <string name="sync_waiting">等待其他设备连接…</string>
     <string name="sync_devices">发现的设备（%d）</string>
     <string name="sync_connect">连接</string>
@@ -292,12 +292,57 @@
     <string name="sync_bluetooth_discoverable">本机蓝牙已可被发现（%d 秒）</string>
     <string name="sync_bluetooth_discoverable_denied">需要允许本机可被发现才能等待连接</string>
 
+    <!-- Sync Data Sheet -->
+    <string name="sync_send_to">发送到「%s」</string>
+    <string name="sync_recv_from">从「%s」接收</string>
+    <string name="sync_confirm_send">确认发送</string>
+    <string name="sync_confirm_recv">确认接收</string>
+    <string name="sync_confirm_with_count">%1$s（%2$d/%3$d 项）</string>
+    <string name="sync_select_all">全选（%d 项）</string>
+    <string name="sync_selected_count">已选 %1$d/%2$d</string>
+    <string name="sync_cancel">取消</string>
+    <string name="sync_done">完成</string>
+    <string name="sync_sending_to">正在发送到「%s」…</string>
+    <string name="sync_receiving_from">正在从「%s」接收…</string>
+    <string name="sync_send_complete">发送完成</string>
+    <string name="sync_recv_complete">接收完成</string>
+
+    <!-- Sync Groups -->
+    <string name="sync_group_holidays">节假日（%d 项）</string>
+    <string name="sync_group_config">JustMySocks 配置</string>
+    <string name="sync_group_tags">标签关联</string>
+    <string name="sync_config_service">服务：%s</string>
+
+    <!-- Merge Mode -->
+    <string name="sync_merge_mode">合并方式</string>
+    <string name="sync_merge_incremental">增量合并</string>
+    <string name="sync_merge_overwrite">覆盖替换</string>
+    <string name="sync_merge_incremental_desc">新增不存在的，更新更旧的</string>
+    <string name="sync_merge_overwrite_desc">⚠️ 删除本地所有数据，替换为远端数据</string>
+    <string name="sync_overwrite_confirm_title">覆盖替换</string>
+    <string name="sync_overwrite_confirm_message">此操作将删除本地所有 %d 条节假日数据，然后导入你选择的远端数据。\n\n⚠️ 不可撤销！</string>
+    <string name="sync_overwrite_confirm_ok">确认覆盖</string>
+
     <!-- Sync Result -->
     <string name="sync_result_added">新增 %d 条</string>
     <string name="sync_result_updated">更新 %d 条</string>
     <string name="sync_result_skipped">跳过 %d 条</string>
+    <string name="sync_result_deleted">删除 %d 条</string>
     <string name="sync_result_config_updated">配置已更新</string>
     <string name="sync_result_tags_created">新建标签 %d 个</string>
     <string name="sync_result_tags_linked">关联标签 %d 条</string>
     <string name="sync_result_no_changes">数据已是最新，无需更新</string>
+    <string name="sync_result_sent">已发送 %d 条</string>
+    <string name="sync_result_sent_config">已发送</string>
+    <string name="sync_result_deleted_label">本地删除</string>
+    <string name="sync_result_deleted_count">删除 %d 条</string>
+    <string name="sync_result_added_label">新增导入</string>
+    <string name="sync_result_added_count">新增 %d 条</string>
+    <string name="sync_result_updated_label">覆盖更新</string>
+    <string name="sync_result_updated_count">更新 %d 条</string>
+    <string name="sync_result_skipped_label">跳过</string>
+    <string name="sync_result_skipped_count">跳过 %d 条</string>
+    <string name="sync_result_tags_created_short">新建 %d 个</string>
+    <string name="sync_result_tags_linked_short">关联 %d 条</string>
+    <string name="sync_result_config_overwritten">已覆盖</string>
 </resources>
