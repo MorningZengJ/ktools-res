@@ -8,8 +8,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DateRange
@@ -668,7 +668,7 @@ private fun RecvResultContent(
                 }
                 if (result.holidaysSkipped > 0) {
                     ResultRow(
-                        icon = Icons.Outlined.ArrowForward,
+                        icon = Icons.AutoMirrored.Outlined.ArrowForward,
                         label = stringResource(R.string.sync_result_skipped_label),
                         value = stringResource(R.string.sync_result_skipped_count, result.holidaysSkipped)
                     )

@@ -69,6 +69,13 @@ class TagRepository @Inject constructor(
     }
 
     /**
+     * 批量删除标签
+     */
+    suspend fun deleteTagsByIds(ids: List<Long>) {
+        tagDAO.deleteByIds(ids)
+    }
+
+    /**
      * 获取指定标签关联的节假日数量
      */
     suspend fun getHolidayCountForTag(tagId: Long): Int {

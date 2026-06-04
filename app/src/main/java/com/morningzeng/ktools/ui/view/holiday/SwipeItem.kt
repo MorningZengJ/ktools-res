@@ -33,7 +33,7 @@ import kotlin.math.roundToInt
 /**
  * 可滑动操作的节假日条目组件
  *
- * 支持左滑显示编辑/删除操作按钮。
+ * 支持左滑显示编辑/删除操作按钮。选择模式下滑动功能禁用。
  *
  * @author Morning Zeng
  * @since 2025-02-26
@@ -44,7 +44,8 @@ import kotlin.math.roundToInt
 fun SwipeItem(
     navController: NavHostController,
     holiday: Holiday,
-    viewModel: HolidayViewModel
+    viewModel: HolidayViewModel,
+    isSelectionMode: Boolean = false
 ) {
     val density = LocalDensity.current
     var itemWidth by remember { mutableIntStateOf(0) }
@@ -57,6 +58,7 @@ fun SwipeItem(
     }
 
     val state = remember {
+        @Suppress("DEPRECATION")
         AnchoredDraggableState(
             initialValue = DragAnchors.START,
             anchors = anchors,
@@ -72,6 +74,13 @@ fun SwipeItem(
 
     val height = remember { mutableStateOf(0.dp) }
 
+    // 选择模式下自动收起滑动
+    LaunchedEffect(isSelectionMode) {
+        if (isSelectionMode && state.currentValue == DragAnchors.END) {
+            state.animateTo(DragAnchors.START)
+        }
+    }
+
     LaunchedEffect(key1 = state.currentValue) {
         if (state.currentValue == DragAnchors.END) {
             state.animateTo(DragAnchors.START)
@@ -83,38 +92,40 @@ fun SwipeItem(
             .fillMaxWidth()
             .onGloballyPositioned { itemWidth = it.size.width }
     ) {
-        // 操作按钮背景 - 放在右侧
-        Row(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .requiredWidth(endActionWidth)
-                .requiredHeight(height.value)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.error),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
-                onClick = { navController.navigate("holiday_editor?${holiday.id}") }
+        // 操作按钮背景 - 放在右侧（选择模式下隐藏）
+        if (!isSelectionMode) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .requiredWidth(endActionWidth)
+                    .requiredHeight(height.value)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.error),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    Icons.Outlined.Edit,
-                    contentDescription = stringResource(R.string.cd_edit),
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            IconButton(
-                modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
-                onClick = { viewModel.deleteHoliday(holiday) }
-            ) {
-                Icon(
-                    Icons.Outlined.Delete,
-                    contentDescription = stringResource(R.string.cd_delete),
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp)
-                )
+                IconButton(
+                    modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
+                    onClick = { navController.navigate("holiday_editor?${holiday.id}") }
+                ) {
+                    Icon(
+                        Icons.Outlined.Edit,
+                        contentDescription = stringResource(R.string.cd_edit),
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                IconButton(
+                    modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
+                    onClick = { viewModel.deleteHoliday(holiday) }
+                ) {
+                    Icon(
+                        Icons.Outlined.Delete,
+                        contentDescription = stringResource(R.string.cd_delete),
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
         }
 
@@ -125,7 +136,10 @@ fun SwipeItem(
             modifier = Modifier
                 .onGloballyPositioned { height.value = with(density) { it.size.height.toDp() } }
                 .offset { IntOffset(x = state.requireOffset().roundToInt(), y = 0) }
-                .anchoredDraggable(state, Orientation.Horizontal)
+                .then(
+                    if (isSelectionMode) Modifier
+                    else Modifier.anchoredDraggable(state, Orientation.Horizontal)
+                )
         )
     }
 }

@@ -101,6 +101,11 @@ class HolidayRepository @Inject constructor(
     suspend fun deleteHoliday(holiday: Holiday) = holidayDAO.delete(holiday)
 
     /**
+     * 批量删除节假日
+     */
+    suspend fun deleteHolidaysByIds(ids: List<Long>) = holidayDAO.deleteByIds(ids)
+
+    /**
      * 获取指定节假日的标签 ID 列表
      */
     suspend fun getTagIdsForHoliday(holidayId: Long): List<Long> {

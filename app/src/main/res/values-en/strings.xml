@@ -138,7 +138,7 @@
     <string name="tag_edit_title">Edit Tag</string>
 
     <string name="tag_delete_title">Delete Tag</string>
-    <string name="tag_delete_message">Are you sure you want to delete the tag \"%s\"? It is associated with %d holidays.</string>
+    <string name="tag_delete_message">Are you sure you want to delete the tag \"%1$s\"? It is associated with %2$d holidays.</string>
     <string name="tag_delete_warning">After deletion, associated holidays will lose this tag.</string>
 
     <string name="tag_error_empty_name">Tag name cannot be empty</string>

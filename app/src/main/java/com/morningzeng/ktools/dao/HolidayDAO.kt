@@ -39,6 +39,9 @@ interface HolidayDAO {
     @Query("DELETE FROM holiday")
     suspend fun deleteAll()
 
+    @Query("DELETE FROM holiday WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
+
     @Query("SELECT * FROM holiday WHERE id = :id")
     suspend fun get(id: Long): Holiday?
 

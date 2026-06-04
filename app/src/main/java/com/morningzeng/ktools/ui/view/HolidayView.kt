@@ -1,6 +1,7 @@
 package com.morningzeng.ktools.ui.view
 
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -23,6 +24,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
+import com.morningzeng.ktools.ui.compose.SelectableItem
+import com.morningzeng.ktools.ui.compose.SelectionToolbar
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.ui.view.holiday.HolidaySearchBar
 import com.morningzeng.ktools.ui.view.holiday.SearchResultCount
@@ -31,6 +34,7 @@ import com.morningzeng.ktools.ui.view.holiday.TagFilter
 import com.morningzeng.ktools.ui.view.holiday.VirtualHolidayItem
 import com.morningzeng.ktools.vm.HolidayViewModel
 import com.morningzeng.ktools.vm.MainViewModel
+import kotlinx.coroutines.launch
 
 /**
  * 节假日列表页面
@@ -55,6 +59,18 @@ fun HolidayView(
     val refreshing by viewModel.refreshing.collectAsState()
     val pullRefreshState = rememberPullToRefreshState()
 
+    // 多选删除状态
+    val selectedIds by viewModel.selectedIds.collectAsState()
+    val isSelectionMode by viewModel.isSelectionMode.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+
+    // 选择模式下按返回键退出选择模式
+    BackHandler(enabled = isSelectionMode) {
+        viewModel.clearSelection()
+    }
+
     LaunchedEffect(Unit) {
         // 设置初始标题
         mainViewModel.modifyTopBarTitleData(viewModel.getTopBarTitleData())
@@ -72,13 +88,35 @@ fun HolidayView(
         }
     }
 
+    // 监听错误事件
+    LaunchedEffect(Unit) {
+        viewModel.error.collect { message ->
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+        // 选择模式工具栏（覆盖在顶部）
+        SelectionToolbar(
+            selectedCount = selectedIds.size,
+            totalCount = holidays.count { it.id > 0 },
+            isSelectionMode = isSelectionMode,
+            onClose = { viewModel.clearSelection() },
+            onSelectAll = {
+                viewModel.selectAll(holidays.filter { it.id > 0 }.map { it.id })
+            },
+            onDeselectAll = { viewModel.clearSelection() },
+            onDelete = { showDeleteConfirm = true }
+        )
+
         PullToRefreshBox(
-            modifier = Modifier.align(Alignment.TopCenter),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = if (isSelectionMode) 56.dp else 0.dp),
             state = pullRefreshState,
             isRefreshing = refreshing,
             onRefresh = { viewModel.refresh() }
@@ -140,22 +178,90 @@ fun HolidayView(
                         if (holiday.id < 0) {
                             VirtualHolidayItem(holiday, viewModel)
                         } else {
-                            SwipeItem(navController, holiday, viewModel)
+                            SelectableItem(
+                                isSelected = selectedIds.contains(holiday.id),
+                                isSelectionMode = isSelectionMode,
+                                onLongPress = { viewModel.toggleSelection(holiday.id) },
+                                onToggle = { viewModel.toggleSelection(holiday.id) }
+                            ) {
+                                SwipeItem(
+                                    navController = navController,
+                                    holiday = holiday,
+                                    viewModel = viewModel,
+                                    isSelectionMode = isSelectionMode
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            DraggableFloatingButton(
-                modifier = Modifier,
-                onClick = { navController.navigate("holiday_editor") }
+            // FAB（选择模式下隐藏）
+            AnimatedVisibility(
+                visible = !isSelectionMode,
+                enter = fadeIn() + scaleIn(),
+                exit = fadeOut() + scaleOut(),
+                modifier = Modifier.align(Alignment.BottomEnd)
             ) {
-                Icon(
-                    Icons.Outlined.Add,
-                    contentDescription = stringResource(R.string.cd_add),
-                    tint = Color.White
-                )
+                DraggableFloatingButton(
+                    modifier = Modifier,
+                    onClick = { navController.navigate("holiday_editor") }
+                ) {
+                    Icon(
+                        Icons.Outlined.Add,
+                        contentDescription = stringResource(R.string.cd_add),
+                        tint = Color.White
+                    )
+                }
             }
         }
+
+        // Snackbar
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 80.dp)
+        )
+    }
+
+    // 删除确认对话框
+    if (showDeleteConfirm) {
+        val deleteSuccessMessage = stringResource(R.string.selection_delete_success, selectedIds.size)
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(stringResource(R.string.selection_delete_confirm_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.selection_delete_confirm_message,
+                        selectedIds.size
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        coroutineScope.launch {
+                            val count = viewModel.deleteSelected()
+                            if (count > 0) {
+                                snackbarHostState.showSnackbar(deleteSuccessMessage)
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }

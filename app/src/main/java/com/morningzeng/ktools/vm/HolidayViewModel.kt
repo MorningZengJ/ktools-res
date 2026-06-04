@@ -72,6 +72,13 @@ class HolidayViewModel @Inject constructor(
     private val _selectedTagIds = MutableStateFlow<Set<Long>>(emptySet())
     val selectedTagIds: StateFlow<Set<Long>> = _selectedTagIds.asStateFlow()
 
+    // 多选删除状态
+    private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
+    val selectedIds: StateFlow<Set<Long>> = _selectedIds.asStateFlow()
+
+    val isSelectionMode: StateFlow<Boolean> = _selectedIds.map { it.isNotEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
+
     val displayHolidays: StateFlow<List<Holiday>> = combine(
         _searchQuery,
         _selectedTagIds,
@@ -289,6 +296,48 @@ class HolidayViewModel @Inject constructor(
                 Log.e(TAG, "deleteHoliday failed", e)
                 _error.emit(e.message ?: "删除节假日数据失败")
             }
+        }
+    }
+
+    /**
+     * 切换单项选中/取消选中
+     */
+    fun toggleSelection(id: Long) {
+        _selectedIds.value = _selectedIds.value.let { ids ->
+            if (ids.contains(id)) ids - id else ids + id
+        }
+    }
+
+    /**
+     * 全选
+     */
+    fun selectAll(ids: List<Long>) {
+        _selectedIds.value = ids.toSet()
+    }
+
+    /**
+     * 清空选择（退出选择模式）
+     */
+    fun clearSelection() {
+        _selectedIds.value = emptySet()
+    }
+
+    /**
+     * 批量删除选中的节假日
+     *
+     * @return 删除的数量
+     */
+    suspend fun deleteSelected(): Int {
+        val ids = _selectedIds.value.filter { it > 0 } // 排除虚拟节假日
+        if (ids.isEmpty()) return 0
+        return try {
+            holidayRepository.deleteHolidaysByIds(ids)
+            _selectedIds.value = emptySet()
+            ids.size
+        } catch (e: Exception) {
+            Log.e(TAG, "deleteSelected failed", e)
+            _error.emit(e.message ?: "删除节假日数据失败")
+            0
         }
     }
 

@@ -49,6 +49,13 @@ class TagViewModel @Inject constructor(
     private val _error = MutableSharedFlow<String>()
     val error: SharedFlow<String> = _error.asSharedFlow()
 
+    // 多选删除状态
+    private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
+    val selectedIds: StateFlow<Set<Long>> = _selectedIds.asStateFlow()
+
+    val isSelectionMode: StateFlow<Boolean> = _selectedIds.map { it.isNotEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
+
     /**
      * 操作成功事件
      */
@@ -145,6 +152,63 @@ class TagViewModel @Inject constructor(
                 Log.e(TAG, "deleteTag failed", e)
                 _error.emit("删除标签失败")
             }
+        }
+    }
+
+    /**
+     * 切换单项选中/取消选中
+     */
+    fun toggleSelection(id: Long) {
+        _selectedIds.value = _selectedIds.value.let { ids ->
+            if (ids.contains(id)) ids - id else ids + id
+        }
+    }
+
+    /**
+     * 全选
+     */
+    fun selectAll(ids: List<Long>) {
+        _selectedIds.value = ids.toSet()
+    }
+
+    /**
+     * 清空选择（退出选择模式）
+     */
+    fun clearSelection() {
+        _selectedIds.value = emptySet()
+    }
+
+    /**
+     * 批量删除选中的标签
+     *
+     * @return 删除的数量
+     */
+    suspend fun deleteSelected(): Int {
+        val ids = _selectedIds.value.toList()
+        if (ids.isEmpty()) return 0
+        return try {
+            tagRepository.deleteTagsByIds(ids)
+            _selectedIds.value = emptySet()
+            loadHolidayCounts()
+            ids.size
+        } catch (e: Exception) {
+            Log.e(TAG, "deleteSelected failed", e)
+            _error.emit("删除标签失败")
+            0
+        }
+    }
+
+    /**
+     * 获取选中标签关联的总节日数量
+     */
+    suspend fun getSelectedTagsHolidayCount(): Int {
+        val ids = _selectedIds.value
+        if (ids.isEmpty()) return 0
+        return try {
+            ids.sumOf { tagRepository.getHolidayCountForTag(it) }
+        } catch (e: Exception) {
+            Log.e(TAG, "getSelectedTagsHolidayCount failed", e)
+            0
         }
     }
 

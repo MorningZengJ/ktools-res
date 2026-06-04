@@ -143,7 +143,7 @@
     <string name="tag_edit_title">编辑标签</string>
 
     <string name="tag_delete_title">删除标签</string>
-    <string name="tag_delete_message">确定要删除标签\"%s\"吗？该标签关联了 %d 个节日。</string>
+    <string name="tag_delete_message">确定要删除标签\"%1$s\"吗？该标签关联了 %2$d 个节日。</string>
     <string name="tag_delete_warning">删除后，关联的节日将失去此标签。</string>
 
     <string name="tag_error_empty_name">标签名称不能为空</string>
@@ -220,6 +220,20 @@
 
     <!-- Holiday Card -->
     <string name="holiday_today_label">今天</string>
+
+    <!-- 多选删除 -->
+    <string name="selection_count">已选 %d 项</string>
+    <string name="selection_select_all">全选</string>
+    <string name="selection_deselect_all">取消全选</string>
+    <string name="selection_delete_confirm_title">删除节假日</string>
+    <string name="selection_delete_confirm_message">确定要删除选中的 %d 个节假日吗？\n⚠️ 删除后相关标签关联也将被清除。</string>
+    <string name="selection_tag_delete_confirm_title">删除标签</string>
+    <string name="selection_tag_delete_confirm_message">确定要删除选中的 %1$d 个标签吗？\n⚠️ 共关联 %2$d 个节日，删除后这些节日将失去对应标签。</string>
+    <string name="selection_delete_success">已删除 %d 项</string>
+    <string name="selection_delete_failed">删除失败</string>
+    <string name="cd_select_all">全选</string>
+    <string name="cd_close_selection">退出选择模式</string>
+    <string name="cd_delete_selected">删除选中项</string>
 
     <!-- Repeat Type -->
     <string name="repeat_type_yearly">年</string>

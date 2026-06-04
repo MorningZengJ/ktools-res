@@ -1,5 +1,6 @@
 package com.morningzeng.ktools.ui.view
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -24,6 +25,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
+import com.morningzeng.ktools.ui.compose.SelectableItem
+import com.morningzeng.ktools.ui.compose.SelectionToolbar
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.TagViewModel
@@ -49,6 +52,17 @@ fun TagManagerView(
     var editingTag by remember { mutableStateOf<HolidayTag?>(null) }
     var deletingTag by remember { mutableStateOf<HolidayTag?>(null) }
 
+    // 多选删除状态
+    val selectedIds by viewModel.selectedIds.collectAsState()
+    val isSelectionMode by viewModel.isSelectionMode.collectAsState()
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var selectedTagsHolidayCount by remember { mutableIntStateOf(0) }
+
+    // 选择模式下按返回键退出选择模式
+    BackHandler(enabled = isSelectionMode) {
+        viewModel.clearSelection()
+    }
+
     // 监听错误和成功事件
     LaunchedEffect(Unit) {
         viewModel.error.collect { message ->
@@ -71,8 +85,26 @@ fun TagManagerView(
                 .background(MaterialTheme.colorScheme.background)
                 .padding(paddingValues)
         ) {
+            // 选择模式工具栏（覆盖在顶部）
+            SelectionToolbar(
+                selectedCount = selectedIds.size,
+                totalCount = tags.size,
+                isSelectionMode = isSelectionMode,
+                onClose = { viewModel.clearSelection() },
+                onSelectAll = { viewModel.selectAll(tags.map { it.id }) },
+                onDeselectAll = { viewModel.clearSelection() },
+                onDelete = {
+                    coroutineScope.launch {
+                        selectedTagsHolidayCount = viewModel.getSelectedTagsHolidayCount()
+                        showDeleteConfirm = true
+                    }
+                }
+            )
+
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = if (isSelectionMode) 56.dp else 0.dp),
                 contentPadding = PaddingValues(
                     start = Dimens.spacingMd,
                     end = Dimens.spacingMd,
@@ -97,25 +129,40 @@ fun TagManagerView(
                     key = { it.id }
                 ) { tag ->
                     val count = holidayCounts[tag.id] ?: 0
-                    TagManagerItem(
-                        tag = tag,
-                        holidayCount = count,
-                        onEdit = { editingTag = tag },
-                        onDelete = { deletingTag = tag }
-                    )
+                    SelectableItem(
+                        isSelected = selectedIds.contains(tag.id),
+                        isSelectionMode = isSelectionMode,
+                        onLongPress = { viewModel.toggleSelection(tag.id) },
+                        onToggle = { viewModel.toggleSelection(tag.id) }
+                    ) {
+                        TagManagerItem(
+                            tag = tag,
+                            holidayCount = count,
+                            isSelectionMode = isSelectionMode,
+                            onEdit = { editingTag = tag },
+                            onDelete = { deletingTag = tag }
+                        )
+                    }
                 }
             }
 
-            // FAB 添加按钮
-            DraggableFloatingButton(
-                modifier = Modifier,
-                onClick = { showCreateDialog = true }
+            // FAB 添加按钮（选择模式下隐藏）
+            AnimatedVisibility(
+                visible = !isSelectionMode,
+                enter = fadeIn() + scaleIn(),
+                exit = fadeOut() + scaleOut(),
+                modifier = Modifier.align(Alignment.BottomEnd)
             ) {
-                Icon(
-                    Icons.Outlined.Add,
-                    contentDescription = stringResource(R.string.tag_create_title),
-                    tint = Color.White
-                )
+                DraggableFloatingButton(
+                    modifier = Modifier,
+                    onClick = { showCreateDialog = true }
+                ) {
+                    Icon(
+                        Icons.Outlined.Add,
+                        contentDescription = stringResource(R.string.tag_create_title),
+                        tint = Color.White
+                    )
+                }
             }
         }
     }
@@ -150,7 +197,7 @@ fun TagManagerView(
         )
     }
 
-    // 删除确认对话框
+    // 单个删除确认对话框
     deletingTag?.let { tag ->
         val count = holidayCounts[tag.id] ?: 0
         AlertDialog(
@@ -189,12 +236,54 @@ fun TagManagerView(
             }
         )
     }
+
+    // 批量删除确认对话框
+    if (showDeleteConfirm) {
+        val deleteSuccessMessage = stringResource(R.string.selection_delete_success, selectedIds.size)
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            title = { Text(stringResource(R.string.selection_tag_delete_confirm_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.selection_tag_delete_confirm_message,
+                        selectedIds.size,
+                        selectedTagsHolidayCount
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirm = false
+                        coroutineScope.launch {
+                            val count = viewModel.deleteSelected()
+                            if (count > 0) {
+                                snackbarHostState.showSnackbar(deleteSuccessMessage)
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
 }
 
 @Composable
 private fun TagManagerItem(
     tag: HolidayTag,
     holidayCount: Int,
+    isSelectionMode: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
@@ -252,21 +341,23 @@ private fun TagManagerItem(
                 )
             }
 
-            // 操作按钮
-            IconButton(onClick = onEdit) {
-                Icon(
-                    imageVector = Icons.Outlined.Edit,
-                    contentDescription = stringResource(R.string.action_edit),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            // 操作按钮（选择模式下隐藏）
+            if (!isSelectionMode) {
+                IconButton(onClick = onEdit) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = stringResource(R.string.action_edit),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
-            IconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = Icons.Outlined.Delete,
-                    contentDescription = stringResource(R.string.action_delete),
-                    tint = MaterialTheme.colorScheme.error
-                )
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = stringResource(R.string.action_delete),
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
     }

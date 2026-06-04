@@ -61,7 +61,7 @@ fun <T> DropdownMenuT(
             readOnly = readOnly,
             modifier = Modifier
                 .fillMaxWidth()
-                .menuAnchor(MenuAnchorType.PrimaryEditable),
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable),
             label = { Text(title) },
             shape = RoundedCornerShape(Dimens.radiusMd),
             colors = OutlinedTextFieldDefaults.colors(

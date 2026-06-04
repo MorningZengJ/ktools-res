@@ -13,6 +13,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -216,7 +218,7 @@ fun SyncView(
             if (syncState is SyncState.Discovering && discoveredDevices.isNotEmpty()) {
                 AppCard(
                     title = stringResource(R.string.sync_devices, discoveredDevices.size),
-                    icon = Icons.Outlined.List
+                    icon = Icons.AutoMirrored.Outlined.List
                 ) {
                     Column(
                         modifier = Modifier.padding(Dimens.spacingMd),
@@ -483,7 +485,7 @@ private fun DeviceItem(
                 )
             }
             Icon(
-                imageVector = Icons.Outlined.ArrowForward,
+                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
                 contentDescription = stringResource(R.string.sync_connect),
                 tint = MaterialTheme.colorScheme.primary
             )

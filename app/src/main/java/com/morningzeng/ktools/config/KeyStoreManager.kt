@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package com.morningzeng.ktools.config
 
 import android.content.Context

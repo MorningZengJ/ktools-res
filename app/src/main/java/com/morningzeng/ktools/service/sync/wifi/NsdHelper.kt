@@ -146,6 +146,7 @@ class NsdHelper @Inject constructor(
     /**
      * 解析服务地址
      */
+    @Suppress("DEPRECATION")
     private fun resolveService(
         serviceInfo: NsdServiceInfo,
         onResolved: (NsdDiscoveredService) -> Unit
