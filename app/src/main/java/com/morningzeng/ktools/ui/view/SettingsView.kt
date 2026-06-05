@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,6 +62,8 @@ fun SettingsView(
     val allTags by settingsViewModel.allTags.collectAsState()
     val solarTermTags by settingsViewModel.solarTermTags.collectAsState()
     val chineseFestivalTags by settingsViewModel.chineseFestivalTags.collectAsState()
+    val reminderHour by settingsViewModel.reminderHour.collectAsState()
+    val advanceDays by settingsViewModel.advanceDays.collectAsState()
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -212,6 +215,39 @@ fun SettingsView(
                             )
                         }
                     }
+                }
+            }
+
+            // 通知设置卡片
+            AppCard(
+                title = stringResource(R.string.settings_notification),
+                icon = Icons.Outlined.Notifications
+            ) {
+                Column(
+                    modifier = Modifier.padding(Dimens.spacingMd),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+                ) {
+                    ReminderTimeSelector(
+                        currentHour = reminderHour,
+                        onHourSelected = { settingsViewModel.setReminderHour(it) }
+                    )
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    AdvanceDaysSelector(
+                        currentDays = advanceDays,
+                        onDaysChanged = { settingsViewModel.setAdvanceDays(it) }
+                    )
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    SettingsButton(
+                        label = stringResource(R.string.settings_clear_notification),
+                        description = stringResource(R.string.settings_clear_notification_description),
+                        icon = Icons.Outlined.Refresh,
+                        isLoading = false,
+                        onClick = { settingsViewModel.clearAndResendNotification() }
+                    )
                 }
             }
 
@@ -542,4 +578,206 @@ private fun VirtualHolidayTagSelector(
             title = dialogTitle
         )
     }
+}
+
+/**
+ * 提醒时间选择器
+ *
+ * @author Morning Zeng
+ * @since 2026-06-05
+ */
+@Composable
+private fun ReminderTimeSelector(
+    currentHour: Int,
+    onHourSelected: (Int) -> Unit
+) {
+    var showDialog by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { showDialog = true },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.settings_reminder_time),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = stringResource(R.string.settings_reminder_time_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(
+            text = stringResource(R.string.settings_reminder_time_value, currentHour),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+
+    if (showDialog) {
+        TimePickerDialog(
+            currentHour = currentHour,
+            onConfirm = { hour ->
+                onHourSelected(hour)
+                showDialog = false
+            },
+            onDismiss = { showDialog = false }
+        )
+    }
+}
+
+/**
+ * 时间选择弹窗
+ *
+ * @author Morning Zeng
+ * @since 2026-06-05
+ */
+@Composable
+private fun TimePickerDialog(
+    currentHour: Int,
+    onConfirm: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedHour by remember { mutableIntStateOf(currentHour) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_reminder_time_dialog_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.settings_reminder_time_dialog_description))
+                Spacer(modifier = Modifier.height(Dimens.spacingMd))
+                Slider(
+                    value = selectedHour.toFloat(),
+                    onValueChange = { selectedHour = it.toInt() },
+                    valueRange = 0f..23f,
+                    steps = 22
+                )
+                Text(
+                    text = stringResource(R.string.settings_reminder_time_value, selectedHour),
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(selectedHour) }) {
+                Text(stringResource(R.string.action_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
+/**
+ * 提前天数选择器
+ *
+ * @author Morning Zeng
+ * @since 2026-06-05
+ */
+@Composable
+private fun AdvanceDaysSelector(
+    currentDays: Int,
+    onDaysChanged: (Int) -> Unit
+) {
+    var showDialog by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { showDialog = true },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.settings_advance_days),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = stringResource(R.string.settings_advance_days_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(
+            text = if (currentDays == 0) stringResource(R.string.settings_advance_days_today)
+            else stringResource(R.string.settings_advance_days_value, currentDays),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+
+    if (showDialog) {
+        AdvanceDaysDialog(
+            currentDays = currentDays,
+            onConfirm = { days ->
+                onDaysChanged(days)
+                showDialog = false
+            },
+            onDismiss = { showDialog = false }
+        )
+    }
+}
+
+/**
+ * 提前天数选择弹窗
+ *
+ * @author Morning Zeng
+ * @since 2026-06-05
+ */
+@Composable
+private fun AdvanceDaysDialog(
+    currentDays: Int,
+    onConfirm: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedDays by remember { mutableIntStateOf(currentDays) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_advance_days_dialog_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.settings_advance_days_dialog_description))
+                Spacer(modifier = Modifier.height(Dimens.spacingMd))
+                Slider(
+                    value = selectedDays.toFloat(),
+                    onValueChange = { selectedDays = it.toInt() },
+                    valueRange = 0f..30f,
+                    steps = 29
+                )
+                Text(
+                    text = if (selectedDays == 0) stringResource(R.string.settings_advance_days_today)
+                    else stringResource(R.string.settings_advance_days_value, selectedDays),
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(selectedDays) }) {
+                Text(stringResource(R.string.action_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
 }

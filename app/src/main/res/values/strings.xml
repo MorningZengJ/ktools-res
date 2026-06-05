@@ -316,6 +316,22 @@
     <!-- 空状态 -->
     <string name="notification_no_holidays">📭 还没有添加节日\n点击添加生日、纪念日或重要节日吧！</string>
 
+    <!-- 通知设置 -->
+    <string name="settings_notification">通知设置</string>
+    <string name="settings_reminder_time">提醒时间</string>
+    <string name="settings_reminder_time_description">每天在此时间后发送节假日提醒</string>
+    <string name="settings_reminder_time_value">%d:00</string>
+    <string name="settings_reminder_time_dialog_title">设置提醒时间</string>
+    <string name="settings_reminder_time_dialog_description">选择每天发送节假日提醒的时间</string>
+    <string name="settings_advance_days">提前提醒</string>
+    <string name="settings_advance_days_description">提前几天开始提醒即将到来的节日</string>
+    <string name="settings_advance_days_today">仅当天</string>
+    <string name="settings_advance_days_value">提前 %d 天</string>
+    <string name="settings_advance_days_dialog_title">设置提前提醒天数</string>
+    <string name="settings_advance_days_dialog_description">设置在节假日前几天开始发送提醒通知</string>
+    <string name="settings_clear_notification">重新发送今日通知</string>
+    <string name="settings_clear_notification_description">清除今日通知记录，立即重新发送</string>
+
     <!-- Sync -->
     <string name="sync_transport">传输方式</string>
     <string name="sync_transport_description">选择设备间同步使用的传输方式</string>

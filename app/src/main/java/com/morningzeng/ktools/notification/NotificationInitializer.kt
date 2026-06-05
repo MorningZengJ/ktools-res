@@ -23,7 +23,7 @@ object NotificationInitializer {
      */
     fun initialize(context: Context) {
         createNotificationChannel(context)
-        HolidayReminderWorker.schedule(context)
+        HolidayReminderWorker.scheduleIfNeeded(context)
     }
 
     /**

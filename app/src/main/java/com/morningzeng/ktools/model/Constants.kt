@@ -1,6 +1,7 @@
 package com.morningzeng.ktools.model
 
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 
 /**
@@ -57,6 +58,9 @@ object Constants {
         val showChineseFestivalsKey = booleanPreferencesKey("show_chinese_festivals")
         val solarTermTagIdsKey = stringPreferencesKey("solar_term_tag_ids")
         val chineseFestivalTagIdsKey = stringPreferencesKey("chinese_festival_tag_ids")
+        val lastNotificationDateKey = stringPreferencesKey("last_notification_date")
+        val reminderHourKey = intPreferencesKey("reminder_hour")
+        val advanceDaysKey = intPreferencesKey("advance_days")
     }
 
     object Sync {

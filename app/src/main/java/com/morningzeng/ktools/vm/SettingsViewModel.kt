@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.ThemeMode
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.notification.HolidayReminderWorker
+import com.morningzeng.ktools.notification.NotificationConstants
 import com.morningzeng.ktools.service.DataExportService
 import com.morningzeng.ktools.service.DataImportService
 import com.morningzeng.ktools.service.ImportResult
@@ -61,6 +63,12 @@ class SettingsViewModel @Inject constructor(
     private val _chineseFestivalTags = MutableStateFlow<List<HolidayTag>>(emptyList())
     val chineseFestivalTags: StateFlow<List<HolidayTag>> = _chineseFestivalTags.asStateFlow()
 
+    private val _reminderHour = MutableStateFlow(NotificationConstants.DEFAULT_HOUR)
+    val reminderHour: StateFlow<Int> = _reminderHour.asStateFlow()
+
+    private val _advanceDays = MutableStateFlow(NotificationConstants.DEFAULT_ADVANCE_DAYS)
+    val advanceDays: StateFlow<Int> = _advanceDays.asStateFlow()
+
     init {
         loadSettings()
     }
@@ -74,6 +82,8 @@ class SettingsViewModel @Inject constructor(
             _dynamicColor.value = preferencesRepository.getDynamicColor()
             _showSolarTerms.value = preferencesRepository.getShowSolarTerms()
             _showChineseFestivals.value = preferencesRepository.getShowChineseFestivals()
+            _reminderHour.value = preferencesRepository.getReminderHour()
+            _advanceDays.value = preferencesRepository.getAdvanceDays()
         }
 
         viewModelScope.launch {
@@ -150,6 +160,36 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             preferencesRepository.setChineseFestivalTagIds(tags.map { it.id })
             _chineseFestivalTags.value = tags
+        }
+    }
+
+    /**
+     * 设置提醒小时
+     */
+    fun setReminderHour(hour: Int) {
+        viewModelScope.launch {
+            preferencesRepository.setReminderHour(hour)
+            _reminderHour.value = hour
+            HolidayReminderWorker.schedule(getApplication(), hour)
+        }
+    }
+
+    /**
+     * 设置提前提醒天数
+     */
+    fun setAdvanceDays(days: Int) {
+        viewModelScope.launch {
+            preferencesRepository.setAdvanceDays(days)
+            _advanceDays.value = days
+        }
+    }
+
+    /**
+     * 清除当天通知记录并立即重新发送
+     */
+    fun clearAndResendNotification() {
+        viewModelScope.launch {
+            HolidayReminderWorker.clearAndResend(getApplication(), preferencesRepository.dataStore)
         }
     }
 

@@ -17,6 +17,9 @@ object NotificationConstants {
     /** WorkManager 任务名称 */
     const val WORK_NAME = "holiday_daily_reminder"
 
-    /** 每日提醒目标小时（24 小时制） */
-    const val TARGET_HOUR = 8
+    /** 默认提醒小时（24 小时制） */
+    const val DEFAULT_HOUR = 6
+
+    /** 默认提前天数（0 = 仅当天） */
+    const val DEFAULT_ADVANCE_DAYS = 0
 }

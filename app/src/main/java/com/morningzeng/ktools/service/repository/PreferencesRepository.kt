@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import com.morningzeng.ktools.enums.ThemeMode
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
 import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.notification.NotificationConstants
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -21,7 +22,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class PreferencesRepository @Inject constructor(
-    private val dataStore: DataStore<Preferences>
+    internal val dataStore: DataStore<Preferences>
 ) {
     /**
      * 泛型读取辅助：从 DataStore 读取指定 key，异常时返回默认值
@@ -208,5 +209,53 @@ class PreferencesRepository @Inject constructor(
             preferences[Constants.JustMySocks.serviceKey] = serviceId
             preferences[Constants.JustMySocks.idKey] = subscriptionId
         }
+    }
+
+    // ==================== 通知设置 ====================
+
+    /**
+     * 获取上次通知日期
+     */
+    suspend fun getLastNotificationDate(): String? =
+        readNullable(Constants.Settings.lastNotificationDateKey)
+
+    /**
+     * 设置上次通知日期
+     */
+    suspend fun setLastNotificationDate(date: String) {
+        dataStore.edit { it[Constants.Settings.lastNotificationDateKey] = date }
+    }
+
+    /**
+     * 清除上次通知日期
+     */
+    suspend fun clearLastNotificationDate() {
+        dataStore.edit { it.remove(Constants.Settings.lastNotificationDateKey) }
+    }
+
+    /**
+     * 获取提醒小时
+     */
+    suspend fun getReminderHour(): Int =
+        read(Constants.Settings.reminderHourKey, NotificationConstants.DEFAULT_HOUR)
+
+    /**
+     * 设置提醒小时
+     */
+    suspend fun setReminderHour(hour: Int) {
+        dataStore.edit { it[Constants.Settings.reminderHourKey] = hour }
+    }
+
+    /**
+     * 获取提前提醒天数
+     */
+    suspend fun getAdvanceDays(): Int =
+        read(Constants.Settings.advanceDaysKey, NotificationConstants.DEFAULT_ADVANCE_DAYS)
+
+    /**
+     * 设置提前提醒天数
+     */
+    suspend fun setAdvanceDays(days: Int) {
+        dataStore.edit { it[Constants.Settings.advanceDaysKey] = days }
     }
 }

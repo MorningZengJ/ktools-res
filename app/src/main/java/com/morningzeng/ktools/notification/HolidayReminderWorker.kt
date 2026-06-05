@@ -8,10 +8,14 @@ import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.morningzeng.ktools.MainActivity
@@ -27,6 +31,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
 import java.time.Duration
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
@@ -34,8 +39,9 @@ import java.util.concurrent.TimeUnit
 /**
  * 节假日每日提醒 Worker
  *
- * 每天早上 8:00 执行一次，检查当天是否有节假日，
+ * 每天在用户配置的时间（默认 6:00）后执行一次，检查当天是否有节假日，
  * 如果有则推送当天节假日通知，否则推送最近的节假日及其剩余天数。
+ * 支持提前提醒天数配置，可提前 N 天通知即将到来的节日。
  *
  * @author Morning Zeng
  * @since 2025-07-22
@@ -47,20 +53,48 @@ class HolidayReminderWorker @AssistedInject constructor(
     private val holidayDAO: HolidayDAO,
     private val tagDAO: TagDAO,
     private val relationDAO: HolidayTagRelationDAO,
-    private val calendarService: CalendarService
+    private val calendarService: CalendarService,
+    private val dataStore: DataStore<Preferences>
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
-        val holidays = holidayDAO.getAll().first()
+        try {
+            val today = LocalDate.now().toString()
+            val prefs = dataStore.data.first()
+            val lastDate = prefs[Constants.Settings.lastNotificationDateKey]
 
-        if (holidays.isEmpty()) {
-            sendNotification(applicationContext.getString(R.string.notification_no_holidays))
-            schedule(applicationContext)
-            return Result.success()
+            if (lastDate == today) return Result.success()
+
+            executeReminder()
+
+            dataStore.edit { it[Constants.Settings.lastNotificationDateKey] = today }
+        } catch (_: Exception) {
+            // 异常时继续，确保 finally 中的 schedule() 执行
+        } finally {
+            val prefs = try { dataStore.data.first() } catch (_: Exception) { null }
+            val hour = prefs?.get(Constants.Settings.reminderHourKey)
+                ?: NotificationConstants.DEFAULT_HOUR
+            schedule(applicationContext, hour)
         }
+        return Result.success()
+    }
+
+    /**
+     * 执行提醒逻辑
+     *
+     * 检查所有节假日，优先展示今天的节日，否则展示提前天数内的即将到来的节日。
+     * distance < 0 表示日期配置异常或重复次数已耗尽，静默跳过。
+     */
+    private suspend fun executeReminder() {
+        val holidays = holidayDAO.getAll().first()
+        if (holidays.isEmpty()) return
+
+        val prefs = dataStore.data.first()
+        val advanceDays = prefs[Constants.Settings.advanceDaysKey]
+            ?: NotificationConstants.DEFAULT_ADVANCE_DAYS
 
         val todayHolidays = mutableListOf<Holiday>()
-        val futureHolidays = mutableListOf<Pair<Holiday, Int>>()
+        val upcomingHolidays = mutableListOf<Pair<Holiday, Int>>()
 
         for (holiday in holidays) {
             val distance = calendarService.calculateDistance(
@@ -70,34 +104,31 @@ class HolidayReminderWorker @AssistedInject constructor(
             )
             when {
                 distance == 0 -> todayHolidays.add(holiday)
-                distance > 0 -> futureHolidays.add(holiday to distance)
+                distance in 1..advanceDays -> upcomingHolidays.add(holiday to distance)
             }
         }
 
-        val message = buildNotificationMessage(todayHolidays, futureHolidays)
-        sendNotification(message)
-        schedule(applicationContext)
+        if (todayHolidays.isEmpty() && upcomingHolidays.isEmpty()) return
 
-        return Result.success()
+        val message = buildNotificationMessage(todayHolidays, upcomingHolidays)
+        sendNotification(message)
     }
 
     /**
      * 构建通知内容
      *
-     * 优先展示今天的节日；无今天的节日时展示最近的节日。
+     * 优先展示今天的节日；无今天的节日时展示即将到来的节日。
      */
     private suspend fun buildNotificationMessage(
         todayHolidays: List<Holiday>,
-        futureHolidays: List<Pair<Holiday, Int>>
+        upcomingHolidays: List<Pair<Holiday, Int>>
     ): String {
-        // 今日有节日
         if (todayHolidays.isNotEmpty()) {
             return buildTodayMessage(todayHolidays)
         }
 
-        // 即将到来的节日
-        if (futureHolidays.isNotEmpty()) {
-            val nearest = futureHolidays.minByOrNull { it.second }!!
+        if (upcomingHolidays.isNotEmpty()) {
+            val nearest = upcomingHolidays.minByOrNull { it.second }!!
             return buildUpcomingMessage(nearest.first, nearest.second)
         }
 
@@ -140,7 +171,6 @@ class HolidayReminderWorker @AssistedInject constructor(
             }
         }
 
-        // 多个节日
         val names = holidays.joinToString("、") { it.title }
         val firstEmoji = calendarService.getNotificationEmoji(holidays.first().title, getHolidayTags(holidays.first().id))
         return applicationContext.getString(R.string.notification_today_multiple, firstEmoji, holidays.size, names)
@@ -231,12 +261,16 @@ class HolidayReminderWorker @AssistedInject constructor(
         }
 
         /**
-         * 调度每日提醒（首次调用或重新调度）
+         * 调度每日提醒
          *
-         * 使用 OneTimeWorkRequest + 自我重新调度，确保精确对齐到每天 8:00。
+         * 使用 OneTimeWorkRequest + 自我重新调度，确保精确对齐到配置的时间。
+         * 通过 try-catch-finally 保证即使异常也能重新调度。
+         *
+         * @param context 应用上下文
+         * @param hour 提醒小时（24 小时制）
          */
-        fun schedule(context: Context) {
-            val delay = calculateDelayToTarget()
+        fun schedule(context: Context, hour: Int = NotificationConstants.DEFAULT_HOUR) {
+            val delay = calculateDelayToTarget(hour)
             val request = OneTimeWorkRequestBuilder<HolidayReminderWorker>()
                 .setInitialDelay(delay, TimeUnit.MILLISECONDS)
                 .addTag(NotificationConstants.WORK_NAME)
@@ -250,11 +284,44 @@ class HolidayReminderWorker @AssistedInject constructor(
         }
 
         /**
-         * 计算距离下一个目标时间（今天或明天 8:00）的延迟毫秒数
+         * 按需调度（仅当无 pending work 时）
+         *
+         * 用于 App 启动时恢复断裂的调度链，避免覆盖已有调度。
          */
-        private fun calculateDelayToTarget(): Long {
+        fun scheduleIfNeeded(context: Context, hour: Int = NotificationConstants.DEFAULT_HOUR) {
+            val workInfos = WorkManager.getInstance(context)
+                .getWorkInfosForUniqueWork(NotificationConstants.WORK_NAME)
+                .get()
+            val hasPending = workInfos.any {
+                it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING
+            }
+            if (!hasPending) {
+                schedule(context, hour)
+            }
+        }
+
+        /**
+         * 清除当天通知记录并立即发送通知
+         */
+        suspend fun clearAndResend(context: Context, dataStore: DataStore<Preferences>) {
+            dataStore.edit { it.remove(Constants.Settings.lastNotificationDateKey) }
+            val request = OneTimeWorkRequestBuilder<HolidayReminderWorker>()
+                .setInitialDelay(0, TimeUnit.MILLISECONDS)
+                .addTag(NotificationConstants.WORK_NAME)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                NotificationConstants.WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
+                request
+            )
+        }
+
+        /**
+         * 计算距离下一个目标时间的延迟毫秒数
+         */
+        private fun calculateDelayToTarget(hour: Int): Long {
             val now = LocalDateTime.now()
-            var target = now.toLocalDate().atTime(LocalTime.of(NotificationConstants.TARGET_HOUR, 0))
+            var target = now.toLocalDate().atTime(LocalTime.of(hour, 0))
             if (now.isAfter(target)) {
                 target = target.plusDays(1)
             }
