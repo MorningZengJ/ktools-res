@@ -149,6 +149,15 @@
     <string name="tag_error_empty_name">标签名称不能为空</string>
     <string name="tag_error_duplicate_name">标签名称已存在</string>
 
+    <!-- Tag Holiday List -->
+    <string name="tag_holiday_list_empty">该标签暂无关联的节假日</string>
+    <string name="tag_holiday_batch_add_tag">添加标签</string>
+    <string name="tag_holiday_batch_remove_tag">移除「%s」</string>
+    <string name="tag_holiday_batch_remove_confirm_title">移除标签</string>
+    <string name="tag_holiday_batch_remove_confirm_message">确定要从选中的 %1$d 个节假日中移除标签「%2$s」吗？</string>
+    <string name="tag_holiday_batch_add_success">已为 %d 个节假日添加标签</string>
+    <string name="tag_holiday_batch_remove_success">已从 %d 个节假日移除标签</string>
+
     <!-- Theme Mode -->
     <string name="theme_mode_system">跟随系统</string>
     <string name="theme_mode_light">浅色模式</string>

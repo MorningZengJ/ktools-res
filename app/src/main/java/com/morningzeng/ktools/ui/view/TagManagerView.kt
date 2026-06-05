@@ -31,6 +31,7 @@ import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.TagViewModel
 import kotlinx.coroutines.launch
+import java.net.URLEncoder
 
 /**
  * 标签管理页面
@@ -43,6 +44,7 @@ fun TagManagerView(
     mainViewModel: MainViewModel,
     viewModel: TagViewModel = hiltViewModel()
 ) {
+    val navController = mainViewModel.navController()
     val tags by viewModel.allTags.collectAsState()
     val holidayCounts by viewModel.tagHolidayCounts.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -139,6 +141,11 @@ fun TagManagerView(
                             tag = tag,
                             holidayCount = count,
                             isSelectionMode = isSelectionMode,
+                            onClick = {
+                                navController.navigate(
+                                    "tag_holiday_list/${tag.id}/${URLEncoder.encode(tag.name, "UTF-8")}"
+                                )
+                            },
                             onEdit = { editingTag = tag },
                             onDelete = { deletingTag = tag }
                         )
@@ -284,11 +291,13 @@ private fun TagManagerItem(
     tag: HolidayTag,
     holidayCount: Int,
     isSelectionMode: Boolean,
+    onClick: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
+        onClick = { if (!isSelectionMode) onClick() },
         modifier = modifier
             .fillMaxWidth()
             .shadow(

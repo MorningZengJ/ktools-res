@@ -193,7 +193,7 @@ private fun getTagDescription(tags: List<HolidayTag>): String {
  * 标签展示 Chip（只读，用于列表项）
  */
 @Composable
-private fun TagDisplayChip(
+internal fun TagDisplayChip(
     tag: HolidayTag,
     modifier: Modifier = Modifier
 ) {

@@ -112,6 +112,12 @@ interface HolidayTagRelationDAO {
     }
 
     /**
+     * 批量移除指定节假日的某个标签
+     */
+    @Query("DELETE FROM holiday_tag_relation WHERE holiday_id IN (:holidayIds) AND tag_id = :tagId")
+    suspend fun removeTagFromHolidays(holidayIds: List<Long>, tagId: Long)
+
+    /**
      * 删除所有关联关系
      */
     @Query("DELETE FROM holiday_tag_relation")

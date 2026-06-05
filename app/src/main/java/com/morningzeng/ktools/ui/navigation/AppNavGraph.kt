@@ -12,6 +12,7 @@ import com.morningzeng.ktools.enums.DrawerNavigationEnum
 import com.morningzeng.ktools.ui.view.HolidayEditorView
 import com.morningzeng.ktools.ui.view.JustMySocksEditorView
 import com.morningzeng.ktools.ui.view.SettingsView
+import com.morningzeng.ktools.ui.view.TagHolidayListView
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.SettingsViewModel
 
@@ -71,6 +72,19 @@ fun AppNavGraph(
         // JustMySocks 编辑页面
         composable("just_my_socks_editor") {
             JustMySocksEditorView(mainViewModel)
+        }
+
+        // 标签关联节假日列表页面
+        composable(
+            "tag_holiday_list/{tagId}/{tagName}",
+            arguments = listOf(
+                navArgument("tagId") { type = NavType.LongType },
+                navArgument("tagName") { type = NavType.StringType }
+            )
+        ) { entry ->
+            val tagId = entry.arguments?.getLong("tagId") ?: return@composable
+            val tagName = entry.arguments?.getString("tagName") ?: return@composable
+            TagHolidayListView(mainViewModel, tagId, tagName, mainViewModel.navController())
         }
     }
 }

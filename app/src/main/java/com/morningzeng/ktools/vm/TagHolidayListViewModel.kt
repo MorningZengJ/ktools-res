@@ -1,0 +1,231 @@
+package com.morningzeng.ktools.vm
+
+import android.app.Application
+import android.util.Log
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.service.CalendarService
+import com.morningzeng.ktools.service.repository.HolidayRepository
+import com.morningzeng.ktools.service.repository.TagRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * 标签关联节假日列表 ViewModel
+ *
+ * 管理指定标签关联的节假日列表，支持多选和批量标签操作。
+ *
+ * @author Morning Zeng
+ * @since 2026-06-05
+ */
+@HiltViewModel
+class TagHolidayListViewModel @Inject constructor(
+    application: Application,
+    savedStateHandle: SavedStateHandle,
+    private val holidayRepository: HolidayRepository,
+    private val tagRepository: TagRepository,
+    private val calendarService: CalendarService
+) : AndroidViewModel(application) {
+
+    companion object {
+        private const val TAG = "TagHolidayListVM"
+    }
+
+    /** 当前标签 ID */
+    val tagId: Long = savedStateHandle.get<Long>("tagId") ?: -1L
+
+    /** 当前标签名称 */
+    val tagName: String = savedStateHandle.get<String>("tagName") ?: ""
+
+    /** 该标签关联的节假日列表 */
+    private val _holidays = MutableStateFlow<List<Holiday>>(emptyList())
+    val holidays: StateFlow<List<Holiday>> = _holidays.asStateFlow()
+
+    /** 每个节假日的标签映射 */
+    private val _holidayTagsMap = MutableStateFlow<Map<Long, List<HolidayTag>>>(emptyMap())
+    val holidayTagsMap: StateFlow<Map<Long, List<HolidayTag>>> = _holidayTagsMap.asStateFlow()
+
+    /** 所有标签（用于批量添加对话框） */
+    private val _allTags = MutableStateFlow<List<HolidayTag>>(emptyList())
+    val allTags: StateFlow<List<HolidayTag>> = _allTags.asStateFlow()
+
+    // 多选状态
+    private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
+    val selectedIds: StateFlow<Set<Long>> = _selectedIds.asStateFlow()
+
+    val isSelectionMode: StateFlow<Boolean> = _selectedIds.map { it.isNotEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
+
+    /** 错误事件 */
+    private val _error = MutableSharedFlow<String>()
+    val error: SharedFlow<String> = _error.asSharedFlow()
+
+    /** 操作成功事件 */
+    private val _success = MutableSharedFlow<String>()
+    val success: SharedFlow<String> = _success.asSharedFlow()
+
+    init {
+        loadAllTags()
+        loadHolidays()
+    }
+
+    /**
+     * 加载所有标签
+     */
+    private fun loadAllTags() {
+        viewModelScope.launch {
+            try {
+                tagRepository.getAllTags().collectLatest { tags ->
+                    _allTags.value = tags
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "loadAllTags failed", e)
+            }
+        }
+    }
+
+    /**
+     * 加载该标签关联的节假日列表
+     */
+    fun loadHolidays() {
+        viewModelScope.launch {
+            try {
+                val holidayIds = tagRepository.getHolidayIdsForTag(tagId)
+                val holidayList = holidayIds.mapNotNull { holidayRepository.getHoliday(it) }
+                _holidays.value = holidayList
+                loadHolidayTagsMap(holidayList)
+            } catch (e: Exception) {
+                Log.e(TAG, "loadHolidays failed", e)
+                _error.emit("加载节假日数据失败")
+            }
+        }
+    }
+
+    /**
+     * 加载节假日标签映射
+     */
+    private suspend fun loadHolidayTagsMap(holidays: List<Holiday>) {
+        val tagsMap = mutableMapOf<Long, List<HolidayTag>>()
+        for (holiday in holidays) {
+            try {
+                val tags = tagRepository.getTagsForHoliday(holiday.id)
+                tagsMap[holiday.id] = tags
+            } catch (e: Exception) {
+                Log.e(TAG, "loadTags for holiday ${holiday.id} failed", e)
+            }
+        }
+        _holidayTagsMap.value = tagsMap
+    }
+
+    /**
+     * 计算距离天数
+     */
+    fun calculateDistance(holiday: Holiday): Int {
+        return calendarService.calculateDistance(
+            holiday.year,
+            holiday.month,
+            holiday.day,
+            holiday.calendarType,
+            holiday.repeatType,
+            holiday.repeatInterval,
+            holiday.dayOfWeek,
+            holiday.repeatCount
+        )
+    }
+
+    /**
+     * 获取描述（双行情境化）
+     */
+    fun getDescriptionPair(holiday: Holiday): Pair<String, String> {
+        val tags = _holidayTagsMap.value[holiday.id] ?: emptyList()
+        return calendarService.getDescriptionPair(
+            holiday.title,
+            holiday.year,
+            holiday.month,
+            holiday.day,
+            tags,
+            holiday.calendarType,
+            holiday.repeatType,
+            holiday.repeatInterval,
+            holiday.dayOfWeek,
+            holiday.repeatCount
+        )
+    }
+
+    // region 多选操作
+
+    /**
+     * 切换单项选中/取消选中
+     */
+    fun toggleSelection(id: Long) {
+        _selectedIds.value = _selectedIds.value.let { ids ->
+            if (ids.contains(id)) ids - id else ids + id
+        }
+    }
+
+    /**
+     * 全选
+     */
+    fun selectAll(ids: List<Long>) {
+        _selectedIds.value = ids.toSet()
+    }
+
+    /**
+     * 清空选择（退出选择模式）
+     */
+    fun clearSelection() {
+        _selectedIds.value = emptySet()
+    }
+
+    // endregion
+
+    // region 批量标签操作
+
+    /**
+     * 批量为选中的节假日添加标签
+     *
+     * @param addTagId 要添加的标签 ID
+     * @return 操作的节假日数量
+     */
+    suspend fun addTagToSelected(addTagId: Long): Int {
+        val ids = _selectedIds.value.filter { it > 0 }.toList()
+        if (ids.isEmpty()) return 0
+        return try {
+            tagRepository.addTagToHolidays(ids, addTagId)
+            _selectedIds.value = emptySet()
+            loadHolidays()
+            ids.size
+        } catch (e: Exception) {
+            Log.e(TAG, "addTagToSelected failed", e)
+            _error.emit("添加标签失败")
+            0
+        }
+    }
+
+    /**
+     * 批量从选中的节假日移除当前标签
+     *
+     * @return 操作的节假日数量
+     */
+    suspend fun removeCurrentTagFromSelected(): Int {
+        val ids = _selectedIds.value.filter { it > 0 }.toList()
+        if (ids.isEmpty()) return 0
+        return try {
+            tagRepository.removeTagFromHolidays(ids, tagId)
+            _selectedIds.value = emptySet()
+            loadHolidays()
+            ids.size
+        } catch (e: Exception) {
+            Log.e(TAG, "removeCurrentTagFromSelected failed", e)
+            _error.emit("移除标签失败")
+            0
+        }
+    }
+
+    // endregion
+}

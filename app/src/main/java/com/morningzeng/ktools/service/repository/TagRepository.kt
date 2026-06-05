@@ -120,6 +120,20 @@ class TagRepository @Inject constructor(
     }
 
     /**
+     * 批量为节假日添加标签
+     */
+    suspend fun addTagToHolidays(holidayIds: List<Long>, tagId: Long) {
+        relationDAO.addTagToHolidays(holidayIds, tagId)
+    }
+
+    /**
+     * 批量从节假日移除标签
+     */
+    suspend fun removeTagFromHolidays(holidayIds: List<Long>, tagId: Long) {
+        relationDAO.removeTagFromHolidays(holidayIds, tagId)
+    }
+
+    /**
      * 获取所有标签及其关联的节假日数量
      */
     suspend fun getTagsWithHolidayCount(): List<Pair<HolidayTag, Int>> {
