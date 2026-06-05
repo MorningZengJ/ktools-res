@@ -67,9 +67,6 @@ fun JustMySocksView(
 
     LaunchedEffect(Unit) {
         mainViewModel.modifyTopBarTitle(DrawerNavigationEnum.JustMySocks.title)
-        viewModel.refreshTrigger.collect {
-            viewModel.execute()
-        }
     }
 
     Box(

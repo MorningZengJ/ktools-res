@@ -34,7 +34,6 @@ fun JustMySocksEditorView(
 
     LaunchedEffect(Unit) {
         mainViewModel.modifyTopBarTitle(editorTitle)
-        viewModel.refreshTrigger.collect { viewModel.execute() }
     }
 
     Box(

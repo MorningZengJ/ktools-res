@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.enums.LoadState
+import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
 import com.morningzeng.ktools.model.seal.OperationResult
@@ -17,6 +18,8 @@ import javax.inject.Inject
 
 /**
  * JustMySocks ViewModel
+ *
+ * 监听 DataStore 配置变更，自动触发带宽查询。
  *
  * @author Morning Zeng
  * @since 2025-03-12
@@ -40,29 +43,33 @@ class JustMySocksViewModel @Inject constructor(
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing
 
-    private val _refreshTrigger = MutableSharedFlow<Unit>()
-    val refreshTrigger: SharedFlow<Unit> = _refreshTrigger.asSharedFlow()
-
     private val _error = MutableSharedFlow<String>()
     val error: SharedFlow<String> = _error
 
     init {
-        loadConfigAndExecute()
+        monitorConfigAndExecute()
     }
 
     /**
-     * 加载配置并执行请求
+     * 监听 DataStore 配置变更，自动触发带宽查询
      */
-    private fun loadConfigAndExecute() {
+    private fun monitorConfigAndExecute() {
         viewModelScope.launch {
-            try {
-                _config.value = preferencesRepository.getJustMySocksConfig()
-                execute()
-            } catch (e: Exception) {
-                Log.e("JustMySocksVM", "loadConfigAndExecute: ", e)
-                _loadState.value = LoadState.FAILED
-                e.message?.let { _error.emit(it) }
-            }
+            preferencesRepository.dataStore.data
+                .map { prefs ->
+                    JustMySocksConfigDTO(
+                        host = prefs[Constants.JustMySocks.hostKey]
+                            ?.ifBlank { Constants.DEFAULT_JUST_MY_SOCKS_HOST }
+                            ?: Constants.DEFAULT_JUST_MY_SOCKS_HOST,
+                        serviceId = prefs[Constants.JustMySocks.serviceKey] ?: "",
+                        subscriptionId = prefs[Constants.JustMySocks.idKey] ?: ""
+                    )
+                }
+                .distinctUntilChanged()
+                .collect { config ->
+                    _config.value = config
+                    execute()
+                }
         }
     }
 
@@ -105,11 +112,11 @@ class JustMySocksViewModel @Inject constructor(
     }
 
     /**
-     * 刷新数据
+     * 刷新数据（下拉刷新触发）
      */
     fun refresh() {
         _refreshing.value = true
-        loadConfigAndExecute()
+        execute()
     }
 
     /**
@@ -118,8 +125,7 @@ class JustMySocksViewModel @Inject constructor(
     fun saveConfig(host: String, service: String, id: String) {
         viewModelScope.launch {
             preferencesRepository.setJustMySocksConfig(host, service, id)
-            _config.value = JustMySocksConfigDTO(host = host, serviceId = service, subscriptionId = id)
-            _refreshTrigger.emit(Unit)
+            // DataStore 变更会自动触发 monitorConfigAndExecute 中的 collect
         }
     }
 }

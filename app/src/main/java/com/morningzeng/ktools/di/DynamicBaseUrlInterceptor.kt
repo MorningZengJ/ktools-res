@@ -1,5 +1,6 @@
 package com.morningzeng.ktools.di
 
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.morningzeng.ktools.model.Constants
@@ -33,11 +34,13 @@ class DynamicBaseUrlInterceptor @Inject constructor(
         }
 
         // 构建新的 URL：只替换 host 部分，保留路径和查询参数
-        val originalUrl = originalRequest.url()
+        val originalUrl = originalRequest.url
         val newUrl = originalUrl.newBuilder()
-            .scheme(originalUrl.scheme())
+            .scheme(originalUrl.scheme)
             .host(host)
             .build()
+
+        Log.d("DynamicBaseUrl", "host=$host, original=$originalUrl, new=$newUrl")
 
         val newRequest = originalRequest.newBuilder()
             .url(newUrl)

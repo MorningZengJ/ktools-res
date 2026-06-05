@@ -97,6 +97,7 @@ dependencies {
     implementation(libs.squareup.retrofit2.converter.moshi)
     implementation(libs.squareup.moshi.kotlin)
     ksp(libs.squareup.moshi.kotlin.codegen)
+    implementation(libs.squareup.okhttp3.logging)
 
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.hilt.work)
