@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.theme.*
+import com.morningzeng.ktools.vm.HolidayViewModel
 
 /**
  * 搜索框组件
@@ -135,6 +136,9 @@ fun SearchResultCount(
 /**
  * 标签筛选器组件
  *
+ * 包含"未关联标签"特殊选项，用于筛选没有标签的节假日。
+ * "未关联标签"与普通标签互斥。
+ *
  * @author Morning Zeng
  * @since 2025-07-21
  */
@@ -150,7 +154,15 @@ fun TagFilter(
         horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
         contentPadding = PaddingValues(vertical = Dimens.spacingXs)
     ) {
-        items(tags) { tag ->
+        // "未关联标签"选项
+        item(key = HolidayViewModel.UNTAGGED_FILTER_ID) {
+            UntaggedFilterChip(
+                isSelected = selectedTagIds.contains(HolidayViewModel.UNTAGGED_FILTER_ID),
+                onClick = { onTagToggle(HolidayViewModel.UNTAGGED_FILTER_ID) }
+            )
+        }
+        // 普通标签选项
+        items(tags, key = { it.id }) { tag ->
             TagFilterChip(
                 tag = tag,
                 isSelected = selectedTagIds.contains(tag.id),
@@ -158,6 +170,75 @@ fun TagFilter(
             )
         }
     }
+}
+
+/**
+ * "未关联标签"筛选 Chip 组件
+ *
+ * 选中时使用 secondaryContainer 色系以区别于普通标签的 primaryContainer。
+ *
+ * @author Morning Zeng
+ * @since 2025-07-21
+ */
+@Composable
+private fun UntaggedFilterChip(
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scale by animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0.95f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "untagged_chip_scale"
+    )
+
+    FilterChip(
+        selected = isSelected,
+        onClick = onClick,
+        modifier = modifier
+            .semantics { selected = isSelected }
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
+        label = {
+            Text(
+                text = stringResource(R.string.tag_filter_untagged),
+                style = MaterialTheme.typography.labelMedium
+            )
+        },
+        leadingIcon = {
+            AnimatedVisibility(
+                visible = isSelected,
+                enter = fadeIn() + scaleIn(),
+                exit = fadeOut() + scaleOut()
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(Dimens.iconXs)
+                )
+            }
+        },
+        shape = RoundedCornerShape(Dimens.radiusSm),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.secondary
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            borderColor = Color.Transparent,
+            selectedBorderColor = Color.Transparent,
+            enabled = true,
+            selected = isSelected
+        )
+    )
 }
 
 /**

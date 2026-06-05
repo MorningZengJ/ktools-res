@@ -127,6 +127,7 @@
     <string name="holiday_type_memorial_festival">祭祀节日</string>
 
     <!-- Tag System -->
+    <string name="tag_filter_untagged">未关联标签</string>
     <string name="holiday_editor_tags">标签</string>
     <string name="tag_selector_add">选择标签</string>
     <string name="tag_selector_title">选择标签</string>

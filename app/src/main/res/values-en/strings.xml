@@ -122,6 +122,7 @@
     <string name="holiday_type_memorial_festival">Memorial Festival</string>
 
     <!-- Tag System -->
+    <string name="tag_filter_untagged">Untagged</string>
     <string name="holiday_editor_tags">Tags</string>
     <string name="tag_selector_add">Select Tags</string>
     <string name="tag_selector_title">Select Tags</string>

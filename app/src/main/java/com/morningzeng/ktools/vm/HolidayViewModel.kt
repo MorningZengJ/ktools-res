@@ -37,6 +37,8 @@ class HolidayViewModel @Inject constructor(
 
     companion object {
         private const val TAG = "HolidayVM"
+        /** 未关联标签筛选的特殊 ID */
+        const val UNTAGGED_FILTER_ID = -1L
     }
 
     private val _allHolidays = MutableStateFlow<List<Holiday>>(emptyList())
@@ -108,7 +110,12 @@ class HolidayViewModel @Inject constructor(
             val matchesTags = selectedTagIds.isEmpty() || run {
                 val holidayTags = tagsMap[holiday.id] ?: emptyList()
                 val holidayTagIds = holidayTags.map { it.id }.toSet()
-                selectedTagIds.all { it in holidayTagIds }
+                if (UNTAGGED_FILTER_ID in selectedTagIds) {
+                    // 选择"未关联标签"时，筛选没有任何标签的节假日
+                    holidayTagIds.isEmpty()
+                } else {
+                    selectedTagIds.all { it in holidayTagIds }
+                }
             }
             // 过滤掉循环已用尽的节假日（距离为 -1）
             val isNotExhausted = if (holiday.id > 0) {
@@ -242,13 +249,19 @@ class HolidayViewModel @Inject constructor(
 
     /**
      * 切换标签筛选
+     *
+     * "未关联标签"与普通标签互斥：选择"未关联标签"时清除其他标签，选择普通标签时清除"未关联标签"。
      */
     fun toggleTag(tagId: Long) {
         _selectedTagIds.value = _selectedTagIds.value.let { tagIds ->
             if (tagIds.contains(tagId)) {
                 tagIds - tagId
+            } else if (tagId == UNTAGGED_FILTER_ID) {
+                // 选择"未关联标签"时，清除其他标签
+                setOf(UNTAGGED_FILTER_ID)
             } else {
-                tagIds + tagId
+                // 选择普通标签时，移除"未关联标签"
+                (tagIds - UNTAGGED_FILTER_ID) + tagId
             }
         }
     }
