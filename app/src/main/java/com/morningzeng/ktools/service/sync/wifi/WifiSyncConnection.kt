@@ -6,6 +6,8 @@ import com.morningzeng.ktools.service.sync.SyncConnection
 import com.morningzeng.ktools.service.sync.SyncProtocol
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.InputStream
+import java.io.OutputStream
 import java.net.Socket
 
 /**
@@ -45,6 +47,9 @@ class WifiSyncConnection(
             data
         }
     }
+
+    override val rawStreams: Pair<InputStream, OutputStream>
+        get() = socket.getInputStream() to socket.getOutputStream()
 
     override fun close() {
         try {

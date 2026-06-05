@@ -7,6 +7,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.morningzeng.ktools.ui.view.AppShareView
 import com.morningzeng.ktools.ui.view.HolidayEditorView
 import com.morningzeng.ktools.ui.view.HolidayView
 import com.morningzeng.ktools.ui.view.JustMySocksEditorView
@@ -15,6 +16,7 @@ import com.morningzeng.ktools.ui.view.SettingsView
 import com.morningzeng.ktools.ui.view.SyncView
 import com.morningzeng.ktools.ui.view.TagHolidayListView
 import com.morningzeng.ktools.ui.view.TagManagerView
+import com.morningzeng.ktools.vm.SettingsViewModel
 
 /**
  * 应用导航图
@@ -26,6 +28,7 @@ import com.morningzeng.ktools.ui.view.TagManagerView
 fun AppNavGraph(
     modifier: Modifier,
     navController: NavHostController = LocalNavController.current,
+    settingsViewModel: SettingsViewModel,
 ) {
     NavHost(
         navController = navController,
@@ -37,7 +40,8 @@ fun AppNavGraph(
         composable(Route.TagManager.pattern) { TagManagerView() }
         composable(Route.JustMySocks.pattern) { JustMySocksView() }
         composable(Route.Sync.pattern) { SyncView() }
-        composable(Route.Settings.pattern) { SettingsView() }
+        composable(Route.AppShare.pattern) { AppShareView() }
+        composable(Route.Settings.pattern) { SettingsView(settingsViewModel) }
 
         // === 节假日子页面 ===
         composable(

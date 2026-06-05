@@ -4,6 +4,9 @@ import com.morningzeng.ktools.di.annotations.JustMySocksRetrofit
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
 import com.morningzeng.ktools.model.seal.OperationResult
 import com.morningzeng.ktools.service.retrofit.JustMySocksService
+import com.squareup.moshi.JsonDataException
+import com.squareup.moshi.JsonEncodingException
+import com.squareup.moshi.Moshi
 import retrofit2.Retrofit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,9 +19,11 @@ import javax.inject.Singleton
  */
 @Singleton
 class JustMySocksRepository @Inject constructor(
-    @JustMySocksRetrofit private val retrofit: Retrofit
+    @JustMySocksRetrofit private val retrofit: Retrofit,
+    private val moshi: Moshi
 ) {
     private val service by lazy { retrofit.create(JustMySocksService::class.java) }
+    private val adapter by lazy { moshi.adapter(JustMySocksDTO::class.java) }
 
     /**
      * 获取带宽信息
@@ -31,11 +36,21 @@ class JustMySocksRepository @Inject constructor(
         return try {
             val response = this.service.search(service, id)
             if (response.isSuccessful) {
-                val body = response.body()
-                if (body != null) {
-                    OperationResult.Success(body)
-                } else {
-                    OperationResult.Error("响应体为空")
+                val bodyString = response.body()?.string()
+                if (bodyString.isNullOrBlank()) {
+                    return OperationResult.Error("响应体为空")
+                }
+                try {
+                    val dto = adapter.fromJson(bodyString)
+                    if (dto != null) {
+                        OperationResult.Success(dto)
+                    } else {
+                        OperationResult.Error("解析结果为空")
+                    }
+                } catch (_: JsonDataException) {
+                    OperationResult.Error(bodyString)
+                } catch (_: JsonEncodingException) {
+                    OperationResult.Error(bodyString)
                 }
             } else {
                 OperationResult.Error("请求失败: ${response.code()}", response.code())

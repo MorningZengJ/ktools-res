@@ -1,6 +1,8 @@
 package com.morningzeng.ktools.service.sync
 
 import com.morningzeng.ktools.model.dto.SyncData
+import java.io.InputStream
+import java.io.OutputStream
 
 /**
  * 同步连接句柄
@@ -23,4 +25,11 @@ interface SyncConnection : AutoCloseable {
      * @return 接收到的 SyncData，或 null（连接正常关闭）
      */
     suspend fun receive(): SyncData?
+
+    /**
+     * 底层原始流（用于应用传输等非 SyncData 场景）
+     *
+     * 返回 Pair(inputStream, outputStream)，调用方不应与 [send]/[receive] 混用。
+     */
+    val rawStreams: Pair<InputStream, OutputStream>
 }

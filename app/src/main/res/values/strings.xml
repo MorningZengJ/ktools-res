@@ -406,4 +406,43 @@
     <string name="sync_result_tags_created_short">新建 %d 个</string>
     <string name="sync_result_tags_linked_short">关联 %d 条</string>
     <string name="sync_result_config_overwritten">已覆盖</string>
+
+    <!-- App Share -->
+    <string name="app_share_title">应用分享</string>
+    <string name="app_share_tab_apps">本机应用</string>
+    <string name="app_share_tab_transfer">传输</string>
+    <string name="app_share_search_hint">搜索应用名称或包名</string>
+    <string name="app_share_include_system">显示系统应用</string>
+    <string name="app_share_sort">排序方式</string>
+    <string name="app_share_selected_count">已选 %d 个应用</string>
+    <string name="app_share_selected_size">共 %s</string>
+    <string name="app_share_send">发送</string>
+    <string name="app_share_select_all">全选</string>
+    <string name="app_share_clear_selection">取消选择</string>
+    <string name="app_share_no_apps">未找到应用</string>
+    <string name="app_share_no_selection">请先选择要发送的应用</string>
+    <string name="app_share_send_action">发送应用</string>
+    <string name="app_share_send_description">将选中的应用发送到其他设备</string>
+    <string name="app_share_receive_action">接收应用</string>
+    <string name="app_share_receive_description">等待其他设备发送应用</string>
+    <string name="app_share_device_count">发现 %d 台设备</string>
+    <string name="app_share_connect">连接</string>
+    <string name="app_share_connecting">正在连接 %s…</string>
+    <string name="app_share_sending">正在发送到 %s</string>
+    <string name="app_share_sending_app">发送中: %s</string>
+    <string name="app_share_receiving">正在接收来自 %s 的应用</string>
+    <string name="app_share_receiving_app">接收中: %s</string>
+    <string name="app_share_progress">进度 %.0f%%</string>
+    <string name="app_share_complete_title">传输完成</string>
+    <string name="app_share_complete_sent">已发送 %d 个应用到 %s</string>
+    <string name="app_share_complete_received">已从 %s 接收 %d 个应用</string>
+    <string name="app_share_install">安装</string>
+    <string name="app_share_install_all">全部安装</string>
+    <string name="app_share_install_description">安装接收到的应用</string>
+    <string name="app_share_listening">等待连接中…</string>
+    <string name="app_share_error">错误: %s</string>
+    <string name="app_share_size_format">%s MB</string>
+    <string name="app_share_version">v%s</string>
+    <string name="app_share_system_app">系统</string>
+    <string name="app_share_bluetooth_slow_hint">蓝牙传输大文件较慢，建议使用 WiFi</string>
 </resources>

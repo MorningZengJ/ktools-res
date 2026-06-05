@@ -93,7 +93,8 @@ class MainActivity : ComponentActivity() {
                         containerColor = MaterialTheme.colorScheme.background
                     ) { innerPadding ->
                         AppNavGraph(
-                            modifier = Modifier.padding(innerPadding)
+                            modifier = Modifier.padding(innerPadding),
+                            settingsViewModel = settingsViewModel
                         )
                     }
                 }

@@ -1,6 +1,6 @@
 package com.morningzeng.ktools.service.retrofit
 
-import com.morningzeng.ktools.model.dto.JustMySocksDTO
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.POST
 import retrofit2.http.Query
@@ -15,6 +15,6 @@ interface JustMySocksService {
     suspend fun search(
         @Query("service") service: String,
         @Query("id") id: String
-    ): Response<JustMySocksDTO>
+    ): Response<ResponseBody>
 
 }

@@ -1,0 +1,224 @@
+package com.morningzeng.ktools.service.transfer
+
+import com.morningzeng.ktools.model.dto.AppInfo
+import com.morningzeng.ktools.model.dto.AppTransferRequest
+import com.morningzeng.ktools.utils.MoshiUtils
+import java.io.Closeable
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+/**
+ * 应用传输连接
+ *
+ * 封装底层流，实现 APK 文件的元数据交换和流式传输。
+ * 传输协议格式：
+ * ┌──────────────────────────────────────────┐
+ * │  元数据阶段:                               │
+ * │  Magic: "KTSY" (4B) + Version (1B)       │
+ * │  + Type: 0x02 (1B) + Length (4B)          │
+ * │  + AppTransferRequest JSON                │
+ * │                                            │
+ * │  文件阶段（每个 APK 顺序发送）:              │
+ * │  File Size: Long (8B) + File Data (流式)   │
+ * │  ...                                       │
+ * │  File Size: 0 (结束标记, 8B)                │
+ * └──────────────────────────────────────────┘
+ *
+ * @author Morning Zeng
+ * @since 2026-06-05
+ */
+class AppTransferConnection(
+    private val input: InputStream,
+    private val output: OutputStream
+) : Closeable {
+
+    companion object {
+        private val MAGIC = byteArrayOf('K'.code.toByte(), 'T'.code.toByte(), 'S'.code.toByte(), 'Y'.code.toByte())
+        private const val HEADER_SIZE = 10 // 4 (magic) + 1 (version) + 1 (type) + 4 (length)
+        private const val PROTOCOL_VERSION: Byte = 1
+        private const val MSG_TYPE_APP_TRANSFER: Byte = 0x02
+        private const val BUFFER_SIZE = 8192
+    }
+
+    /**
+     * 发送 Long (8 bytes, big-endian)
+     */
+    private fun writeLong(value: Long) {
+        val buffer = ByteBuffer.allocate(8).order(ByteOrder.BIG_ENDIAN).putLong(value).array()
+        output.write(buffer)
+    }
+
+    /**
+     * 发送应用传输请求及 APK 文件
+     *
+     * @param request 传输请求元数据
+     * @param apps 要发送的应用列表（包含 APK 路径信息）
+     * @param onProgress 进度回调 (appName, bytesSent, totalBytes)
+     */
+    suspend fun sendTransfer(
+        request: AppTransferRequest,
+        apps: List<AppInfo>,
+        onProgress: (String, Long, Long) -> Unit = { _, _, _ -> }
+    ) {
+        // 1. 发送元数据
+        val json = MoshiUtils.toJson(request)
+        val payload = json.toByteArray(Charsets.UTF_8)
+
+        val header = ByteBuffer.allocate(HEADER_SIZE).apply {
+            order(ByteOrder.BIG_ENDIAN)
+            put(MAGIC)
+            put(PROTOCOL_VERSION)
+            put(MSG_TYPE_APP_TRANSFER)
+            putInt(payload.size)
+        }.array()
+
+        output.write(header)
+        output.write(payload)
+        output.flush()
+
+        // 2. 逐个发送 APK 文件
+        val totalSize = apps.sumOf { it.apkSize }
+        var sentTotal = 0L
+
+        for (app in apps) {
+            val file = File(app.apkPath)
+            if (!file.exists()) {
+                writeLong(0L)
+                output.flush()
+                continue
+            }
+
+            writeLong(file.length())
+
+            file.inputStream().use { fis ->
+                val buffer = ByteArray(BUFFER_SIZE)
+                var bytesRead: Int
+                while (fis.read(buffer).also { bytesRead = it } != -1) {
+                    output.write(buffer, 0, bytesRead)
+                    sentTotal += bytesRead
+                    onProgress(app.appName, sentTotal, totalSize)
+                }
+            }
+            output.flush()
+        }
+
+        // 3. 发送结束标记
+        writeLong(0L)
+        output.flush()
+    }
+
+    /**
+     * 接收应用传输请求及 APK 文件
+     *
+     * @param targetDir APK 文件保存目录
+     * @param onProgress 进度回调 (appName, bytesReceived, totalBytes)
+     * @return Pair(传输请求元数据, 接收的 APK 文件列表)
+     * @throws IllegalStateException 协议错误或数据不完整
+     */
+    suspend fun receiveTransfer(
+        targetDir: File,
+        onProgress: (String, Long, Long) -> Unit = { _, _, _ -> }
+    ): Pair<AppTransferRequest, List<File>> {
+        // 1. 读取并解析元数据
+        val header = ByteArray(HEADER_SIZE)
+        val headerRead = readFully(header)
+        if (headerRead != HEADER_SIZE) {
+            throw IllegalStateException("协议头读取不完整: 期望 $HEADER_SIZE 字节，实际 $headerRead 字节")
+        }
+
+        for (i in MAGIC.indices) {
+            if (header[i] != MAGIC[i]) {
+                throw IllegalStateException("应用传输协议 Magic Bytes 不匹配")
+            }
+        }
+
+        val version = header[4]
+        if (version > PROTOCOL_VERSION) {
+            throw IllegalStateException("不支持的应用传输协议版本: $version")
+        }
+
+        val msgType = header[5]
+        if (msgType != MSG_TYPE_APP_TRANSFER) {
+            throw IllegalStateException("无效的消息类型: $msgType")
+        }
+
+        val payloadLength = ByteBuffer.wrap(header, 6, 4).order(ByteOrder.BIG_ENDIAN).int
+        if (payloadLength <= 0) {
+            throw IllegalStateException("无效的 payload 长度: $payloadLength")
+        }
+
+        val payload = ByteArray(payloadLength)
+        val payloadRead = readFully(payload)
+        if (payloadRead != payloadLength) {
+            throw IllegalStateException("payload 读取不完整: 期望 $payloadLength 字节，实际 $payloadRead 字节")
+        }
+
+        val request = MoshiUtils.fromJson<AppTransferRequest>(String(payload, Charsets.UTF_8))
+            ?: throw IllegalStateException("AppTransferRequest 解析失败")
+
+        // 2. 确保目标目录存在
+        if (!targetDir.exists()) {
+            targetDir.mkdirs()
+        }
+
+        // 3. 逐个接收文件
+        val totalSize = request.apps.sumOf { it.apkSize }
+        var receivedTotal = 0L
+        val receivedFiles = mutableListOf<File>()
+
+        for (expectedApp in request.apps) {
+            val fileSize = readLong()
+            if (fileSize == 0L) continue
+
+            val targetFile = File(targetDir, "${expectedApp.packageName}_${expectedApp.versionCode}.apk")
+            targetFile.outputStream().use { fos ->
+                var remaining = fileSize
+                val buffer = ByteArray(BUFFER_SIZE)
+                while (remaining > 0) {
+                    val toRead = minOf(buffer.size.toLong(), remaining).toInt()
+                    val read = input.read(buffer, 0, toRead)
+                    if (read == -1) throw IOException("连接中断，文件接收不完整")
+                    fos.write(buffer, 0, read)
+                    remaining -= read
+                    receivedTotal += read
+                    onProgress(expectedApp.appName, receivedTotal, totalSize)
+                }
+            }
+            receivedFiles.add(targetFile)
+        }
+
+        return request to receivedFiles
+    }
+
+    /**
+     * 读取 Long (8 bytes, big-endian)
+     */
+    private fun readLong(): Long {
+        val buffer = ByteArray(8)
+        val read = readFully(buffer)
+        if (read != 8) throw IOException("读取 Long 失败: 期望 8 字节，实际 $read 字节")
+        return ByteBuffer.wrap(buffer).order(ByteOrder.BIG_ENDIAN).long
+    }
+
+    /**
+     * 尽可能读取指定字节数
+     */
+    private fun readFully(buffer: ByteArray): Int {
+        var offset = 0
+        while (offset < buffer.size) {
+            val read = input.read(buffer, offset, buffer.size - offset)
+            if (read == -1) break
+            offset += read
+        }
+        return offset
+    }
+
+    override fun close() {
+        try { input.close() } catch (_: Exception) {}
+        try { output.close() } catch (_: Exception) {}
+    }
+}

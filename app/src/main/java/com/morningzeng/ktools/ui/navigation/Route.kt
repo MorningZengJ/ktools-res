@@ -14,6 +14,7 @@ sealed class Route(val pattern: String) {
     data object TagManager : Route("tag_manager")
     data object JustMySocks : Route("just_my_socks")
     data object Sync : Route("sync")
+    data object AppShare : Route("app_share")
     data object Settings : Route("settings")
 
     // 子页面

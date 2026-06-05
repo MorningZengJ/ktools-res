@@ -8,6 +8,8 @@ import com.morningzeng.ktools.service.sync.SyncConnection
 import com.morningzeng.ktools.service.sync.SyncProtocol
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.InputStream
+import java.io.OutputStream
 
 /**
  * 蓝牙同步连接句柄
@@ -47,6 +49,9 @@ class BtSyncConnection(
             data
         }
     }
+
+    override val rawStreams: Pair<InputStream, OutputStream>
+        get() = socket.inputStream to socket.outputStream
 
     override fun close() {
         try {

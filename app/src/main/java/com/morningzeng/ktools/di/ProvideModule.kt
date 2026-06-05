@@ -63,6 +63,10 @@ object ProvideModule {
 
     @Provides
     @Singleton
+    fun provideMoshi(): Moshi = Moshi.Builder().build()
+
+    @Provides
+    @Singleton
     fun provideOkhttpClient(): OkHttpClient {
         return OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
@@ -76,14 +80,13 @@ object ProvideModule {
     @JustMySocksRetrofit
     fun provideJustMySocksRetrofit(
         okHttpClient: OkHttpClient,
-        dynamicBaseUrlInterceptor: DynamicBaseUrlInterceptor
+        dynamicBaseUrlInterceptor: DynamicBaseUrlInterceptor,
+        moshi: Moshi
     ): Retrofit {
         val client = okHttpClient.newBuilder()
             .addInterceptor(dynamicBaseUrlInterceptor)
             .build()
 
-        // baseUrl 使用占位符，实际 URL 由 DynamicBaseUrlInterceptor 动态设置
-        val moshi = Moshi.Builder().build()
         return Retrofit.Builder()
             .baseUrl("https://${Constants.DEFAULT_JUST_MY_SOCKS_HOST}/")
             .client(client)
