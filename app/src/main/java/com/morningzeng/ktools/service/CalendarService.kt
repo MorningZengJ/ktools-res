@@ -97,6 +97,56 @@ class CalendarService @Inject constructor() {
     }
 
     /**
+     * 判断循环是否已用尽
+     *
+     * @param repeatCount 循环次数（null/0 = 无限循环）
+     * @return true 表示已用尽，不再计算距离
+     */
+    private fun isRepeatExhausted(
+        year: Int?,
+        month: Int?,
+        day: Int?,
+        calendarType: CalendarType,
+        repeatType: RepeatType,
+        repeatInterval: Int?,
+        repeatCount: Int?,
+        now: LocalDate
+    ): Boolean {
+        if (repeatCount == null || repeatCount <= 0) return false
+        if (year == null || month == null || day == null) return false
+
+        val startDate = if (calendarType == CalendarType.LUNAR) {
+            ChineseCalendar(year, month, day, CalendarType.LUNAR).date
+        } else {
+            LocalDate.of(year, month, day)
+        }
+
+        if (now.isBefore(startDate)) return false
+
+        val currentOccurrence = when (repeatType) {
+            RepeatType.YEARLY -> now.year - startDate.year + 1
+            RepeatType.MONTHLY -> {
+                val monthsDiff = (now.year - startDate.year) * 12 + (now.monthValue - startDate.monthValue)
+                monthsDiff + 1
+            }
+            RepeatType.WEEKLY -> {
+                val daysBetween = now.toEpochDay() - startDate.toEpochDay()
+                (daysBetween / 7 + 1).toInt()
+            }
+            RepeatType.DAILY -> {
+                (now.toEpochDay() - startDate.toEpochDay() + 1).toInt()
+            }
+            RepeatType.CUSTOM -> {
+                if (repeatInterval == null || repeatInterval <= 0) return false
+                val daysBetween = now.toEpochDay() - startDate.toEpochDay()
+                (daysBetween / repeatInterval + 1).toInt()
+            }
+        }
+
+        return currentOccurrence > repeatCount
+    }
+
+    /**
      * 计算距离天数
      */
     fun calculateDistance(
@@ -107,8 +157,12 @@ class CalendarService @Inject constructor() {
         repeatType: RepeatType = RepeatType.YEARLY,
         repeatInterval: Int? = null,
         dayOfWeek: DayOfWeek? = null,
+        repeatCount: Int? = null,
         now: LocalDate = LocalDate.now()
     ): Int {
+        if (isRepeatExhausted(year, month, day, calendarType, repeatType, repeatInterval, repeatCount, now)) {
+            return -1
+        }
         return when (repeatType) {
             RepeatType.YEARLY -> calculateYearlyDistance(year, month, day, calendarType, now)
             RepeatType.MONTHLY -> calculateMonthlyDistance(day, calendarType, now)
@@ -307,10 +361,11 @@ class CalendarService @Inject constructor() {
         calendarType: CalendarType,
         repeatType: RepeatType = RepeatType.YEARLY,
         repeatInterval: Int? = null,
-        dayOfWeek: DayOfWeek? = null
+        dayOfWeek: DayOfWeek? = null,
+        repeatCount: Int? = null
     ): String {
         val now = LocalDate.now()
-        val distance = calculateDistance(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, now)
+        val distance = calculateDistance(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount, now)
 
         val anniversary = if (year == null || month == null || day == null || repeatType != RepeatType.YEARLY) "" else {
             val targetYear = calculateTargetYear(year, month, day, calendarType, now)
@@ -336,10 +391,11 @@ class CalendarService @Inject constructor() {
         calendarType: CalendarType,
         repeatType: RepeatType = RepeatType.YEARLY,
         repeatInterval: Int? = null,
-        dayOfWeek: DayOfWeek? = null
+        dayOfWeek: DayOfWeek? = null,
+        repeatCount: Int? = null
     ): String {
         val now = LocalDate.now()
-        val distance = calculateDistance(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, now)
+        val distance = calculateDistance(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount, now)
 
         val anniversary = if (year == null || month == null || day == null || repeatType != RepeatType.YEARLY) "" else {
             val targetYear = calculateTargetYear(year, month, day, calendarType, now)
@@ -389,13 +445,14 @@ class CalendarService @Inject constructor() {
         calendarType: CalendarType,
         repeatType: RepeatType = RepeatType.YEARLY,
         repeatInterval: Int? = null,
-        dayOfWeek: DayOfWeek? = null
+        dayOfWeek: DayOfWeek? = null,
+        repeatCount: Int? = null
     ): Pair<String, String> {
         val now = LocalDate.now()
-        val distance = calculateDistance(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, now)
+        val distance = calculateDistance(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount, now)
 
         // 第一行：日期信息
-        val dateLine = buildDateLine(year, month, day, tags, calendarType, repeatType, repeatInterval, dayOfWeek)
+        val dateLine = buildDateLine(year, month, day, tags, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount)
 
         // 第二行：情境文案
         val contextLine = buildContextLine(title, year, month, day, tags, calendarType, repeatType, repeatInterval, dayOfWeek, distance, now)
@@ -414,15 +471,17 @@ class CalendarService @Inject constructor() {
         calendarType: CalendarType,
         repeatType: RepeatType,
         repeatInterval: Int?,
-        dayOfWeek: DayOfWeek?
+        dayOfWeek: DayOfWeek?,
+        repeatCount: Int?
     ): String {
         // 续订类特殊处理
         if (tags.any { it.name == TAG_NAME_SUBSCRIPTION }) {
-            return if (month != null && day != null) "每月${month}月${day}日" else ""
+            val base = if (month != null && day != null) "每月${month}月${day}日" else ""
+            return appendRepeatCountSuffix(base, repeatCount)
         }
 
         // 根据周期类型显示
-        return when (repeatType) {
+        val base = when (repeatType) {
             RepeatType.YEARLY -> {
                 if (month == null || day == null) return ""
                 if (calendarType == CalendarType.LUNAR) {
@@ -449,6 +508,19 @@ class CalendarService @Inject constructor() {
                 if (repeatInterval == null) return ""
                 "每${repeatInterval}天"
             }
+        }
+
+        return appendRepeatCountSuffix(base, repeatCount)
+    }
+
+    /**
+     * 追加循环次数后缀
+     */
+    private fun appendRepeatCountSuffix(base: String, repeatCount: Int?): String {
+        if (base.isEmpty()) return base
+        return when {
+            repeatCount == null || repeatCount <= 0 -> base
+            else -> "$base，共${repeatCount}次"
         }
     }
 
@@ -656,7 +728,8 @@ class CalendarService @Inject constructor() {
             calculateDistance(
                 holiday.year, holiday.month, holiday.day,
                 holiday.calendarType, holiday.repeatType,
-                holiday.repeatInterval, holiday.dayOfWeek
+                holiday.repeatInterval, holiday.dayOfWeek,
+                holiday.repeatCount
             ) == 0
         }
 
@@ -680,7 +753,8 @@ class CalendarService @Inject constructor() {
             val distance = calculateDistance(
                 holiday.year, holiday.month, holiday.day,
                 holiday.calendarType, holiday.repeatType,
-                holiday.repeatInterval, holiday.dayOfWeek
+                holiday.repeatInterval, holiday.dayOfWeek,
+                holiday.repeatCount
             )
             if (distance in 1..7) holiday to distance else null
         }.sortedBy { it.second }

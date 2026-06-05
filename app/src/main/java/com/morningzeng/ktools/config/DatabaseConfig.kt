@@ -22,7 +22,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  */
 @Database(
     entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class DatabaseConfig : RoomDatabase() {
@@ -145,6 +145,18 @@ abstract class DatabaseConfig : RoomDatabase() {
             }
         }
 
+        /**
+         * 迁移 v4 → v5：循环次数支持
+         *
+         * 新增字段：
+         * - repeat_count: 循环次数（null 表示无限循环，正整数表示重复 N 次后停止）
+         */
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE holiday ADD COLUMN repeat_count INTEGER")
+            }
+        }
+
         fun getDatabase(context: Context, passphrase: String): DatabaseConfig {
             return INSTANCE ?: synchronized(this) {
                 val build = Room.databaseBuilder(
@@ -153,7 +165,7 @@ abstract class DatabaseConfig : RoomDatabase() {
                     "k_tools"
                 )
                     .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                 INSTANCE = build

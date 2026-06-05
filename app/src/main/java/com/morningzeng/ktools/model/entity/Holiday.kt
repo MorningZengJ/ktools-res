@@ -32,6 +32,7 @@ data class Holiday(
     @ColumnInfo(name = "repeat_type") var repeatType: RepeatType = RepeatType.YEARLY,
     @ColumnInfo(name = "repeat_interval") var repeatInterval: Int? = null,
     @ColumnInfo(name = "day_of_week") var dayOfWeek: DayOfWeek? = null,
+    @ColumnInfo(name = "repeat_count") var repeatCount: Int? = null,
     @ColumnInfo(name = "sync_id") var syncId: String = "",
     @ColumnInfo(name = "updated_at") var updatedAt: Long = 0L
 ) : Parcelable {
@@ -46,6 +47,7 @@ data class Holiday(
         repeatType = RepeatType.valueOf(parcel.readString().toString()),
         repeatInterval = parcel.readValue(Int::class.java.classLoader) as? Int,
         dayOfWeek = parcel.readString()?.let { DayOfWeek.valueOf(it) },
+        repeatCount = parcel.readValue(Int::class.java.classLoader) as? Int,
         syncId = parcel.readString().toString(),
         updatedAt = parcel.readLong()
     )
@@ -60,6 +62,7 @@ data class Holiday(
         parcel.writeString(repeatType.name)
         parcel.writeValue(repeatInterval)
         parcel.writeString(dayOfWeek?.name)
+        parcel.writeValue(repeatCount)
         parcel.writeString(syncId)
         parcel.writeLong(updatedAt)
     }
@@ -88,7 +91,8 @@ data class Holiday(
             calendarType: CalendarType,
             repeatType: RepeatType = RepeatType.YEARLY,
             repeatInterval: Int? = null,
-            dayOfWeek: DayOfWeek? = null
+            dayOfWeek: DayOfWeek? = null,
+            repeatCount: Int? = null
         ): Holiday = Holiday(
             syncId = UUID.randomUUID().toString(),
             updatedAt = System.currentTimeMillis(),
@@ -99,7 +103,8 @@ data class Holiday(
             calendarType = calendarType,
             repeatType = repeatType,
             repeatInterval = repeatInterval,
-            dayOfWeek = dayOfWeek
+            dayOfWeek = dayOfWeek,
+            repeatCount = repeatCount
         )
     }
 }

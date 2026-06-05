@@ -262,6 +262,12 @@
     <!-- Holiday Editor -->
     <string name="holiday_editor_repeat_type">周期类型</string>
     <string name="holiday_editor_repeat_interval">间隔天数</string>
+    <string name="holiday_editor_repeat_count">重复次数</string>
+    <string name="holiday_editor_repeat_count_infinite">无限</string>
+    <string name="holiday_editor_repeat_count_finite">有限</string>
+    <string name="holiday_editor_repeat_count_suffix">次</string>
+    <string name="holiday_editor_repeat_count_hint">输入重复次数</string>
+    <string name="holiday_date_line_repeat_count_format">，共%1$d次</string>
 
     <!-- Notification -->
     <string name="notification_channel_name">节日提醒</string>

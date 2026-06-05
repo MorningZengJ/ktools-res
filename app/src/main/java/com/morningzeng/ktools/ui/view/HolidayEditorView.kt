@@ -64,6 +64,8 @@ fun HolidayEditorView(
         var repeatType by remember { mutableStateOf(holiday.repeatType) }
         var repeatInterval by remember { mutableStateOf(holiday.repeatInterval?.toString() ?: "") }
         var dayOfWeek by remember { mutableStateOf(holiday.dayOfWeek) }
+        var repeatCountEnabled by remember { mutableStateOf(holiday.repeatCount != null && (holiday.repeatCount ?: 0) > 0) }
+        var repeatCount by remember { mutableStateOf(holiday.repeatCount?.toString() ?: "") }
 
         // 当 holidayTags 更新时同步
         LaunchedEffect(holidayTags) {
@@ -123,6 +125,23 @@ fun HolidayEditorView(
                                 else -> {}
                             }
                         }
+                    )
+
+                    Spacer(modifier = Modifier.height(Dimens.spacingMd))
+
+                    // 重复次数配置
+                    RepeatCountSelector(
+                        enabled = repeatCountEnabled,
+                        count = repeatCount,
+                        onEnabledChanged = { enabled ->
+                            repeatCountEnabled = enabled
+                            if (!enabled) {
+                                repeatCount = ""
+                            } else if (repeatCount.isBlank()) {
+                                repeatCount = "1"
+                            }
+                        },
+                        onCountChanged = { repeatCount = it }
                     )
 
                     Spacer(modifier = Modifier.height(Dimens.spacingMd))
@@ -215,6 +234,11 @@ fun HolidayEditorView(
                         val interval = if (repeatType == RepeatType.CUSTOM) {
                             repeatInterval.toIntOrNull() ?: 7
                         } else null
+                        val finalRepeatCount = if (repeatCountEnabled) {
+                            repeatCount.toIntOrNull()?.takeIf { it > 0 }
+                        } else {
+                            null
+                        }
 
                         if (holidayId!! > 0) {
                             viewModel.updateHoliday(
@@ -223,6 +247,7 @@ fun HolidayEditorView(
                                     repeatType = repeatType,
                                     repeatInterval = interval,
                                     dayOfWeek = dayOfWeek,
+                                    repeatCount = finalRepeatCount,
                                     updatedAt = System.currentTimeMillis()
                                 ),
                                 tagIds = tagIds
@@ -237,7 +262,8 @@ fun HolidayEditorView(
                                     calendarType = holiday.calendarType,
                                     repeatType = repeatType,
                                     repeatInterval = interval,
-                                    dayOfWeek = dayOfWeek
+                                    dayOfWeek = dayOfWeek,
+                                    repeatCount = finalRepeatCount
                                 ),
                                 tagIds = tagIds
                             )
@@ -335,6 +361,72 @@ private fun DayOfWeekSelector(
                 onClick = { onDayChanged(day) },
                 selected = selectedDay == day,
                 label = { Text(label, style = MaterialTheme.typography.labelMedium) }
+            )
+        }
+    }
+}
+
+/**
+ * 重复次数选择器
+ */
+@Composable
+private fun RepeatCountSelector(
+    enabled: Boolean,
+    count: String,
+    onEnabledChanged: (Boolean) -> Unit,
+    onCountChanged: (String) -> Unit
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+    ) {
+        Text(
+            text = stringResource(R.string.holiday_editor_repeat_count),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilterChip(
+                selected = !enabled,
+                onClick = { onEnabledChanged(false) },
+                label = {
+                    Text(
+                        text = stringResource(R.string.holiday_editor_repeat_count_infinite),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            )
+            FilterChip(
+                selected = enabled,
+                onClick = { onEnabledChanged(true) },
+                label = {
+                    Text(
+                        text = stringResource(R.string.holiday_editor_repeat_count_finite),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            )
+        }
+
+        AnimatedVisibility(visible = enabled) {
+            OutlinedTextField(
+                value = count,
+                onValueChange = { newValue ->
+                    if (newValue.all { it.isDigit() }) {
+                        onCountChanged(newValue)
+                    }
+                },
+                label = { Text(stringResource(R.string.holiday_editor_repeat_count_hint)) },
+                suffix = { Text(stringResource(R.string.holiday_editor_repeat_count_suffix)) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                )
             )
         }
     }

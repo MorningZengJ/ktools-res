@@ -108,7 +108,11 @@ class HolidayViewModel @Inject constructor(
                 val holidayTagIds = holidayTags.map { it.id }.toSet()
                 selectedTagIds.all { it in holidayTagIds }
             }
-            matchesQuery && matchesTags
+            // 过滤掉循环已用尽的节假日（距离为 -1）
+            val isNotExhausted = if (holiday.id > 0) {
+                calculateDistance(holiday) >= 0
+            } else true
+            matchesQuery && matchesTags && isNotExhausted
         }
     }
         .stateIn(
@@ -392,7 +396,8 @@ class HolidayViewModel @Inject constructor(
             holiday.calendarType,
             holiday.repeatType,
             holiday.repeatInterval,
-            holiday.dayOfWeek
+            holiday.dayOfWeek,
+            holiday.repeatCount
         )
     }
 
@@ -407,7 +412,8 @@ class HolidayViewModel @Inject constructor(
             holiday.calendarType,
             holiday.repeatType,
             holiday.repeatInterval,
-            holiday.dayOfWeek
+            holiday.dayOfWeek,
+            holiday.repeatCount
         )
     }
 
@@ -441,7 +447,8 @@ class HolidayViewModel @Inject constructor(
             holiday.calendarType,
             holiday.repeatType,
             holiday.repeatInterval,
-            holiday.dayOfWeek
+            holiday.dayOfWeek,
+            holiday.repeatCount
         )
     }
 
