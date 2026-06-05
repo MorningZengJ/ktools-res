@@ -26,9 +26,9 @@ import com.morningzeng.ktools.vm.MainViewModel
  */
 @Composable
 fun JustMySocksEditorView(
-    mainViewModel: MainViewModel,
     viewModel: JustMySocksViewModel = hiltViewModel()
 ) {
+    val mainViewModel: MainViewModel = hiltViewModel()
     val navController = LocalNavController.current
     val editorTitle = stringResource(R.string.jms_editor_title)
 

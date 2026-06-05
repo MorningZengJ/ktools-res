@@ -48,9 +48,9 @@ import com.morningzeng.ktools.vm.SettingsViewModel
  */
 @Composable
 fun SettingsView(
-    mainViewModel: MainViewModel,
     settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
+    val mainViewModel: MainViewModel = hiltViewModel()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val exportState by settingsViewModel.exportState.collectAsState()

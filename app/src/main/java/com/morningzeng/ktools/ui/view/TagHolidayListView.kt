@@ -33,7 +33,6 @@ import com.morningzeng.ktools.ui.compose.TagSelectionDialog
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.ui.view.holiday.TagDisplayChip
-import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.TagHolidayListViewModel
 import kotlinx.coroutines.launch
 
@@ -47,7 +46,6 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun TagHolidayListView(
-    mainViewModel: MainViewModel,
     tagId: Long,
     tagName: String,
     viewModel: TagHolidayListViewModel = hiltViewModel()

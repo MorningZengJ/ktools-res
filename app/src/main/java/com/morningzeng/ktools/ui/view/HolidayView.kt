@@ -32,6 +32,7 @@ import com.morningzeng.ktools.ui.view.holiday.SearchResultCount
 import com.morningzeng.ktools.ui.view.holiday.SwipeItem
 import com.morningzeng.ktools.ui.view.holiday.TagFilter
 import com.morningzeng.ktools.ui.navigation.LocalNavController
+import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.ui.view.holiday.VirtualHolidayItem
 import com.morningzeng.ktools.vm.HolidayViewModel
 import com.morningzeng.ktools.vm.MainViewModel
@@ -47,9 +48,9 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HolidayView(
-    mainViewModel: MainViewModel,
     viewModel: HolidayViewModel = hiltViewModel()
 ) {
+    val mainViewModel: MainViewModel = hiltViewModel()
     val navController = LocalNavController.current
     val holidays by viewModel.displayHolidays.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
@@ -207,7 +208,7 @@ fun HolidayView(
             ) {
                 DraggableFloatingButton(
                     modifier = Modifier,
-                    onClick = { navController.navigate("holiday_editor") }
+                    onClick = { navController.navigate(Route.HolidayEditor.createRoute()) }
                 ) {
                     Icon(
                         Icons.Outlined.Add,

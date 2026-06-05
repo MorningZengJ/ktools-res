@@ -6,7 +6,7 @@ import androidx.navigation.NavHostController
 /**
  * 全局 NavController CompositionLocal
  *
- * 由 MainActivity 提供，避免在 ViewModel 中持有 NavHostController 导致内存泄漏。
+ * 由 MainActivity 提供，使用 staticCompositionLocalOf 避免不必要的重组。
  *
  * @author Morning Zeng
  * @since 2026-06-05

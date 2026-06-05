@@ -6,18 +6,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Menu
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.TopBarTitleData
 import com.morningzeng.ktools.ui.theme.AnimationDurations
 
@@ -33,7 +28,7 @@ fun ModernTopBar(
     title: String,
     titleData: TopBarTitleData,
     currentRoute: String?,
-    onMenuClick: () -> Unit
+    onNavigate: (String) -> Unit
 ) {
     TopAppBar(
         title = {
@@ -87,19 +82,9 @@ fun ModernTopBar(
                 }
             }
         },
-        navigationIcon = {
-            IconButton(
-                onClick = onMenuClick,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .clip(RoundedCornerShape(12.dp))
-            ) {
-                Icon(
-                    Icons.Filled.Menu,
-                    contentDescription = stringResource(R.string.cd_menu),
-                    tint = MaterialTheme.colorScheme.onBackground
-                )
-            }
+        actions = {
+            AvatarMenu(onNavigate = onNavigate)
+            Spacer(modifier = Modifier.width(8.dp))
         },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,

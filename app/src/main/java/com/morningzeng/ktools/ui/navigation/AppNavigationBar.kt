@@ -1,0 +1,70 @@
+package com.morningzeng.ktools.ui.navigation
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import com.morningzeng.ktools.enums.DrawerNavigationEnum
+
+/**
+ * 底部导航栏
+ *
+ * @author Morning Zeng
+ * @since 2026-06-05
+ */
+data class BottomNavItem(
+    val nav: DrawerNavigationEnum,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+)
+
+@Composable
+fun AppNavigationBar(
+    currentRoute: String?,
+    onNavigate: (String) -> Unit
+) {
+    val items = listOf(
+        BottomNavItem(DrawerNavigationEnum.Holiday, Icons.Outlined.DateRange, Icons.Filled.DateRange),
+        BottomNavItem(DrawerNavigationEnum.TagManager, Icons.Outlined.Star, Icons.Filled.Star),
+        BottomNavItem(DrawerNavigationEnum.JustMySocks, Icons.Outlined.Info, Icons.Filled.Info),
+    )
+
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp
+    ) {
+        items.forEach { item ->
+            val selected = currentRoute == item.nav.route
+            NavigationBarItem(
+                selected = selected,
+                onClick = { onNavigate(item.nav.route) },
+                icon = {
+                    Icon(
+                        imageVector = if (selected) item.selectedIcon else item.icon,
+                        contentDescription = item.nav.title
+                    )
+                },
+                label = {
+                    Text(
+                        text = item.nav.title,
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
+        }
+    }
+}

@@ -11,23 +11,21 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.morningzeng.ktools.ui.navigation.AppNavGraph
-import com.morningzeng.ktools.ui.navigation.DrawerContent
+import com.morningzeng.ktools.ui.navigation.AppNavigationBar
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.navigation.ModernTopBar
 import com.morningzeng.ktools.ui.theme.KToolsTheme
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.SettingsViewModel
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -48,59 +46,56 @@ class MainActivity : ComponentActivity() {
             val dynamicColor by settingsViewModel.dynamicColor.collectAsState()
 
             KToolsTheme(themeMode = themeMode, dynamicColor = dynamicColor) {
-                val drawerState = rememberDrawerState(DrawerValue.Closed)
-                val coroutineScope = rememberCoroutineScope()
                 val viewModel = hiltViewModel<MainViewModel>()
                 val topBarTitle by viewModel.topBarTitle.collectAsState()
                 val topBarTitleData by viewModel.topBarTitleData.collectAsState()
                 val currentRoute by viewModel.currentRoute.collectAsState()
                 val navController = rememberNavController()
 
+                // 跟踪当前路由
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                LaunchedEffect(navBackStackEntry) {
+                    viewModel.updateCurrentRoute(navBackStackEntry?.destination?.route)
+                }
+
                 CompositionLocalProvider(LocalNavController provides navController) {
-                    ModalNavigationDrawer(
-                        drawerState = drawerState,
-                        drawerContent = {
-                            ModalDrawerSheet(
-                                drawerContainerColor = MaterialTheme.colorScheme.surface,
-                                drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
-                            ) {
-                                DrawerContent(
-                                    viewModel = viewModel,
-                                    onNavigate = { route ->
-                                        navController.navigate(route) {
-                                            popUpTo(navController.graph.findStartDestination().id) {
-                                                saveState = true
-                                            }
-                                            launchSingleTop = true
-                                            restoreState = true
+                    Scaffold(
+                        topBar = {
+                            ModernTopBar(
+                                title = topBarTitle,
+                                titleData = topBarTitleData,
+                                currentRoute = currentRoute,
+                                onNavigate = { route ->
+                                    navController.navigate(route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
                                         }
-                                        coroutineScope.launch { drawerState.close() }
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
-                                )
-                            }
+                                }
+                            )
                         },
-                        content = {
-                            Scaffold(
-                                topBar = {
-                                    ModernTopBar(
-                                        title = topBarTitle,
-                                        titleData = topBarTitleData,
-                                        currentRoute = currentRoute,
-                                        onMenuClick = {
-                                            coroutineScope.launch { drawerState.open() }
+                        bottomBar = {
+                            AppNavigationBar(
+                                currentRoute = currentRoute,
+                                onNavigate = { route ->
+                                    navController.navigate(route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
                                         }
-                                    )
-                                },
-                                containerColor = MaterialTheme.colorScheme.background
-                            ) { innerPadding ->
-                                AppNavGraph(
-                                    modifier = Modifier.padding(innerPadding),
-                                    mainViewModel = viewModel,
-                                    settingsViewModel = settingsViewModel
-                                )
-                            }
-                        }
-                    )
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            )
+                        },
+                        containerColor = MaterialTheme.colorScheme.background
+                    ) { innerPadding ->
+                        AppNavGraph(
+                            modifier = Modifier.padding(innerPadding)
+                        )
+                    }
                 }
             }
         }

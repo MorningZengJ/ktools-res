@@ -32,6 +32,7 @@ import com.morningzeng.ktools.model.dto.JustMySocksDTO
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.ui.compose.LinearProgressIndicatorText
 import com.morningzeng.ktools.ui.navigation.LocalNavController
+import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.JustMySocksViewModel
 import com.morningzeng.ktools.vm.MainViewModel
@@ -45,9 +46,9 @@ import kotlinx.coroutines.flow.collectLatest
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JustMySocksView(
-    mainViewModel: MainViewModel,
     viewModel: JustMySocksViewModel = hiltViewModel()
 ) {
+    val mainViewModel: MainViewModel = hiltViewModel()
     val navController = LocalNavController.current
     var error by remember { mutableStateOf<String?>(null) }
     var showError by remember { mutableStateOf(false) }
@@ -142,7 +143,7 @@ fun JustMySocksView(
 
         DraggableFloatingButton(
             modifier = Modifier,
-            onClick = { navController.navigate("just_my_socks_editor") }
+            onClick = { navController.navigate(Route.JustMySocksEditor.createRoute()) }
         ) {
             Icon(
                 Icons.Outlined.Edit,

@@ -50,9 +50,9 @@ import com.morningzeng.ktools.vm.SyncViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SyncView(
-    mainViewModel: MainViewModel,
     syncViewModel: SyncViewModel = hiltViewModel()
 ) {
+    val mainViewModel: MainViewModel = hiltViewModel()
     val context = LocalContext.current
     val discoveredDevices by syncViewModel.discoveredDevices.collectAsState()
     val syncState by syncViewModel.syncState.collectAsState()

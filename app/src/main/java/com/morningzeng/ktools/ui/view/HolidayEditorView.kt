@@ -44,10 +44,10 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun HolidayEditorView(
-    mainViewModel: MainViewModel,
     holidayId: Long?,
     viewModel: HolidayViewModel = hiltViewModel()
 ) {
+    val mainViewModel: MainViewModel = hiltViewModel()
     val navController = LocalNavController.current
     val holidayN by viewModel.holiday.collectAsState()
     val holidayTags by viewModel.holidayTags.collectAsState()

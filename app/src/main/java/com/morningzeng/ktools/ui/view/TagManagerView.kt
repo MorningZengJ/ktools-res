@@ -30,11 +30,11 @@ import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.ui.compose.SelectableItem
 import com.morningzeng.ktools.ui.compose.SelectionToolbar
 import com.morningzeng.ktools.ui.navigation.LocalNavController
+import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.TagViewModel
 import kotlinx.coroutines.launch
-import java.net.URLEncoder
 
 /**
  * 标签管理页面
@@ -44,9 +44,9 @@ import java.net.URLEncoder
  */
 @Composable
 fun TagManagerView(
-    mainViewModel: MainViewModel,
     viewModel: TagViewModel = hiltViewModel()
 ) {
+    val mainViewModel: MainViewModel = hiltViewModel()
     val navController = LocalNavController.current
     val tags by viewModel.allTags.collectAsState()
     val holidayCounts by viewModel.tagHolidayCounts.collectAsState()
@@ -154,7 +154,7 @@ fun TagManagerView(
                                 isSelectionMode = isSelectionMode,
                                 onClick = {
                                     navController.navigate(
-                                        "tag_holiday_list/${tag.id}/${URLEncoder.encode(tag.name, "UTF-8")}"
+                                        Route.TagHolidayList.createRoute(tag.id, tag.name)
                                     )
                                 },
                                 onEdit = { editingTag = tag },
