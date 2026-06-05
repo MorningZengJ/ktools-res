@@ -24,17 +24,17 @@ import java.util.UUID
 @JsonClass(generateAdapter = true)
 data class Holiday(
     @PrimaryKey(autoGenerate = true) var id: Long = 0,
-    @ColumnInfo(name = "title") var title: String = "",
-    @ColumnInfo(name = "year") var year: Int? = null,
-    @ColumnInfo(name = "month") var month: Int? = null,
-    @ColumnInfo(name = "day") var day: Int? = null,
-    @ColumnInfo(name = "calendar_type") var calendarType: CalendarType = CalendarType.SOLAR,
-    @ColumnInfo(name = "repeat_type") var repeatType: RepeatType = RepeatType.YEARLY,
-    @ColumnInfo(name = "repeat_interval") var repeatInterval: Int? = null,
-    @ColumnInfo(name = "day_of_week") var dayOfWeek: DayOfWeek? = null,
-    @ColumnInfo(name = "repeat_count") var repeatCount: Int? = null,
-    @ColumnInfo(name = "sync_id") var syncId: String = "",
-    @ColumnInfo(name = "updated_at") var updatedAt: Long = 0L
+    @ColumnInfo(name = "title") val title: String = "",
+    @ColumnInfo(name = "year") val year: Int? = null,
+    @ColumnInfo(name = "month") val month: Int? = null,
+    @ColumnInfo(name = "day") val day: Int? = null,
+    @ColumnInfo(name = "calendar_type") val calendarType: CalendarType = CalendarType.SOLAR,
+    @ColumnInfo(name = "repeat_type") val repeatType: RepeatType = RepeatType.YEARLY,
+    @ColumnInfo(name = "repeat_interval") val repeatInterval: Int? = null,
+    @ColumnInfo(name = "day_of_week") val dayOfWeek: DayOfWeek? = null,
+    @ColumnInfo(name = "repeat_count") val repeatCount: Int? = null,
+    @ColumnInfo(name = "sync_id") val syncId: String = "",
+    @ColumnInfo(name = "updated_at") val updatedAt: Long = 0L
 ) : Parcelable {
 
     constructor(parcel: Parcel) : this(

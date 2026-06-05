@@ -4,14 +4,12 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.morningzeng.ktools.enums.CalendarType
-import com.morningzeng.ktools.enums.DayOfWeek
 import com.morningzeng.ktools.enums.LoadState
-import com.morningzeng.ktools.enums.RepeatType
+import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.TopBarTitleData
 import com.morningzeng.ktools.service.CalendarService
-import com.morningzeng.ktools.service.TopBarTitleData
 import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
@@ -32,7 +30,7 @@ class HolidayViewModel @Inject constructor(
     private val holidayRepository: HolidayRepository,
     private val tagRepository: TagRepository,
     private val preferencesRepository: PreferencesRepository,
-    private val calendarService: CalendarService
+    val calendarService: CalendarService
 ) : AndroidViewModel(application) {
 
     companion object {
@@ -119,7 +117,12 @@ class HolidayViewModel @Inject constructor(
             }
             // 过滤掉循环已用尽的节假日（距离为 -1）
             val isNotExhausted = if (holiday.id > 0) {
-                calculateDistance(holiday) >= 0
+                calendarService.calculateDistance(
+                    holiday.year, holiday.month, holiday.day,
+                    holiday.calendarType, holiday.repeatType,
+                    holiday.repeatInterval, holiday.dayOfWeek,
+                    holiday.repeatCount
+                ) >= 0
             } else true
             matchesQuery && matchesTags && isNotExhausted
         }
@@ -209,7 +212,7 @@ class HolidayViewModel @Inject constructor(
                 }
             } else {
                 // 虚拟节假日：使用用户配置的标签
-                val isSolarTerm = holiday.id <= -1000 && holiday.id > -2000
+                val isSolarTerm = Constants.VirtualHolidayIds.isSolarTerm(holiday.id)
                 tagsMap[holiday.id] = if (isSolarTerm) solarTermTags else chineseFestivalTags
             }
         }
@@ -391,53 +394,6 @@ class HolidayViewModel @Inject constructor(
                 _error.emit(e.message ?: "获取节假日数据失败")
             }
         }
-    }
-
-    /**
-     * 获取节假日描述
-     */
-    fun getDescription(holiday: Holiday): String {
-        return calendarService.getDescription(
-            holiday.title,
-            holiday.year,
-            holiday.month,
-            holiday.day,
-            holiday.calendarType,
-            holiday.repeatType,
-            holiday.repeatInterval,
-            holiday.dayOfWeek,
-            holiday.repeatCount
-        )
-    }
-
-    /**
-     * 计算距离天数
-     */
-    fun calculateDistance(holiday: Holiday): Int {
-        return calendarService.calculateDistance(
-            holiday.year,
-            holiday.month,
-            holiday.day,
-            holiday.calendarType,
-            holiday.repeatType,
-            holiday.repeatInterval,
-            holiday.dayOfWeek,
-            holiday.repeatCount
-        )
-    }
-
-    /**
-     * 获取日期字符串
-     */
-    fun toDateString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String {
-        return calendarService.toDateString(year, month, day, calendarType)
-    }
-
-    /**
-     * 获取公历和农历字符串组合
-     */
-    fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: CalendarType): String {
-        return calendarService.toSolarAndLunarString(year, month, day, calendarType)
     }
 
     /**

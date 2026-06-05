@@ -73,7 +73,6 @@ androidx-hilt-work = { group = "androidx.hilt", name = "hilt-work", version.ref 
 
 # test
 io-mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
-io-mockk-android = { group = "io.mockk", name = "mockk-android", version.ref = "mockk" }
 org-jetbrains-kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
 
 [plugins]

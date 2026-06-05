@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.enums.CalendarType
+import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.service.CalendarService
@@ -35,13 +36,11 @@ class TagHolidayListViewModel @Inject constructor(
     private val holidayRepository: HolidayRepository,
     private val tagRepository: TagRepository,
     private val preferencesRepository: PreferencesRepository,
-    private val calendarService: CalendarService
+    val calendarService: CalendarService
 ) : AndroidViewModel(application) {
 
     companion object {
         private const val TAG = "TagHolidayListVM"
-        private const val SOLAR_TERM_ID_OFFSET = 1000L
-        private const val FESTIVAL_ID_OFFSET = 2000L
     }
 
     /** 当前标签 ID */
@@ -117,7 +116,7 @@ class TagHolidayListViewModel @Inject constructor(
                     holidayList.addAll(
                         SolarTermCalculator.getAllNextOccurrences(today).map { termDate ->
                             Holiday(
-                                id = -(termDate.term.ordinal.toLong() + SOLAR_TERM_ID_OFFSET),
+                                id = -(termDate.term.ordinal.toLong() + Constants.VirtualHolidayIds.SOLAR_TERM_ID_OFFSET),
                                 title = getApplication<Application>().getString(termDate.term.nameResId),
                                 year = null,
                                 month = termDate.date.monthValue,
@@ -132,7 +131,7 @@ class TagHolidayListViewModel @Inject constructor(
                     holidayList.addAll(
                         ChineseFestival.getAllNextOccurrences(today).map { festivalDate ->
                             Holiday(
-                                id = -(festivalDate.festival.ordinal.toLong() + FESTIVAL_ID_OFFSET),
+                                id = -(festivalDate.festival.ordinal.toLong() + Constants.VirtualHolidayIds.FESTIVAL_ID_OFFSET),
                                 title = getApplication<Application>().getString(festivalDate.festival.nameResId),
                                 year = null,
                                 month = festivalDate.date.monthValue,
@@ -183,7 +182,7 @@ class TagHolidayListViewModel @Inject constructor(
                 }
             } else {
                 // 虚拟节假日：使用用户配置的标签
-                val isSolarTerm = holiday.id <= -1000 && holiday.id > -2000
+                val isSolarTerm = Constants.VirtualHolidayIds.isSolarTerm(holiday.id)
                 tagsMap[holiday.id] = if (isSolarTerm) solarTermTags else chineseFestivalTags
             }
         }

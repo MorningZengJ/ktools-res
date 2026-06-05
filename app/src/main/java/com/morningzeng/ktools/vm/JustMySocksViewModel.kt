@@ -56,8 +56,7 @@ class JustMySocksViewModel @Inject constructor(
     private fun loadConfigAndExecute() {
         viewModelScope.launch {
             try {
-                val jmsConfig = preferencesRepository.getJustMySocksConfig()
-                _config.value = JustMySocksConfigDTO(jmsConfig.host, jmsConfig.serviceId, jmsConfig.subscriptionId)
+                _config.value = preferencesRepository.getJustMySocksConfig()
                 execute()
             } catch (e: Exception) {
                 Log.e("JustMySocksVM", "loadConfigAndExecute: ", e)
@@ -75,13 +74,13 @@ class JustMySocksViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val currentConfig = _config.value
-                if (currentConfig == null || currentConfig.service.isBlank() || currentConfig.id.isBlank()) {
+                if (currentConfig == null || currentConfig.serviceId.isBlank() || currentConfig.subscriptionId.isBlank()) {
                     _loadState.value = LoadState.FAILED
                     _error.emit("请先配置 Service ID 和 Subscription ID")
                     return@launch
                 }
 
-                when (val result = repository.getBandwidth(currentConfig.service, currentConfig.id)) {
+                when (val result = repository.getBandwidth(currentConfig.serviceId, currentConfig.subscriptionId)) {
                     is OperationResult.Success -> {
                         _data.value = result.data
                         _loadState.value = LoadState.FINISH
@@ -119,7 +118,7 @@ class JustMySocksViewModel @Inject constructor(
     fun saveConfig(host: String, service: String, id: String) {
         viewModelScope.launch {
             preferencesRepository.setJustMySocksConfig(host, service, id)
-            _config.value = JustMySocksConfigDTO(host, service, id)
+            _config.value = JustMySocksConfigDTO(host = host, serviceId = service, subscriptionId = id)
             _refreshTrigger.emit(Unit)
         }
     }

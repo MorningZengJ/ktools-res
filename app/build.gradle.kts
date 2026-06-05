@@ -52,7 +52,6 @@ dependencies {
     implementation(libs.androidx.activity.compose)
 
     implementation(platform(libs.androidx.compose.bom))
-//    implementation(platform(libs.androidx.compose.foundation))
 
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)

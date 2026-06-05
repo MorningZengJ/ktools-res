@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.morningzeng.ktools.enums.ThemeMode
+import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
 import com.morningzeng.ktools.model.Constants
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -22,6 +23,24 @@ import javax.inject.Singleton
 class PreferencesRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>
 ) {
+    /**
+     * 泛型读取辅助：从 DataStore 读取指定 key，异常时返回默认值
+     */
+    private suspend fun <T> read(key: Preferences.Key<T>, default: T): T = try {
+        dataStore.data.first()[key] ?: default
+    } catch (_: Exception) {
+        default
+    }
+
+    /**
+     * 泛型读取辅助（可空版本）
+     */
+    private suspend fun <T> readNullable(key: Preferences.Key<T>): T? = try {
+        dataStore.data.first()[key]
+    } catch (_: Exception) {
+        null
+    }
+
     // ==================== 主题设置 ====================
 
     /**
@@ -67,14 +86,8 @@ class PreferencesRepository @Inject constructor(
     /**
      * 获取是否启用动态取色
      */
-    suspend fun getDynamicColor(): Boolean {
-        return try {
-            val preferences = dataStore.data.first()
-            preferences[Constants.Settings.dynamicColorKey] ?: false
-        } catch (e: Exception) {
-            false
-        }
-    }
+    suspend fun getDynamicColor(): Boolean =
+        read(Constants.Settings.dynamicColorKey, false)
 
     /**
      * 设置是否启用动态取色
@@ -90,14 +103,8 @@ class PreferencesRepository @Inject constructor(
     /**
      * 获取是否显示24节气
      */
-    suspend fun getShowSolarTerms(): Boolean {
-        return try {
-            val preferences = dataStore.data.first()
-            preferences[Constants.Settings.showSolarTermsKey] ?: false
-        } catch (e: Exception) {
-            false
-        }
-    }
+    suspend fun getShowSolarTerms(): Boolean =
+        read(Constants.Settings.showSolarTermsKey, false)
 
     /**
      * 设置是否显示24节气
@@ -113,14 +120,8 @@ class PreferencesRepository @Inject constructor(
     /**
      * 获取是否显示中国节日
      */
-    suspend fun getShowChineseFestivals(): Boolean {
-        return try {
-            val preferences = dataStore.data.first()
-            preferences[Constants.Settings.showChineseFestivalsKey] ?: false
-        } catch (e: Exception) {
-            false
-        }
-    }
+    suspend fun getShowChineseFestivals(): Boolean =
+        read(Constants.Settings.showChineseFestivalsKey, false)
 
     /**
      * 设置是否显示中国节日
@@ -136,14 +137,8 @@ class PreferencesRepository @Inject constructor(
     /**
      * 获取节气关联的标签 ID 列表
      */
-    suspend fun getSolarTermTagIds(): List<Long> {
-        return try {
-            val preferences = dataStore.data.first()
-            parseTagIds(preferences[Constants.Settings.solarTermTagIdsKey])
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
+    suspend fun getSolarTermTagIds(): List<Long> =
+        parseTagIds(readNullable(Constants.Settings.solarTermTagIdsKey))
 
     /**
      * 设置节气关联的标签 ID 列表
@@ -157,14 +152,8 @@ class PreferencesRepository @Inject constructor(
     /**
      * 获取中国节日关联的标签 ID 列表
      */
-    suspend fun getChineseFestivalTagIds(): List<Long> {
-        return try {
-            val preferences = dataStore.data.first()
-            parseTagIds(preferences[Constants.Settings.chineseFestivalTagIdsKey])
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
+    suspend fun getChineseFestivalTagIds(): List<Long> =
+        parseTagIds(readNullable(Constants.Settings.chineseFestivalTagIdsKey))
 
     /**
      * 设置中国节日关联的标签 ID 列表
@@ -188,24 +177,17 @@ class PreferencesRepository @Inject constructor(
     /**
      * 获取 JustMySocks host
      */
-    suspend fun getJustMySocksHost(): String {
-        return try {
-            val preferences = dataStore.data.first()
-            preferences[Constants.JustMySocks.hostKey]
-                ?.ifBlank { Constants.DEFAULT_JUST_MY_SOCKS_HOST }
-                ?: Constants.DEFAULT_JUST_MY_SOCKS_HOST
-        } catch (e: Exception) {
-            Constants.DEFAULT_JUST_MY_SOCKS_HOST
-        }
-    }
+    suspend fun getJustMySocksHost(): String =
+        read(Constants.JustMySocks.hostKey, Constants.DEFAULT_JUST_MY_SOCKS_HOST)
+            .ifBlank { Constants.DEFAULT_JUST_MY_SOCKS_HOST }
 
     /**
      * 获取 JustMySocks 配置
      */
-    suspend fun getJustMySocksConfig(): JustMySocksConfig {
+    suspend fun getJustMySocksConfig(): JustMySocksConfigDTO {
         return try {
             val preferences = dataStore.data.first()
-            JustMySocksConfig(
+            JustMySocksConfigDTO(
                 host = preferences[Constants.JustMySocks.hostKey]
                     ?.ifBlank { Constants.DEFAULT_JUST_MY_SOCKS_HOST }
                     ?: Constants.DEFAULT_JUST_MY_SOCKS_HOST,
@@ -213,11 +195,7 @@ class PreferencesRepository @Inject constructor(
                 subscriptionId = preferences[Constants.JustMySocks.idKey] ?: ""
             )
         } catch (e: Exception) {
-            JustMySocksConfig(
-                host = Constants.DEFAULT_JUST_MY_SOCKS_HOST,
-                serviceId = "",
-                subscriptionId = ""
-            )
+            JustMySocksConfigDTO()
         }
     }
 
@@ -232,12 +210,3 @@ class PreferencesRepository @Inject constructor(
         }
     }
 }
-
-/**
- * JustMySocks 配置数据类
- */
-data class JustMySocksConfig(
-    val host: String,
-    val serviceId: String,
-    val subscriptionId: String
-)

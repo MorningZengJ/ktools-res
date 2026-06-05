@@ -473,9 +473,9 @@ private fun ConfigSection(
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                if (config.service.isNotEmpty()) {
+                if (config.serviceId.isNotEmpty()) {
                     Text(
-                        text = stringResource(R.string.sync_config_service, config.service),
+                        text = stringResource(R.string.sync_config_service, config.serviceId),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

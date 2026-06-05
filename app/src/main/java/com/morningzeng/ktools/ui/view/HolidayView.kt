@@ -31,6 +31,7 @@ import com.morningzeng.ktools.ui.view.holiday.HolidaySearchBar
 import com.morningzeng.ktools.ui.view.holiday.SearchResultCount
 import com.morningzeng.ktools.ui.view.holiday.SwipeItem
 import com.morningzeng.ktools.ui.view.holiday.TagFilter
+import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.view.holiday.VirtualHolidayItem
 import com.morningzeng.ktools.vm.HolidayViewModel
 import com.morningzeng.ktools.vm.MainViewModel
@@ -49,7 +50,7 @@ fun HolidayView(
     mainViewModel: MainViewModel,
     viewModel: HolidayViewModel = hiltViewModel()
 ) {
-    val navController = mainViewModel.navController()
+    val navController = LocalNavController.current
     val holidays by viewModel.displayHolidays.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val allTags by viewModel.allTags.collectAsState()
@@ -187,7 +188,6 @@ fun HolidayView(
                                 onToggle = { viewModel.toggleSelection(holiday.id) }
                             ) {
                                 SwipeItem(
-                                    navController = navController,
                                     holiday = holiday,
                                     viewModel = viewModel,
                                     isSelectionMode = isSelectionMode

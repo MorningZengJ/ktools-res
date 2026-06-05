@@ -25,9 +25,12 @@ import com.morningzeng.ktools.enums.DayOfWeek
 import com.morningzeng.ktools.enums.RepeatType
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.ui.compose.AppTextField
 import com.morningzeng.ktools.ui.compose.EditorCard
+import com.morningzeng.ktools.ui.compose.EditorSaveButton
 import com.morningzeng.ktools.ui.compose.TagSelector
 import com.morningzeng.ktools.ui.compose.calendar.CalendarPickerDialog
+import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.HolidayViewModel
 import com.morningzeng.ktools.vm.MainViewModel
@@ -45,7 +48,7 @@ fun HolidayEditorView(
     holidayId: Long?,
     viewModel: HolidayViewModel = hiltViewModel()
 ) {
-    val navController = mainViewModel.navController()
+    val navController = LocalNavController.current
     val holidayN by viewModel.holiday.collectAsState()
     val holidayTags by viewModel.holidayTags.collectAsState()
     val allTags by viewModel.allTags.collectAsState()
@@ -91,16 +94,10 @@ fun HolidayEditorView(
                     title = stringResource(R.string.holiday_editor_basic_info),
                     icon = Icons.Outlined.Info
                 ) {
-                    OutlinedTextField(
+                    AppTextField(
                         value = title,
                         onValueChange = { title = it },
-                        label = { Text(stringResource(R.string.label_name)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                        )
+                        label = { Text(stringResource(R.string.label_name)) }
                     )
                 }
 
@@ -154,16 +151,16 @@ fun HolidayEditorView(
                             // 年周期：显示日期选择器
                             CalendarPickerDialog(
                                 holiday = holiday,
-                                toDateString = viewModel::toDateString,
-                                toSolarAndLunarString = viewModel::toSolarAndLunarString
+                                toDateString = viewModel.calendarService::toDateString,
+                                toSolarAndLunarString = viewModel.calendarService::toSolarAndLunarString
                             ) { }
                         }
                         RepeatType.MONTHLY -> {
                             // 月周期：显示日期选择器（只需要 day）
                             CalendarPickerDialog(
                                 holiday = holiday,
-                                toDateString = viewModel::toDateString,
-                                toSolarAndLunarString = viewModel::toSolarAndLunarString
+                                toDateString = viewModel.calendarService::toDateString,
+                                toSolarAndLunarString = viewModel.calendarService::toSolarAndLunarString
                             ) { }
                         }
                         RepeatType.WEEKLY -> {
@@ -185,13 +182,13 @@ fun HolidayEditorView(
                             // 自定义周期：显示日期选择器 + 天数输入
                             CalendarPickerDialog(
                                 holiday = holiday,
-                                toDateString = viewModel::toDateString,
-                                toSolarAndLunarString = viewModel::toSolarAndLunarString
+                                toDateString = viewModel.calendarService::toDateString,
+                                toSolarAndLunarString = viewModel.calendarService::toSolarAndLunarString
                             ) { }
 
                             Spacer(modifier = Modifier.height(Dimens.spacingMd))
 
-                            OutlinedTextField(
+                            AppTextField(
                                 value = repeatInterval,
                                 onValueChange = { newValue ->
                                     // 只允许数字输入
@@ -200,13 +197,7 @@ fun HolidayEditorView(
                                     }
                                 },
                                 label = { Text(stringResource(R.string.holiday_editor_repeat_interval)) },
-                                suffix = { Text(stringResource(R.string.label_day)) },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                                )
+                                suffix = { Text(stringResource(R.string.label_day)) }
                             )
                         }
                     }
@@ -233,7 +224,7 @@ fun HolidayEditorView(
                 }
 
                 // 保存按钮
-                Button(
+                EditorSaveButton(
                     onClick = {
                         val tagIds = selectedTags.map { it.id }
                         val interval = if (repeatType == RepeatType.CUSTOM) {
@@ -276,31 +267,8 @@ fun HolidayEditorView(
                         viewModel.triggerRefresh()
                         navController.popBackStack()
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(Dimens.buttonHeight),
-                    shape = RoundedCornerShape(Dimens.radiusLg),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = Color.White
-                    ),
-                    elevation = ButtonDefaults.buttonElevation(
-                        defaultElevation = 4.dp,
-                        pressedElevation = 2.dp
-                    )
-                ) {
-                    Icon(
-                        Icons.Filled.Done,
-                        contentDescription = stringResource(R.string.cd_save),
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.action_save),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+                    label = stringResource(R.string.action_save)
+                )
 
                 // 底部间距
                 Spacer(modifier = Modifier.height(32.dp))
@@ -417,7 +385,7 @@ private fun RepeatCountSelector(
         }
 
         AnimatedVisibility(visible = enabled) {
-            OutlinedTextField(
+            AppTextField(
                 value = count,
                 onValueChange = { newValue ->
                     if (newValue.all { it.isDigit() }) {
@@ -425,13 +393,7 @@ private fun RepeatCountSelector(
                     }
                 },
                 label = { Text(stringResource(R.string.holiday_editor_repeat_count_hint)) },
-                suffix = { Text(stringResource(R.string.holiday_editor_repeat_count_suffix)) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-                )
+                suffix = { Text(stringResource(R.string.holiday_editor_repeat_count_suffix)) }
             )
         }
     }

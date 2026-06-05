@@ -19,6 +19,7 @@ import com.morningzeng.ktools.R
 import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.dao.HolidayTagRelationDAO
 import com.morningzeng.ktools.dao.TagDAO
+import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.service.CalendarService
@@ -122,17 +123,17 @@ class HolidayReminderWorker @AssistedInject constructor(
             val emoji = calendarService.getNotificationEmoji(holiday.title, tags)
 
             return when {
-                tagNames.contains(TAG_NAME_BIRTHDAY) ->
+                tagNames.contains(Constants.TagNames.BIRTHDAY) ->
                     applicationContext.getString(R.string.notification_today_birthday, holiday.title)
-                tagNames.contains(TAG_NAME_DEAD_ANNIVERSARY) ->
+                tagNames.contains(Constants.TagNames.DEAD_ANNIVERSARY) ->
                     applicationContext.getString(R.string.notification_today_anniversary, holiday.title)
-                tagNames.contains(TAG_NAME_SUBSCRIPTION) ->
+                tagNames.contains(Constants.TagNames.SUBSCRIPTION) ->
                     applicationContext.getString(R.string.notification_today_subscription, holiday.title)
                 isMemorialFestival(holiday.title, tagNames) ->
                     applicationContext.getString(R.string.notification_today_memorial, emoji, holiday.title)
                 isElderlyFestival(holiday.title) ->
                     applicationContext.getString(R.string.notification_today_elderly, emoji, holiday.title)
-                tagNames.contains(TAG_NAME_SOLAR_TERM) ->
+                tagNames.contains(Constants.TagNames.SOLAR_TERM) ->
                     applicationContext.getString(R.string.notification_today_solar_term, emoji, holiday.title)
                 else ->
                     applicationContext.getString(R.string.notification_today_festival_with_emoji, emoji, holiday.title)
@@ -208,12 +209,6 @@ class HolidayReminderWorker @AssistedInject constructor(
     }
 
     companion object {
-        private const val TAG_NAME_BIRTHDAY = "生日"
-        private const val TAG_NAME_DEAD_ANNIVERSARY = "逝世周年纪念日"
-        private const val TAG_NAME_SUBSCRIPTION = "续订"
-        private const val TAG_NAME_MEMORIAL_FESTIVAL = "祭祀节日"
-        private const val TAG_NAME_SOLAR_TERM = "节气"
-
         // 祭祀类节日关键词
         private val MEMORIAL_KEYWORDS = listOf("清明", "中元", "寒衣", "下元", "祭", "忌")
 
@@ -224,7 +219,7 @@ class HolidayReminderWorker @AssistedInject constructor(
          * 判断是否为祭祀/纪念类节日
          */
         private fun isMemorialFestival(title: String, tagNames: Set<String>): Boolean {
-            if (tagNames.contains(TAG_NAME_MEMORIAL_FESTIVAL)) return true
+            if (tagNames.contains(Constants.TagNames.MEMORIAL_FESTIVAL)) return true
             return MEMORIAL_KEYWORDS.any { title.contains(it) }
         }
 

@@ -200,8 +200,8 @@ class DataSyncService @Inject constructor(
             remote.justMySocksConfig?.let { config ->
                 dataStore.edit { preferences ->
                     preferences[Constants.JustMySocks.hostKey] = config.host
-                    preferences[Constants.JustMySocks.serviceKey] = config.service
-                    preferences[Constants.JustMySocks.idKey] = config.id
+                    preferences[Constants.JustMySocks.serviceKey] = config.serviceId
+                    preferences[Constants.JustMySocks.idKey] = config.subscriptionId
                 }
                 configUpdated = true
             }
@@ -281,8 +281,8 @@ class DataSyncService @Inject constructor(
             remote.justMySocksConfig?.let { config ->
                 dataStore.edit { preferences ->
                     preferences[Constants.JustMySocks.hostKey] = config.host
-                    preferences[Constants.JustMySocks.serviceKey] = config.service
-                    preferences[Constants.JustMySocks.idKey] = config.id
+                    preferences[Constants.JustMySocks.serviceKey] = config.serviceId
+                    preferences[Constants.JustMySocks.idKey] = config.subscriptionId
                 }
                 configUpdated = true
             }
@@ -308,7 +308,7 @@ class DataSyncService @Inject constructor(
         val id = preferences[Constants.JustMySocks.idKey] ?: ""
 
         return if (host.isNotBlank() || service.isNotBlank() || id.isNotBlank()) {
-            JustMySocksConfigDTO(host = host, service = service, id = id)
+            JustMySocksConfigDTO(host = host, serviceId = service, subscriptionId = id)
         } else {
             null
         }

@@ -97,8 +97,8 @@ class DataExportService @Inject constructor(
 
         return JustMySocksConfigDTO(
             host = host,
-            service = service,
-            id = id
+            serviceId = service,
+            subscriptionId = id
         )
     }
 

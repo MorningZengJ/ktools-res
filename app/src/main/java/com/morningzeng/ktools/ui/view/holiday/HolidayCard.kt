@@ -47,7 +47,12 @@ fun HolidayCardContent(
     val holidayTagsMap by viewModel.holidayTagsMap.collectAsState()
     val tags = holidayTagsMap[holiday.id] ?: emptyList()
     val (dateLine, contextLine) = viewModel.getDescriptionPair(holiday)
-    val distance = viewModel.calculateDistance(holiday)
+    val distance = viewModel.calendarService.calculateDistance(
+        holiday.year, holiday.month, holiday.day,
+        holiday.calendarType, holiday.repeatType,
+        holiday.repeatInterval, holiday.dayOfWeek,
+        holiday.repeatCount
+    )
 
     Row(
         modifier = modifier

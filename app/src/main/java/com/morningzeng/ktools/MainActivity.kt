@@ -18,8 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.rememberNavController
 import com.morningzeng.ktools.ui.navigation.AppNavGraph
 import com.morningzeng.ktools.ui.navigation.DrawerContent
+import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.navigation.ModernTopBar
 import com.morningzeng.ktools.ui.theme.KToolsTheme
 import com.morningzeng.ktools.vm.MainViewModel
@@ -49,54 +51,57 @@ class MainActivity : ComponentActivity() {
                 val drawerState = rememberDrawerState(DrawerValue.Closed)
                 val coroutineScope = rememberCoroutineScope()
                 val viewModel = hiltViewModel<MainViewModel>()
-                val topBarTitle by viewModel.topBarTitle
+                val topBarTitle by viewModel.topBarTitle.collectAsState()
+                val topBarTitleData by viewModel.topBarTitleData.collectAsState()
                 val currentRoute by viewModel.currentRoute.collectAsState()
-                val navController = viewModel.navController()
+                val navController = rememberNavController()
 
-                ModalNavigationDrawer(
-                    drawerState = drawerState,
-                    drawerContent = {
-                        ModalDrawerSheet(
-                            drawerContainerColor = MaterialTheme.colorScheme.surface,
-                            drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
-                        ) {
-                            DrawerContent(
-                                viewModel = viewModel,
-                                onNavigate = { route ->
-                                    navController.navigate(route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
+                CompositionLocalProvider(LocalNavController provides navController) {
+                    ModalNavigationDrawer(
+                        drawerState = drawerState,
+                        drawerContent = {
+                            ModalDrawerSheet(
+                                drawerContainerColor = MaterialTheme.colorScheme.surface,
+                                drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
+                            ) {
+                                DrawerContent(
+                                    viewModel = viewModel,
+                                    onNavigate = { route ->
+                                        navController.navigate(route) {
+                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                saveState = true
+                                            }
+                                            launchSingleTop = true
+                                            restoreState = true
                                         }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                    coroutineScope.launch { drawerState.close() }
-                                }
-                            )
-                        }
-                    },
-                    content = {
-                        Scaffold(
-                            topBar = {
-                                ModernTopBar(
-                                    title = topBarTitle,
-                                    titleData = viewModel.topBarTitleData.value,
-                                    currentRoute = currentRoute,
-                                    onMenuClick = {
-                                        coroutineScope.launch { drawerState.open() }
+                                        coroutineScope.launch { drawerState.close() }
                                     }
                                 )
-                            },
-                            containerColor = MaterialTheme.colorScheme.background
-                        ) { innerPadding ->
-                            AppNavGraph(
-                                modifier = Modifier.padding(innerPadding),
-                                mainViewModel = viewModel,
-                                settingsViewModel = settingsViewModel
-                            )
+                            }
+                        },
+                        content = {
+                            Scaffold(
+                                topBar = {
+                                    ModernTopBar(
+                                        title = topBarTitle,
+                                        titleData = topBarTitleData,
+                                        currentRoute = currentRoute,
+                                        onMenuClick = {
+                                            coroutineScope.launch { drawerState.open() }
+                                        }
+                                    )
+                                },
+                                containerColor = MaterialTheme.colorScheme.background
+                            ) { innerPadding ->
+                                AppNavGraph(
+                                    modifier = Modifier.padding(innerPadding),
+                                    mainViewModel = viewModel,
+                                    settingsViewModel = settingsViewModel
+                                )
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         }
     }

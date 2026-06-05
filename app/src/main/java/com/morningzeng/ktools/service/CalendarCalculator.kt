@@ -1,0 +1,255 @@
+package com.morningzeng.ktools.service
+
+import com.morningzeng.ktools.enums.CalendarType
+import com.morningzeng.ktools.enums.DayOfWeek
+import com.morningzeng.ktools.enums.RepeatType
+import com.morningzeng.ktools.utils.calendar.ChineseCalendar
+import java.time.DayOfWeek as JavaDayOfWeek
+import java.time.LocalDate
+import java.time.Year
+import java.time.YearMonth
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * 日历计算器
+ *
+ * 负责日期格式化和距离天数计算，纯逻辑无 UI 依赖。
+ *
+ * @author Morning Zeng
+ * @since 2026-06-05
+ */
+@Singleton
+class CalendarCalculator @Inject constructor() {
+
+    /**
+     * 转换为公历字符串
+     */
+    fun toSolarString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String {
+        val msg = if (month == null || day == null) "" else {
+            val chineseCalendar = ChineseCalendar(year ?: Year.now().value, month, day, calendarType)
+            chineseCalendar.solar.toString()
+        }
+        return "阳历：$msg"
+    }
+
+    /**
+     * 转换为农历字符串
+     */
+    fun toLunarString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String {
+        val msg = if (month == null || day == null) "" else {
+            val chineseCalendar = ChineseCalendar(year ?: Year.now().value, month, day, calendarType)
+            chineseCalendar.lunar.toString()
+        }
+        return "阴历：$msg"
+    }
+
+    /**
+     * 获取日期字符串
+     */
+    fun toDateString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String {
+        return if (calendarType == CalendarType.SOLAR) {
+            toSolarString(year, month, day, calendarType)
+        } else {
+            toLunarString(year, month, day, calendarType)
+        }
+    }
+
+    /**
+     * 获取公历和农历字符串组合
+     */
+    fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: CalendarType): String {
+        val chineseCalendar = ChineseCalendar(year, month, day, calendarType)
+        return "阳历：${chineseCalendar.solar}\n阴历：${chineseCalendar.lunar}"
+    }
+
+    /**
+     * 判断循环是否已用尽
+     *
+     * @param repeatCount 循环次数（null/0 = 无限循环）
+     * @return true 表示已用尽，不再计算距离
+     */
+    fun isRepeatExhausted(
+        year: Int?, month: Int?, day: Int?,
+        calendarType: CalendarType, repeatType: RepeatType,
+        repeatInterval: Int?, repeatCount: Int?,
+        now: LocalDate
+    ): Boolean {
+        if (repeatCount == null || repeatCount <= 0) return false
+        if (year == null || month == null || day == null) return false
+
+        val startDate = if (calendarType == CalendarType.LUNAR) {
+            ChineseCalendar(year, month, day, CalendarType.LUNAR).date
+        } else {
+            LocalDate.of(year, month, day)
+        }
+
+        if (now.isBefore(startDate)) return false
+
+        val currentOccurrence = when (repeatType) {
+            RepeatType.YEARLY -> now.year - startDate.year + 1
+            RepeatType.MONTHLY -> {
+                val monthsDiff = (now.year - startDate.year) * 12 + (now.monthValue - startDate.monthValue)
+                monthsDiff + 1
+            }
+            RepeatType.WEEKLY -> {
+                val daysBetween = now.toEpochDay() - startDate.toEpochDay()
+                (daysBetween / 7 + 1).toInt()
+            }
+            RepeatType.DAILY -> {
+                (now.toEpochDay() - startDate.toEpochDay() + 1).toInt()
+            }
+            RepeatType.CUSTOM -> {
+                if (repeatInterval == null || repeatInterval <= 0) return false
+                val daysBetween = now.toEpochDay() - startDate.toEpochDay()
+                (daysBetween / repeatInterval + 1).toInt()
+            }
+        }
+
+        return currentOccurrence > repeatCount
+    }
+
+    /**
+     * 计算距离天数
+     */
+    fun calculateDistance(
+        year: Int?, month: Int?, day: Int?,
+        calendarType: CalendarType,
+        repeatType: RepeatType = RepeatType.YEARLY,
+        repeatInterval: Int? = null,
+        dayOfWeek: DayOfWeek? = null,
+        repeatCount: Int? = null,
+        now: LocalDate = LocalDate.now()
+    ): Int {
+        if (isRepeatExhausted(year, month, day, calendarType, repeatType, repeatInterval, repeatCount, now)) {
+            return -1
+        }
+        return when (repeatType) {
+            RepeatType.YEARLY -> calculateYearlyDistance(year, month, day, calendarType, now)
+            RepeatType.MONTHLY -> calculateMonthlyDistance(day, calendarType, now)
+            RepeatType.WEEKLY -> calculateWeeklyDistance(dayOfWeek, now)
+            RepeatType.DAILY -> 0
+            RepeatType.CUSTOM -> calculateCustomDistance(year, month, day, calendarType, repeatInterval, now)
+        }
+    }
+
+    /**
+     * 计算目标年份
+     */
+    fun calculateTargetYear(year: Int?, month: Int, day: Int, calendarType: CalendarType, now: LocalDate): Int {
+        val targetYear = if (year == null) now.year else {
+            if (year < now.year) now.year else year
+        }
+        val holiday = ChineseCalendar(targetYear, month, day, calendarType).date
+        return if (now.isAfter(holiday)) targetYear + 1 else targetYear
+    }
+
+    // ==================== 私有计算方法 ====================
+
+    private fun calculateYearlyDistance(
+        year: Int?, month: Int?, day: Int?, calendarType: CalendarType, now: LocalDate
+    ): Int {
+        if (month == null || day == null) return -1
+        val targetYear = calculateTargetYear(year, month, day, calendarType, now)
+        val targetCalendar = ChineseCalendar(targetYear, month, day, calendarType)
+        val nowCalendar = ChineseCalendar(now)
+        return nowCalendar.distance(targetCalendar)
+    }
+
+    private fun calculateMonthlyDistance(day: Int?, calendarType: CalendarType, now: LocalDate): Int {
+        if (day == null) return -1
+        return if (calendarType == CalendarType.LUNAR) {
+            calculateLunarMonthlyDistance(day, now)
+        } else {
+            calculateSolarMonthlyDistance(day, now)
+        }
+    }
+
+    private fun calculateSolarMonthlyDistance(day: Int, now: LocalDate): Int {
+        var targetMonth = now.monthValue
+        var targetYear = now.year
+        val lastDayOfCurrentMonth = YearMonth.of(targetYear, targetMonth).lengthOfMonth()
+        val currentMonthDay = minOf(day, lastDayOfCurrentMonth)
+        val currentDate = LocalDate.of(targetYear, targetMonth, currentMonthDay)
+
+        if (now.isBefore(currentDate) || now.isEqual(currentDate)) {
+            return now.until(currentDate).days
+        }
+
+        targetMonth++
+        if (targetMonth > 12) {
+            targetMonth = 1
+            targetYear++
+        }
+
+        val lastDayOfTargetMonth = YearMonth.of(targetYear, targetMonth).lengthOfMonth()
+        val targetDay = minOf(day, lastDayOfTargetMonth)
+        val targetDate = LocalDate.of(targetYear, targetMonth, targetDay)
+        return now.until(targetDate).days
+    }
+
+    private fun calculateLunarMonthlyDistance(day: Int, now: LocalDate): Int {
+        val nowCalendar = ChineseCalendar(now)
+        val currentLunarDay = nowCalendar.lunar.day
+        if (currentLunarDay == day) return 0
+
+        val currentLunarMonth = nowCalendar.lunar.month
+        val currentLunarYear = nowCalendar.lunar.year
+
+        try {
+            val targetCalendar = ChineseCalendar(currentLunarYear, currentLunarMonth, day, CalendarType.LUNAR)
+            val distance = nowCalendar.distance(targetCalendar)
+            if (distance > 0) return distance
+        } catch (_: Exception) { }
+
+        var nextLunarMonth = currentLunarMonth + 1
+        var nextLunarYear = currentLunarYear
+        if (nextLunarMonth > 12) {
+            nextLunarMonth = 1
+            nextLunarYear++
+        }
+
+        return try {
+            val targetCalendar = ChineseCalendar(nextLunarYear, nextLunarMonth, day, CalendarType.LUNAR)
+            nowCalendar.distance(targetCalendar)
+        } catch (_: Exception) {
+            -1
+        }
+    }
+
+    private fun calculateWeeklyDistance(dayOfWeek: DayOfWeek?, now: LocalDate): Int {
+        if (dayOfWeek == null) return -1
+        val targetDayOfWeek = when (dayOfWeek) {
+            DayOfWeek.MONDAY -> JavaDayOfWeek.MONDAY
+            DayOfWeek.TUESDAY -> JavaDayOfWeek.TUESDAY
+            DayOfWeek.WEDNESDAY -> JavaDayOfWeek.WEDNESDAY
+            DayOfWeek.THURSDAY -> JavaDayOfWeek.THURSDAY
+            DayOfWeek.FRIDAY -> JavaDayOfWeek.FRIDAY
+            DayOfWeek.SATURDAY -> JavaDayOfWeek.SATURDAY
+            DayOfWeek.SUNDAY -> JavaDayOfWeek.SUNDAY
+        }
+        val currentDayOfWeek = now.dayOfWeek
+        val daysUntil = (targetDayOfWeek.value - currentDayOfWeek.value + 7) % 7
+        return if (daysUntil == 0 && now.dayOfWeek == targetDayOfWeek) 0 else daysUntil
+    }
+
+    private fun calculateCustomDistance(
+        year: Int?, month: Int?, day: Int?, calendarType: CalendarType,
+        repeatInterval: Int?, now: LocalDate
+    ): Int {
+        if (year == null || month == null || day == null || repeatInterval == null || repeatInterval <= 0) return -1
+
+        val startDate = if (calendarType == CalendarType.LUNAR) {
+            ChineseCalendar(year, month, day, CalendarType.LUNAR).date
+        } else {
+            LocalDate.of(year, month, day)
+        }
+
+        val daysSinceStart = startDate.toEpochDay() - now.toEpochDay()
+        if (daysSinceStart > 0) return daysSinceStart.toInt()
+
+        val absDaysSinceStart = Math.abs(daysSinceStart).toInt()
+        val remainder = absDaysSinceStart % repeatInterval
+        return if (remainder == 0) 0 else repeatInterval - remainder
+    }
+}

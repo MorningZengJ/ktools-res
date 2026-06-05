@@ -22,9 +22,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.DragAnchors
+import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.HolidayViewModel
@@ -42,11 +42,11 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SwipeItem(
-    navController: NavHostController,
     holiday: Holiday,
     viewModel: HolidayViewModel,
     isSelectionMode: Boolean = false
 ) {
+    val navController = LocalNavController.current
     val density = LocalDensity.current
     var itemWidth by remember { mutableIntStateOf(0) }
     val endActionWidth = Dimens.swipeActionWidth

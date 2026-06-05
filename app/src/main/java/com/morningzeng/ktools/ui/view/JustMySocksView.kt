@@ -31,6 +31,7 @@ import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.ui.compose.LinearProgressIndicatorText
+import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.JustMySocksViewModel
 import com.morningzeng.ktools.vm.MainViewModel
@@ -47,7 +48,7 @@ fun JustMySocksView(
     mainViewModel: MainViewModel,
     viewModel: JustMySocksViewModel = hiltViewModel()
 ) {
-    val navController = mainViewModel.navController()
+    val navController = LocalNavController.current
     var error by remember { mutableStateOf<String?>(null) }
     var showError by remember { mutableStateOf(false) }
 

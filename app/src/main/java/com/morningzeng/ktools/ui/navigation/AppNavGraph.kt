@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -24,11 +25,12 @@ import com.morningzeng.ktools.vm.SettingsViewModel
 @Composable
 fun AppNavGraph(
     modifier: Modifier,
+    navController: NavHostController = LocalNavController.current,
     mainViewModel: MainViewModel,
     settingsViewModel: SettingsViewModel
 ) {
     NavHost(
-        navController = mainViewModel.navController(),
+        navController = navController,
         startDestination = DrawerNavigationEnum.Holiday.route,
         modifier = modifier
     ) {
@@ -84,7 +86,7 @@ fun AppNavGraph(
         ) { entry ->
             val tagId = entry.arguments?.getLong("tagId") ?: return@composable
             val tagName = entry.arguments?.getString("tagName") ?: return@composable
-            TagHolidayListView(mainViewModel, tagId, tagName, mainViewModel.navController())
+            TagHolidayListView(mainViewModel, tagId, tagName)
         }
     }
 }

@@ -13,6 +13,37 @@ object Constants {
 
     const val DEFAULT_JUST_MY_SOCKS_HOST = "justmysocks6.net"
 
+    /**
+     * 虚拟节假日 ID 偏移量
+     */
+    object VirtualHolidayIds {
+        const val SOLAR_TERM_ID_OFFSET = 1000L
+        const val FESTIVAL_ID_OFFSET = 2000L
+
+        /** 判断是否为节气虚拟 ID */
+        fun isSolarTerm(id: Long): Boolean = id <= -SOLAR_TERM_ID_OFFSET && id > -FESTIVAL_ID_OFFSET
+
+        /** 判断是否为中国节日虚拟 ID */
+        fun isChineseFestival(id: Long): Boolean = id <= -FESTIVAL_ID_OFFSET
+    }
+
+    /**
+     * 内置标签名称常量
+     *
+     * 数据库迁移、业务逻辑和通知文案统一引用此处，避免多处硬编码。
+     */
+    object TagNames {
+        const val BIRTHDAY = "生日"
+        const val RED_FESTIVAL = "红节"
+        const val OTHER_FESTIVAL = "其他节日"
+        const val MARKETING = "营销节日"
+        const val DEAD_ANNIVERSARY = "逝世周年纪念日"
+        const val SUBSCRIPTION = "续订"
+        const val CHINESE_HOLIDAY = "中国节假日"
+        const val SOLAR_TERM = "节气"
+        const val MEMORIAL_FESTIVAL = "祭祀节日"
+    }
+
     object JustMySocks {
         val hostKey = stringPreferencesKey("just-my-socks-host")
         val serviceKey = stringPreferencesKey("service")

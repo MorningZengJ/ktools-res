@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.service.TopBarTitleData
+import com.morningzeng.ktools.model.TopBarTitleData
 import com.morningzeng.ktools.ui.theme.AnimationDurations
 
 /**

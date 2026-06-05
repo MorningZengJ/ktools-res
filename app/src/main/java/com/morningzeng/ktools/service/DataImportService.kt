@@ -152,8 +152,8 @@ class DataImportService @Inject constructor(
         backupData.justMySocksConfig?.let { config ->
             dataStore.edit { preferences ->
                 preferences[Constants.JustMySocks.hostKey] = config.host
-                preferences[Constants.JustMySocks.serviceKey] = config.service
-                preferences[Constants.JustMySocks.idKey] = config.id
+                preferences[Constants.JustMySocks.serviceKey] = config.serviceId
+                preferences[Constants.JustMySocks.idKey] = config.subscriptionId
             }
             configImported = true
         }

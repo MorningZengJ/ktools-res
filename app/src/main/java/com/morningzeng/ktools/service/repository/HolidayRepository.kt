@@ -33,10 +33,6 @@ class HolidayRepository @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     private val calendarService: CalendarService
 ) {
-    companion object {
-        private const val SOLAR_TERM_ID_OFFSET = 1000L
-        private const val FESTIVAL_ID_OFFSET = 2000L
-    }
 
     /**
      * 获取所有节假日（数据库）
@@ -140,7 +136,7 @@ class HolidayRepository @Inject constructor(
         val today = LocalDate.now()
         return SolarTermCalculator.getAllNextOccurrences(today).map { termDate ->
             Holiday(
-                id = -(termDate.term.ordinal.toLong() + SOLAR_TERM_ID_OFFSET),
+                id = -(termDate.term.ordinal.toLong() + Constants.VirtualHolidayIds.SOLAR_TERM_ID_OFFSET),
                 title = context.getString(termDate.term.nameResId),
                 year = null,
                 month = termDate.date.monthValue,
@@ -157,7 +153,7 @@ class HolidayRepository @Inject constructor(
         val today = LocalDate.now()
         return ChineseFestival.getAllNextOccurrences(today).map { festivalDate ->
             Holiday(
-                id = -(festivalDate.festival.ordinal.toLong() + FESTIVAL_ID_OFFSET),
+                id = -(festivalDate.festival.ordinal.toLong() + Constants.VirtualHolidayIds.FESTIVAL_ID_OFFSET),
                 title = context.getString(festivalDate.festival.nameResId),
                 year = null,
                 month = festivalDate.date.monthValue,

@@ -29,6 +29,7 @@ import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.ui.compose.SelectableItem
 import com.morningzeng.ktools.ui.compose.SelectionToolbar
+import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.TagViewModel
@@ -46,7 +47,7 @@ fun TagManagerView(
     mainViewModel: MainViewModel,
     viewModel: TagViewModel = hiltViewModel()
 ) {
-    val navController = mainViewModel.navController()
+    val navController = LocalNavController.current
     val tags by viewModel.allTags.collectAsState()
     val holidayCounts by viewModel.tagHolidayCounts.collectAsState()
     val refreshing by viewModel.refreshing.collectAsState()

@@ -43,7 +43,8 @@ fun DrawerContent(
     viewModel: MainViewModel,
     onNavigate: (String) -> Unit
 ) {
-    val navBackStackEntry by viewModel.navController().currentBackStackEntryAsState()
+    val navController = LocalNavController.current
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
     // 更新当前路由

@@ -144,19 +144,24 @@ fun CalendarPickerDialog(
                         onClick = {
                             showDatePicker = false
                             // 日历网格始终是公历，若选择农历需转回农历存储
-                            if (calendarType == CalendarType.LUNAR) {
+                            val updated = if (calendarType == CalendarType.LUNAR) {
                                 val lunar = ChineseCalendar(selectedYear, selectedMonth, selectedDay, CalendarType.SOLAR).lunar
-                                holiday.year = if (ignoreYear) null else lunar.year
-                                holiday.month = lunar.month
-                                holiday.day = lunar.day
+                                holiday.copy(
+                                    year = if (ignoreYear) null else lunar.year,
+                                    month = lunar.month,
+                                    day = lunar.day,
+                                    calendarType = calendarType
+                                )
                             } else {
-                                holiday.year = if (ignoreYear) null else selectedYear
-                                holiday.month = selectedMonth
-                                holiday.day = selectedDay
+                                holiday.copy(
+                                    year = if (ignoreYear) null else selectedYear,
+                                    month = selectedMonth,
+                                    day = selectedDay,
+                                    calendarType = calendarType
+                                )
                             }
-                            holiday.calendarType = calendarType
-                            onValueChange(holiday)
-                            dateText = toDateString(holiday.year, holiday.month, holiday.day, holiday.calendarType)
+                            onValueChange(updated)
+                            dateText = toDateString(updated.year, updated.month, updated.day, updated.calendarType)
                         },
                         shape = RoundedCornerShape(Dimens.radiusMd),
                         colors = ButtonDefaults.buttonColors(

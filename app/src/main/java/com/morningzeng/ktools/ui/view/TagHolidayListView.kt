@@ -24,13 +24,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavHostController
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.compose.SelectableItem
 import com.morningzeng.ktools.ui.compose.SelectionToolbar
 import com.morningzeng.ktools.ui.compose.TagSelectionDialog
+import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.ui.view.holiday.TagDisplayChip
 import com.morningzeng.ktools.vm.MainViewModel
@@ -50,9 +50,9 @@ fun TagHolidayListView(
     mainViewModel: MainViewModel,
     tagId: Long,
     tagName: String,
-    navController: NavHostController,
     viewModel: TagHolidayListViewModel = hiltViewModel()
 ) {
+    val navController = LocalNavController.current
     val holidays by viewModel.holidays.collectAsState()
     val holidayTagsMap by viewModel.holidayTagsMap.collectAsState()
     val allTags by viewModel.allTags.collectAsState()
@@ -166,7 +166,12 @@ fun TagHolidayListView(
                                     onToggle = { viewModel.toggleSelection(holiday.id) }
                                 ) {
                                     val tags = holidayTagsMap[holiday.id] ?: emptyList()
-                                    val distance = viewModel.calculateDistance(holiday)
+                                    val distance = viewModel.calendarService.calculateDistance(
+                                        holiday.year, holiday.month, holiday.day,
+                                        holiday.calendarType, holiday.repeatType,
+                                        holiday.repeatInterval, holiday.dayOfWeek,
+                                        holiday.repeatCount
+                                    )
                                     val (dateLine, contextLine) = viewModel.getDescriptionPair(holiday)
                                     TagHolidayCardContent(
                                         holiday = holiday,
