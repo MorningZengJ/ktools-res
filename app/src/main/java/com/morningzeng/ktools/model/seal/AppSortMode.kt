@@ -1,21 +1,38 @@
 package com.morningzeng.ktools.model.seal
 
 /**
- * 应用排序模式
+ * 应用排序维度
  *
  * @author Morning Zeng
  * @since 2026-06-05
  */
-enum class AppSortMode(val displayName: String) {
-    /** 按名称升序 */
-    NAME_ASC("名称↑"),
+enum class SortDimension(val displayName: String) {
+    /** 按名称排序 */
+    NAME("名称"),
 
-    /** 按名称降序 */
-    NAME_DESC("名称↓"),
+    /** 按大小排序 */
+    SIZE("大小"),
 
-    /** 按大小降序 */
-    SIZE_DESC("大小↓"),
+    /** 按安装时间排序 */
+    INSTALL_TIME("安装时间")
+}
 
-    /** 按安装时间降序 */
-    INSTALL_TIME_DESC("安装时间↓");
+/**
+ * 应用排序配置
+ *
+ * @param dimension 排序维度
+ * @param ascending 是否升序（true=升序，false=降序）
+ *
+ * @author Morning Zeng
+ * @since 2026-06-05
+ */
+data class AppSortConfig(
+    val dimension: SortDimension = SortDimension.NAME,
+    val ascending: Boolean = true
+) {
+    /**
+     * 获取显示文本（包含方向箭头）
+     */
+    val displayText: String
+        get() = "${dimension.displayName}${if (ascending) "↑" else "↓"}"
 }

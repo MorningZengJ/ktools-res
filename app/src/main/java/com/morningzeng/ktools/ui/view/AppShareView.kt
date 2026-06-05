@@ -77,7 +77,8 @@ import com.morningzeng.ktools.enums.DrawerNavigationEnum
 import com.morningzeng.ktools.model.dto.AppInfo
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
-import com.morningzeng.ktools.model.seal.AppSortMode
+import com.morningzeng.ktools.model.seal.AppSortConfig
+import com.morningzeng.ktools.model.seal.SortDimension
 import com.morningzeng.ktools.model.seal.AppTransferState
 import com.morningzeng.ktools.ui.compose.AppCard
 import com.morningzeng.ktools.ui.theme.Dimens
@@ -85,6 +86,7 @@ import com.morningzeng.ktools.utils.sizeHumanReadable
 import com.morningzeng.ktools.vm.AppShareTab
 import com.morningzeng.ktools.vm.AppShareViewModel
 import com.morningzeng.ktools.vm.MainViewModel
+import com.morningzeng.ktools.vm.ScanState
 
 /**
  * 应用分享页面
@@ -109,7 +111,8 @@ fun AppShareView(
     val currentTab by appShareViewModel.currentTab.collectAsState()
     val searchQuery by appShareViewModel.searchQuery.collectAsState()
     val includeSystemApps by appShareViewModel.includeSystemApps.collectAsState()
-    val sortMode by appShareViewModel.sortMode.collectAsState()
+    val sortConfig by appShareViewModel.sortConfig.collectAsState()
+    val scanState by appShareViewModel.scanState.collectAsState()
 
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -225,13 +228,14 @@ fun AppShareView(
                     selectedPackageNames = selectedPackageNames,
                     searchQuery = searchQuery,
                     includeSystemApps = includeSystemApps,
-                    sortMode = sortMode,
+                    sortConfig = sortConfig,
+                    scanState = scanState,
                     onSearchQueryChange = { appShareViewModel.searchQuery.value = it },
                     onIncludeSystemChange = {
                         appShareViewModel.includeSystemApps.value = it
                         appShareViewModel.scanApps()
                     },
-                    onSortModeChange = { appShareViewModel.sortMode.value = it },
+                    onSortDimensionToggle = { appShareViewModel.toggleSortDimension(it) },
                     onToggleSelection = { appShareViewModel.toggleSelection(it) },
                     onSelectAll = { appShareViewModel.selectAll() },
                     onClearSelection = { appShareViewModel.clearSelection() },
@@ -316,10 +320,11 @@ private fun AppListContent(
     selectedPackageNames: Set<String>,
     searchQuery: String,
     includeSystemApps: Boolean,
-    sortMode: AppSortMode,
+    sortConfig: AppSortConfig,
+    scanState: ScanState,
     onSearchQueryChange: (String) -> Unit,
     onIncludeSystemChange: (Boolean) -> Unit,
-    onSortModeChange: (AppSortMode) -> Unit,
+    onSortDimensionToggle: (SortDimension) -> Unit,
     onToggleSelection: (String) -> Unit,
     onSelectAll: () -> Unit,
     onClearSelection: () -> Unit,
@@ -366,19 +371,60 @@ private fun AppListContent(
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(Dimens.spacingXs)
                 ) {
-                    AppSortMode.entries.forEach { mode ->
+                    SortDimension.entries.forEach { dimension ->
+                        val isSelected = sortConfig.dimension == dimension
                         FilterChip(
-                            selected = sortMode == mode,
-                            onClick = { onSortModeChange(mode) },
+                            selected = isSelected,
+                            onClick = { onSortDimensionToggle(dimension) },
                             label = {
                                 Text(
-                                    text = mode.displayName,
+                                    text = if (isSelected) {
+                                        sortConfig.displayText
+                                    } else {
+                                        dimension.displayName
+                                    },
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             },
                             shape = RoundedCornerShape(Dimens.radiusSm)
                         )
                     }
+                }
+            }
+        }
+
+        // 扫描进度状态
+        if (scanState is ScanState.Scanning) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Dimens.spacingMd),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Text(
+                            text = stringResource(R.string.app_share_scanning_count, scanState.scannedCount),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
                 }
             }
         }

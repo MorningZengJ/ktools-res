@@ -7,7 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.model.dto.AppInfo
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
-import com.morningzeng.ktools.model.seal.AppSortMode
+import com.morningzeng.ktools.model.seal.AppSortConfig
+import com.morningzeng.ktools.model.seal.SortDimension
 import com.morningzeng.ktools.model.seal.AppTransferState
 import com.morningzeng.ktools.service.AppInstallerService
 import com.morningzeng.ktools.service.AppScannerService
@@ -45,26 +46,40 @@ class AppShareViewModel @Inject constructor(
 
     private val _allApps = MutableStateFlow<List<AppInfo>>(emptyList())
 
+    private val _scanState = MutableStateFlow<ScanState>(ScanState.Idle)
+    val scanState: StateFlow<ScanState> = _scanState.asStateFlow()
+
     val searchQuery = MutableStateFlow("")
     val includeSystemApps = MutableStateFlow(false)
-    val sortMode = MutableStateFlow(AppSortMode.NAME_ASC)
+    val sortConfig = MutableStateFlow(AppSortConfig())
 
     /**
      * 过滤和排序后的应用列表
      */
     val filteredApps: StateFlow<List<AppInfo>> = combine(
-        _allApps, searchQuery, includeSystemApps, sortMode
+        _allApps, searchQuery, includeSystemApps, sortConfig
     ) { apps, query, includeSystem, sort ->
         apps.filter { app ->
             (includeSystem || !app.isSystemApp) &&
                 (query.isBlank() || app.appName.contains(query, ignoreCase = true) ||
                     app.packageName.contains(query, ignoreCase = true))
         }.let { filtered ->
-            when (sort) {
-                AppSortMode.NAME_ASC -> filtered.sortedBy { it.appName.lowercase() }
-                AppSortMode.NAME_DESC -> filtered.sortedByDescending { it.appName.lowercase() }
-                AppSortMode.SIZE_DESC -> filtered.sortedByDescending { it.apkSize }
-                AppSortMode.INSTALL_TIME_DESC -> filtered.sortedByDescending { it.firstInstallTime }
+            when (sort.dimension) {
+                SortDimension.NAME -> if (sort.ascending) {
+                    filtered.sortedBy { it.appName.lowercase() }
+                } else {
+                    filtered.sortedByDescending { it.appName.lowercase() }
+                }
+                SortDimension.SIZE -> if (sort.ascending) {
+                    filtered.sortedBy { it.apkSize }
+                } else {
+                    filtered.sortedByDescending { it.apkSize }
+                }
+                SortDimension.INSTALL_TIME -> if (sort.ascending) {
+                    filtered.sortedBy { it.firstInstallTime }
+                } else {
+                    filtered.sortedByDescending { it.firstInstallTime }
+                }
             }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -103,10 +118,39 @@ class AppShareViewModel @Inject constructor(
      */
     fun scanApps() {
         viewModelScope.launch {
-            val apps = appScannerService.scanInstalledApps(
-                includeSystemApps = includeSystemApps.value
-            )
-            _allApps.value = apps
+            _scanState.value = ScanState.Scanning(0)
+            try {
+                appScannerService.scanInstalledAppsWithProgress().collect { event ->
+                    when (event) {
+                        is AppScannerService.ScanEvent.Progress -> {
+                            _scanState.value = ScanState.Scanning(event.scannedCount)
+                        }
+                        is AppScannerService.ScanEvent.Complete -> {
+                            _allApps.value = event.apps
+                            _scanState.value = ScanState.Complete
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                _scanState.value = ScanState.Error(e.message ?: "扫描失败")
+            }
+        }
+    }
+
+    // ==================== 排序操作 ====================
+
+    /**
+     * 切换排序维度或方向
+     *
+     * - 点击不同维度：切换到该维度，默认升序
+     * - 点击同一维度：切换升序/降序
+     */
+    fun toggleSortDimension(dimension: SortDimension) {
+        val current = sortConfig.value
+        sortConfig.value = if (current.dimension == dimension) {
+            current.copy(ascending = !current.ascending)
+        } else {
+            AppSortConfig(dimension = dimension, ascending = true)
         }
     }
 
@@ -273,4 +317,21 @@ enum class AppShareTab {
 
     /** 传输面板 */
     TRANSFER
+}
+
+/**
+ * 扫描状态
+ */
+sealed class ScanState {
+    /** 空闲状态 */
+    data object Idle : ScanState()
+
+    /** 扫描中 */
+    data class Scanning(val scannedCount: Int) : ScanState()
+
+    /** 扫描完成 */
+    data object Complete : ScanState()
+
+    /** 扫描失败 */
+    data class Error(val message: String) : ScanState()
 }

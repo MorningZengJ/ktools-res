@@ -6,13 +6,14 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
-import android.os.Build
 import android.util.Base64
 import androidx.core.content.pm.PackageInfoCompat
 import com.morningzeng.ktools.model.dto.AppInfo
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,24 +34,65 @@ class AppScannerService @Inject constructor(
     companion object {
         private const val ICON_SIZE = 48
         private const val ICON_QUALITY = 80
+        private const val PROGRESS_EMIT_INTERVAL = 20
     }
 
     /**
-     * 扫描本机已安装应用
-     *
-     * @param includeSystemApps 是否包含系统应用
-     * @return 应用信息列表，按名称排序
+     * 扫描事件
      */
-    suspend fun scanInstalledApps(includeSystemApps: Boolean = false): List<AppInfo> {
-        return withContext(Dispatchers.IO) {
-            val pm = context.packageManager
-            val packages = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+    sealed class ScanEvent {
+        /** 扫描进度 */
+        data class Progress(val scannedCount: Int) : ScanEvent()
 
-            packages
-                .filter { includeSystemApps || !isSystemApp(it) }
-                .mapNotNull { appInfo -> buildAppInfo(pm, appInfo) }
-                .sortedBy { it.appName.lowercase() }
+        /** 扫描完成 */
+        data class Complete(val apps: List<AppInfo>) : ScanEvent()
+    }
+
+    /**
+     * 扫描本机已安装应用（带进度回调）
+     *
+     * @return 扫描事件 Flow，包含进度更新和最终结果
+     */
+    fun scanInstalledAppsWithProgress(): Flow<ScanEvent> = flow {
+        val pm = context.packageManager
+        @Suppress("DEPRECATION")
+        val packages = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+
+        val total = packages.size
+        val apps = mutableListOf<AppInfo>()
+        var scannedCount = 0
+
+        for (appInfo in packages) {
+            val app = buildAppInfo(pm, appInfo)
+            if (app != null) {
+                apps.add(app)
+            }
+            scannedCount++
+
+            // 每隔一定数量发射进度事件
+            if (scannedCount % PROGRESS_EMIT_INTERVAL == 0 || scannedCount == total) {
+                emit(ScanEvent.Progress(scannedCount))
+            }
         }
+
+        // 按名称排序后发射完成事件
+        val sortedApps = apps.sortedBy { it.appName.lowercase() }
+        emit(ScanEvent.Complete(sortedApps))
+    }.flowOn(Dispatchers.IO)
+
+    /**
+     * 扫描本机已安装应用（兼容方法，保留向后兼容性）
+     *
+     * @return 全部应用信息列表（含系统应用），按名称排序
+     */
+    suspend fun scanInstalledApps(): List<AppInfo> {
+        val pm = context.packageManager
+        @Suppress("DEPRECATION")
+        val packages = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+
+        return packages
+            .mapNotNull { appInfo -> buildAppInfo(pm, appInfo) }
+            .sortedBy { it.appName.lowercase() }
     }
 
     /**
