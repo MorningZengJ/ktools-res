@@ -1,12 +1,12 @@
 package com.morningzeng.ktools.ui.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -32,7 +32,7 @@ fun AppNavigationBar(
 ) {
     val items = listOf(
         BottomNavItem(DrawerNavigationEnum.Holiday, Icons.Outlined.DateRange, Icons.Filled.DateRange),
-        BottomNavItem(DrawerNavigationEnum.TagManager, Icons.Outlined.Star, Icons.Filled.Star),
+        BottomNavItem(DrawerNavigationEnum.AppShare, Icons.AutoMirrored.Outlined.Send, Icons.AutoMirrored.Filled.Send),
         BottomNavItem(DrawerNavigationEnum.JustMySocks, Icons.Outlined.Info, Icons.Filled.Info),
     )
 

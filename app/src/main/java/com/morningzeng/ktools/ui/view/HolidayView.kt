@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -144,11 +145,26 @@ fun HolidayView(
                 }
 
                 item {
-                    TagFilter(
-                        tags = associatedTags,
-                        selectedTagIds = selectedTagIds,
-                        onTagToggle = viewModel::toggleTag
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TagFilter(
+                            tags = associatedTags,
+                            selectedTagIds = selectedTagIds,
+                            onTagToggle = viewModel::toggleTag,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IconButton(
+                            onClick = { navController.navigate(Route.TagManager.pattern) }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Star,
+                                contentDescription = stringResource(R.string.tag_manager_title),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
 
                 if (isSearching || isFiltering) {
