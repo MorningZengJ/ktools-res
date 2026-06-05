@@ -173,7 +173,6 @@ fun TagManagerView(
                 modifier = Modifier.align(Alignment.BottomEnd)
             ) {
                 DraggableFloatingButton(
-                    modifier = Modifier,
                     onClick = { showCreateDialog = true }
                 ) {
                     Icon(

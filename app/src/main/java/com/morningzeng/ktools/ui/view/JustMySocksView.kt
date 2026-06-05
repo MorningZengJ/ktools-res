@@ -142,7 +142,6 @@ fun JustMySocksView(
         }
 
         DraggableFloatingButton(
-            modifier = Modifier,
             onClick = { navController.navigate(Route.JustMySocksEditor.createRoute()) }
         ) {
             Icon(

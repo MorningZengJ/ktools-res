@@ -207,7 +207,6 @@ fun HolidayView(
                 modifier = Modifier.align(Alignment.BottomEnd)
             ) {
                 DraggableFloatingButton(
-                    modifier = Modifier,
                     onClick = { navController.navigate(Route.HolidayEditor.createRoute()) }
                 ) {
                     Icon(
