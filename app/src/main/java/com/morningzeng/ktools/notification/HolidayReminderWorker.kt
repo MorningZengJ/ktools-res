@@ -20,13 +20,13 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.morningzeng.ktools.MainActivity
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.dao.HolidayTagRelationDAO
 import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.service.CalendarService
+import com.morningzeng.ktools.service.repository.HolidayRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
@@ -50,7 +50,7 @@ import java.util.concurrent.TimeUnit
 class HolidayReminderWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted workerParams: WorkerParameters,
-    private val holidayDAO: HolidayDAO,
+    private val holidayRepository: HolidayRepository,
     private val tagDAO: TagDAO,
     private val relationDAO: HolidayTagRelationDAO,
     private val calendarService: CalendarService,
@@ -82,11 +82,13 @@ class HolidayReminderWorker @AssistedInject constructor(
     /**
      * 执行提醒逻辑
      *
-     * 检查所有节假日，优先展示今天的节日，否则展示提前天数内的即将到来的节日。
+     * 检查所有节假日，优先展示今天的节日，否则展示即将到来的节日。
+     * advanceDays = 0：仅当天通知，但始终在通知中显示最近节日的剩余天数。
+     * advanceDays > 0：仅在最近节日距离 ≤ advanceDays 时才发送通知。
      * distance < 0 表示日期配置异常或重复次数已耗尽，静默跳过。
      */
     private suspend fun executeReminder() {
-        val holidays = holidayDAO.getAll().first()
+        val holidays = holidayRepository.getHolidaysWithVirtual().first()
         if (holidays.isEmpty()) return
 
         val prefs = dataStore.data.first()
@@ -94,7 +96,7 @@ class HolidayReminderWorker @AssistedInject constructor(
             ?: NotificationConstants.DEFAULT_ADVANCE_DAYS
 
         val todayHolidays = mutableListOf<Holiday>()
-        val upcomingHolidays = mutableListOf<Pair<Holiday, Int>>()
+        val futureHolidays = mutableListOf<Pair<Holiday, Int>>()
 
         for (holiday in holidays) {
             val distance = calendarService.calculateDistance(
@@ -104,35 +106,48 @@ class HolidayReminderWorker @AssistedInject constructor(
             )
             when {
                 distance == 0 -> todayHolidays.add(holiday)
-                distance in 1..advanceDays -> upcomingHolidays.add(holiday to distance)
+                distance > 0 -> futureHolidays.add(holiday to distance)
             }
         }
 
-        if (todayHolidays.isEmpty() && upcomingHolidays.isEmpty()) return
+        // advanceDays > 0 时，筛选范围内的即将到来的节日
+        val inRangeUpcoming = if (advanceDays > 0) {
+            futureHolidays.filter { it.second <= advanceDays }
+        } else {
+            emptyList()
+        }
 
-        val message = buildNotificationMessage(todayHolidays, upcomingHolidays)
+        // advanceDays = 0：仅当天通知（不展示即将到来）
+        // advanceDays > 0：当天 + 范围内的即将到来
+        val shouldNotify = todayHolidays.isNotEmpty() || inRangeUpcoming.isNotEmpty()
+
+        if (!shouldNotify) return
+
+        val message = buildNotificationMessage(todayHolidays, inRangeUpcoming)
         sendNotification(message)
     }
 
     /**
      * 构建通知内容
      *
-     * 优先展示今天的节日；无今天的节日时展示即将到来的节日。
+     * 优先展示今天的节日；同时展示提前天数内即将到来的节日。
      */
     private suspend fun buildNotificationMessage(
         todayHolidays: List<Holiday>,
         upcomingHolidays: List<Pair<Holiday, Int>>
     ): String {
-        if (todayHolidays.isNotEmpty()) {
-            return buildTodayMessage(todayHolidays)
-        }
-
-        if (upcomingHolidays.isNotEmpty()) {
+        val todayMsg = if (todayHolidays.isNotEmpty()) buildTodayMessage(todayHolidays) else null
+        val upcomingMsg = if (upcomingHolidays.isNotEmpty()) {
             val nearest = upcomingHolidays.minByOrNull { it.second }!!
-            return buildUpcomingMessage(nearest.first, nearest.second)
-        }
+            buildUpcomingMessage(nearest.first, nearest.second)
+        } else null
 
-        return applicationContext.getString(R.string.notification_no_holidays)
+        return when {
+            todayMsg != null && upcomingMsg != null -> "$todayMsg\n$upcomingMsg"
+            todayMsg != null -> todayMsg
+            upcomingMsg != null -> upcomingMsg
+            else -> applicationContext.getString(R.string.notification_no_holidays)
+        }
     }
 
     /**
