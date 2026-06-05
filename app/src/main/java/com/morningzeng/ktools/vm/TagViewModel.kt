@@ -44,6 +44,12 @@ class TagViewModel @Inject constructor(
     val tagHolidayCounts: StateFlow<Map<Long, Int>> = _tagHolidayCounts.asStateFlow()
 
     /**
+     * 下拉刷新状态
+     */
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
+    /**
      * 错误事件
      */
     private val _error = MutableSharedFlow<String>()
@@ -77,8 +83,18 @@ class TagViewModel @Inject constructor(
             } catch (e: Exception) {
                 Log.e(TAG, "loadHolidayCounts failed", e)
                 _error.emit("加载标签数据失败")
+            } finally {
+                _refreshing.value = false
             }
         }
+    }
+
+    /**
+     * 下拉刷新
+     */
+    fun refresh() {
+        _refreshing.value = true
+        loadHolidayCounts()
     }
 
     /**

@@ -12,6 +12,8 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +49,8 @@ fun TagManagerView(
     val navController = mainViewModel.navController()
     val tags by viewModel.allTags.collectAsState()
     val holidayCounts by viewModel.tagHolidayCounts.collectAsState()
+    val refreshing by viewModel.refreshing.collectAsState()
+    val pullRefreshState = rememberPullToRefreshState()
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
@@ -103,52 +107,59 @@ fun TagManagerView(
                 }
             )
 
-            LazyColumn(
+            PullToRefreshBox(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(top = if (isSelectionMode) 56.dp else 0.dp),
-                contentPadding = PaddingValues(
-                    start = Dimens.spacingMd,
-                    end = Dimens.spacingMd,
-                    top = Dimens.spacingSm,
-                    bottom = 100.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+                state = pullRefreshState,
+                isRefreshing = refreshing,
+                onRefresh = { viewModel.refresh() }
             ) {
-                // 统计信息
-                item {
-                    Text(
-                        text = stringResource(R.string.tag_manager_subtitle, tags.size),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = Dimens.spacingSm)
-                    )
-                }
-
-                // 标签列表
-                items(
-                    items = tags,
-                    key = { it.id }
-                ) { tag ->
-                    val count = holidayCounts[tag.id] ?: 0
-                    SelectableItem(
-                        isSelected = selectedIds.contains(tag.id),
-                        isSelectionMode = isSelectionMode,
-                        onLongPress = { viewModel.toggleSelection(tag.id) },
-                        onToggle = { viewModel.toggleSelection(tag.id) }
-                    ) {
-                        TagManagerItem(
-                            tag = tag,
-                            holidayCount = count,
-                            isSelectionMode = isSelectionMode,
-                            onClick = {
-                                navController.navigate(
-                                    "tag_holiday_list/${tag.id}/${URLEncoder.encode(tag.name, "UTF-8")}"
-                                )
-                            },
-                            onEdit = { editingTag = tag },
-                            onDelete = { deletingTag = tag }
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = Dimens.spacingMd,
+                        end = Dimens.spacingMd,
+                        top = Dimens.spacingSm,
+                        bottom = 100.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+                ) {
+                    // 统计信息
+                    item {
+                        Text(
+                            text = stringResource(R.string.tag_manager_subtitle, tags.size),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = Dimens.spacingSm)
                         )
+                    }
+
+                    // 标签列表
+                    items(
+                        items = tags,
+                        key = { it.id }
+                    ) { tag ->
+                        val count = holidayCounts[tag.id] ?: 0
+                        SelectableItem(
+                            isSelected = selectedIds.contains(tag.id),
+                            isSelectionMode = isSelectionMode,
+                            onLongPress = { viewModel.toggleSelection(tag.id) },
+                            onToggle = { viewModel.toggleSelection(tag.id) }
+                        ) {
+                            TagManagerItem(
+                                tag = tag,
+                                holidayCount = count,
+                                isSelectionMode = isSelectionMode,
+                                onClick = {
+                                    navController.navigate(
+                                        "tag_holiday_list/${tag.id}/${URLEncoder.encode(tag.name, "UTF-8")}"
+                                    )
+                                },
+                                onEdit = { editingTag = tag },
+                                onDelete = { deletingTag = tag }
+                            )
+                        }
                     }
                 }
             }

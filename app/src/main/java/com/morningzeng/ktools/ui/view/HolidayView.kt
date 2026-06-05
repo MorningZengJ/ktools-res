@@ -100,6 +100,7 @@ fun HolidayView(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding()
     ) {
         // 选择模式工具栏（覆盖在顶部）
         SelectionToolbar(

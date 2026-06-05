@@ -83,6 +83,7 @@ fun TagHolidayListView(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { paddingValues ->
         Box(
@@ -90,6 +91,7 @@ fun TagHolidayListView(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .padding(paddingValues)
+                .statusBarsPadding()
         ) {
             // 选择模式工具栏
             SelectionToolbar(

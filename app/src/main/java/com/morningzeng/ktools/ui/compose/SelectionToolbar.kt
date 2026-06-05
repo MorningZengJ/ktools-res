@@ -49,7 +49,6 @@ fun SelectionToolbar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
                     .height(56.dp)
                     .padding(horizontal = Dimens.spacingSm),
                 verticalAlignment = Alignment.CenterVertically
