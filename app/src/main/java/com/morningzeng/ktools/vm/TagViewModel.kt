@@ -5,7 +5,10 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
+import com.morningzeng.ktools.utils.calendar.ChineseFestival
+import com.morningzeng.ktools.utils.calendar.SolarTermCalculator.SolarTerm
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -20,7 +23,8 @@ import javax.inject.Inject
 @HiltViewModel
 class TagViewModel @Inject constructor(
     application: Application,
-    private val tagRepository: TagRepository
+    private val tagRepository: TagRepository,
+    private val preferencesRepository: PreferencesRepository
 ) : AndroidViewModel(application) {
 
     companion object {
@@ -74,12 +78,29 @@ class TagViewModel @Inject constructor(
 
     /**
      * 加载每个标签关联的节假日数量
+     *
+     * 合并数据库中真实节假日的关联数量和 DataStore 中虚拟节假日的关联数量。
      */
     fun loadHolidayCounts() {
         viewModelScope.launch {
             try {
                 val tagsWithCounts = tagRepository.getTagsWithHolidayCount()
-                _tagHolidayCounts.value = tagsWithCounts.associate { it.first.id to it.second }
+                val counts = tagsWithCounts.associate { it.first.id to it.second }.toMutableMap()
+
+                // 合并虚拟节假日的标签关联数量
+                val solarTermTagIds = preferencesRepository.getSolarTermTagIds().toSet()
+                val chineseFestivalTagIds = preferencesRepository.getChineseFestivalTagIds().toSet()
+                val solarTermCount = SolarTerm.entries.size
+                val chineseFestivalCount = ChineseFestival.entries.size
+
+                for (tagId in solarTermTagIds) {
+                    counts[tagId] = (counts[tagId] ?: 0) + solarTermCount
+                }
+                for (tagId in chineseFestivalTagIds) {
+                    counts[tagId] = (counts[tagId] ?: 0) + chineseFestivalCount
+                }
+
+                _tagHolidayCounts.value = counts
             } catch (e: Exception) {
                 Log.e(TAG, "loadHolidayCounts failed", e)
                 _error.emit("加载标签数据失败")
@@ -221,7 +242,7 @@ class TagViewModel @Inject constructor(
         val ids = _selectedIds.value
         if (ids.isEmpty()) return 0
         return try {
-            ids.sumOf { tagRepository.getHolidayCountForTag(it) }
+            ids.sumOf { _tagHolidayCounts.value[it] ?: 0 }
         } catch (e: Exception) {
             Log.e(TAG, "getSelectedTagsHolidayCount failed", e)
             0

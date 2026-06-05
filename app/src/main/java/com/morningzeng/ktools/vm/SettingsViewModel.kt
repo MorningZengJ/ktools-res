@@ -6,10 +6,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.ThemeMode
+import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.service.DataExportService
 import com.morningzeng.ktools.service.DataImportService
 import com.morningzeng.ktools.service.ImportResult
 import com.morningzeng.ktools.service.repository.PreferencesRepository
+import com.morningzeng.ktools.service.repository.TagRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +29,7 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     application: Application,
     private val preferencesRepository: PreferencesRepository,
+    private val tagRepository: TagRepository,
     private val dataExportService: DataExportService,
     private val dataImportService: DataImportService
 ) : AndroidViewModel(application) {
@@ -49,6 +52,15 @@ class SettingsViewModel @Inject constructor(
     private val _showChineseFestivals = MutableStateFlow(false)
     val showChineseFestivals: StateFlow<Boolean> = _showChineseFestivals.asStateFlow()
 
+    private val _allTags = MutableStateFlow<List<HolidayTag>>(emptyList())
+    val allTags: StateFlow<List<HolidayTag>> = _allTags.asStateFlow()
+
+    private val _solarTermTags = MutableStateFlow<List<HolidayTag>>(emptyList())
+    val solarTermTags: StateFlow<List<HolidayTag>> = _solarTermTags.asStateFlow()
+
+    private val _chineseFestivalTags = MutableStateFlow<List<HolidayTag>>(emptyList())
+    val chineseFestivalTags: StateFlow<List<HolidayTag>> = _chineseFestivalTags.asStateFlow()
+
     init {
         loadSettings()
     }
@@ -62,6 +74,22 @@ class SettingsViewModel @Inject constructor(
             _dynamicColor.value = preferencesRepository.getDynamicColor()
             _showSolarTerms.value = preferencesRepository.getShowSolarTerms()
             _showChineseFestivals.value = preferencesRepository.getShowChineseFestivals()
+        }
+
+        viewModelScope.launch {
+            tagRepository.getAllTags().collect { tags ->
+                _allTags.value = tags
+            }
+        }
+
+        viewModelScope.launch {
+            val solarTermTagIds = preferencesRepository.getSolarTermTagIds()
+            _solarTermTags.value = solarTermTagIds.mapNotNull { tagRepository.getTag(it) }
+        }
+
+        viewModelScope.launch {
+            val festivalTagIds = preferencesRepository.getChineseFestivalTagIds()
+            _chineseFestivalTags.value = festivalTagIds.mapNotNull { tagRepository.getTag(it) }
         }
     }
 
@@ -102,6 +130,39 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             preferencesRepository.setShowChineseFestivals(enabled)
             _showChineseFestivals.value = enabled
+        }
+    }
+
+    /**
+     * 设置节气关联标签
+     */
+    fun setSolarTermTags(tags: List<HolidayTag>) {
+        viewModelScope.launch {
+            preferencesRepository.setSolarTermTagIds(tags.map { it.id })
+            _solarTermTags.value = tags
+        }
+    }
+
+    /**
+     * 设置中国节日关联标签
+     */
+    fun setChineseFestivalTags(tags: List<HolidayTag>) {
+        viewModelScope.launch {
+            preferencesRepository.setChineseFestivalTagIds(tags.map { it.id })
+            _chineseFestivalTags.value = tags
+        }
+    }
+
+    /**
+     * 创建标签
+     *
+     * @return 创建的标签，如果名称已存在则返回已有标签
+     */
+    suspend fun createTag(name: String): HolidayTag? {
+        return try {
+            tagRepository.createTag(name)
+        } catch (e: Exception) {
+            null
         }
     }
 

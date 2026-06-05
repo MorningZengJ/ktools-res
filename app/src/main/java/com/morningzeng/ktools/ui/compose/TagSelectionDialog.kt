@@ -35,7 +35,8 @@ fun TagSelectionDialog(
     allTags: List<HolidayTag>,
     onConfirm: (List<HolidayTag>) -> Unit,
     onCreateTag: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    title: String = stringResource(R.string.tag_selector_title)
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var tempSelectedTags by remember { mutableStateOf(selectedTags.toSet()) }
@@ -55,7 +56,7 @@ fun TagSelectionDialog(
             ) {
                 // 标题栏
                 TopAppBar(
-                    title = { Text(stringResource(R.string.tag_selector_title)) },
+                    title = { Text(title) },
                     navigationIcon = {
                         IconButton(onClick = onDismiss) {
                             Icon(

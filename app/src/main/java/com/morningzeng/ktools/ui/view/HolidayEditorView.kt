@@ -31,6 +31,7 @@ import com.morningzeng.ktools.ui.compose.calendar.CalendarPickerDialog
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.HolidayViewModel
 import com.morningzeng.ktools.vm.MainViewModel
+import kotlinx.coroutines.launch
 
 /**
  * 节假日编辑页面
@@ -50,6 +51,7 @@ fun HolidayEditorView(
     val allTags by viewModel.allTags.collectAsState()
     val titleEdit = stringResource(R.string.holiday_editor_title_edit)
     val titleNew = stringResource(R.string.holiday_editor_title_new)
+    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         mainViewModel.modifyTopBarTitle(
@@ -220,9 +222,12 @@ fun HolidayEditorView(
                         allTags = allTags,
                         onTagsChanged = { newTags -> selectedTags = newTags },
                         onCreateTag = { tagName ->
-                            // 创建新标签并添加到选中列表
-                            // 这里需要通过 ViewModel 创建标签
-                            // 暂时使用简单实现
+                            coroutineScope.launch {
+                                val newTag = viewModel.createTag(tagName)
+                                if (newTag != null) {
+                                    selectedTags = selectedTags + newTag
+                                }
+                            }
                         }
                     )
                 }

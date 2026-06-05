@@ -46,6 +46,14 @@ class CalendarService @Inject constructor() {
         private const val TAG_NAME_OTHER_FESTIVAL = "其他节日"
         private const val TAG_NAME_CHINESE_HOLIDAY = "中国节假日"
         private const val TAG_NAME_MARKETING = "营销节日"
+        private const val TAG_NAME_MEMORIAL_FESTIVAL = "祭祀节日"
+        private const val TAG_NAME_SOLAR_TERM = "节气"
+
+        // 祭祀类节日关键词
+        private val MEMORIAL_KEYWORDS = listOf("清明", "中元", "寒衣", "下元", "祭", "忌")
+
+        // 敬老类节日关键词
+        private val ELDERLY_KEYWORDS = listOf("重阳")
     }
 
     /**
@@ -561,16 +569,22 @@ class CalendarService @Inject constructor() {
             tagNames.contains(TAG_NAME_BIRTHDAY) ->
                 buildBirthdayContext(year, month, day, calendarType, distance, now)
             tagNames.contains(TAG_NAME_DEAD_ANNIVERSARY) ->
-                buildMemorialContext(year, month, day, calendarType, distance, now)
+                buildDeathAnniversaryContext(year, month, day, calendarType, distance, now)
             tagNames.contains(TAG_NAME_SUBSCRIPTION) ->
                 buildSubscriptionContext(distance)
+            tagNames.contains(TAG_NAME_MARKETING) ->
+                buildMarketingContext(title, distance)
+            isMemorialFestival(title, tagNames) ->
+                buildMemorialFestivalContext(title, distance)
+            isElderlyFestival(title) ->
+                buildElderlyFestivalContext(title, distance)
+            tagNames.contains(TAG_NAME_SOLAR_TERM) ->
+                buildSolarTermContext(title, distance)
             tagNames.contains(TAG_NAME_RED_FESTIVAL) ||
             tagNames.contains(TAG_NAME_OTHER_FESTIVAL) ||
             tagNames.contains(TAG_NAME_CHINESE_HOLIDAY) ->
-                buildFestivalContext(title, distance)
-            tagNames.contains(TAG_NAME_MARKETING) ->
-                buildMarketingContext(title, distance)
-            else -> buildFestivalContext(title, distance)
+                buildCelebrationFestivalContext(title, distance)
+            else -> buildCelebrationFestivalContext(title, distance)
         }
     }
 
@@ -581,6 +595,21 @@ class CalendarService @Inject constructor() {
         if (year == null) return null
         val targetYear = calculateTargetYear(year, month, day, calendarType, now)
         return targetYear - year
+    }
+
+    /**
+     * 判断是否为祭祀/纪念类节日
+     */
+    private fun isMemorialFestival(title: String, tagNames: Set<String>): Boolean {
+        if (tagNames.contains(TAG_NAME_MEMORIAL_FESTIVAL)) return true
+        return MEMORIAL_KEYWORDS.any { title.contains(it) }
+    }
+
+    /**
+     * 判断是否为敬老类节日
+     */
+    private fun isElderlyFestival(title: String): Boolean {
+        return ELDERLY_KEYWORDS.any { title.contains(it) }
     }
 
     /**
@@ -610,9 +639,9 @@ class CalendarService @Inject constructor() {
     }
 
     /**
-     * 纪念日类情境文案
+     * 逝世周年纪念日情境文案
      */
-    private fun buildMemorialContext(
+    private fun buildDeathAnniversaryContext(
         year: Int?,
         month: Int?,
         day: Int?,
@@ -633,9 +662,56 @@ class CalendarService @Inject constructor() {
     }
 
     /**
-     * 节日类情境文案
+     * 祭祀类节日情境文案
      */
-    private fun buildFestivalContext(title: String, distance: Int): String {
+    private fun buildMemorialFestivalContext(title: String, distance: Int): String {
+        val emoji = getFestivalEmoji(title)
+
+        return when {
+            distance == 0 -> "$emoji 今日${title}，缅怀先人"
+            distance == 1 -> "明日${title}，提前准备祭扫"
+            distance <= 3 -> "还有${distance}天到${title}"
+            distance <= 7 -> "下周${title}，还有${distance}天"
+            distance <= 30 -> "${title}倒计时，还有${distance}天"
+            else -> "${title}还有${distance}天"
+        }
+    }
+
+    /**
+     * 敬老类节日情境文案
+     */
+    private fun buildElderlyFestivalContext(title: String, distance: Int): String {
+        val emoji = getFestivalEmoji(title)
+
+        return when {
+            distance == 0 -> "$emoji 今日${title}，敬老爱老"
+            distance == 1 -> "明天就是${title}了！"
+            distance <= 3 -> "还有${distance}天就到${title}"
+            distance <= 7 -> "下周${title}，还有${distance}天"
+            distance <= 30 -> "${title}倒计时，还有${distance}天"
+            else -> "${title}还有${distance}天"
+        }
+    }
+
+    /**
+     * 节气类情境文案
+     */
+    private fun buildSolarTermContext(title: String, distance: Int): String {
+        val emoji = getFestivalEmoji(title)
+
+        return when {
+            distance == 0 -> "$emoji 今日${title}，愿您顺遂安康"
+            distance == 1 -> "明天就是${title}了"
+            distance <= 3 -> "还有${distance}天到${title}"
+            distance <= 7 -> "下周${title}，还有${distance}天"
+            else -> "${title}还有${distance}天"
+        }
+    }
+
+    /**
+     * 庆祝类节日情境文案
+     */
+    private fun buildCelebrationFestivalContext(title: String, distance: Int): String {
         val emoji = getFestivalEmoji(title)
 
         return when {
@@ -736,14 +812,22 @@ class CalendarService @Inject constructor() {
         if (todayHolidays.isNotEmpty()) {
             val first = todayHolidays.first()
             val firstTags = holidayTagsMap[first.id] ?: emptyList()
+            val firstTagNames = firstTags.map { it.name }.toSet()
             val emoji = getNotificationEmoji(first.title, firstTags)
             val names = todayHolidays.joinToString("、") { it.title }
 
-            // 生日类特殊处理
-            val secondaryLine = if (firstTags.any { it.name == TAG_NAME_BIRTHDAY }) {
-                "$emoji ${names}今天生日"
-            } else {
-                "$emoji ${names}快乐！"
+            // 根据节日类型选择不同文案
+            val secondaryLine = when {
+                firstTagNames.contains(TAG_NAME_BIRTHDAY) ->
+                    "$emoji ${names}今天生日"
+                isMemorialFestival(first.title, firstTagNames) ->
+                    "$emoji 今日${names}，缅怀先人"
+                isElderlyFestival(first.title) ->
+                    "$emoji 今日${names}，敬老爱老"
+                firstTagNames.contains(TAG_NAME_SOLAR_TERM) ->
+                    "$emoji 今日${names}"
+                else ->
+                    "$emoji ${names}快乐！"
             }
             return TopBarTitleData(primaryLine, secondaryLine)
         }

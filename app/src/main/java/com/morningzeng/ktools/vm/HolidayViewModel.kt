@@ -13,6 +13,7 @@ import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.service.CalendarService
 import com.morningzeng.ktools.service.TopBarTitleData
 import com.morningzeng.ktools.service.repository.HolidayRepository
+import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
@@ -30,6 +31,7 @@ class HolidayViewModel @Inject constructor(
     application: Application,
     private val holidayRepository: HolidayRepository,
     private val tagRepository: TagRepository,
+    private val preferencesRepository: PreferencesRepository,
     private val calendarService: CalendarService
 ) : AndroidViewModel(application) {
 
@@ -182,11 +184,12 @@ class HolidayViewModel @Inject constructor(
      */
     private suspend fun loadHolidayTagsMap(holidays: List<Holiday>) {
         val tagsMap = mutableMapOf<Long, List<HolidayTag>>()
-        val allTagsList = _allTags.value
 
-        // 预加载默认标签
-        val chineseHolidayTag = allTagsList.find { it.name == "中国节假日" }
-        val solarTermTag = allTagsList.find { it.name == "节气" }
+        // 预加载虚拟节假日的用户配置标签
+        val solarTermTagIds = preferencesRepository.getSolarTermTagIds()
+        val chineseFestivalTagIds = preferencesRepository.getChineseFestivalTagIds()
+        val solarTermTags = solarTermTagIds.mapNotNull { tagRepository.getTag(it) }
+        val chineseFestivalTags = chineseFestivalTagIds.mapNotNull { tagRepository.getTag(it) }
 
         for (holiday in holidays) {
             if (holiday.id > 0) {
@@ -198,16 +201,9 @@ class HolidayViewModel @Inject constructor(
                     Log.e(TAG, "loadTags for holiday ${holiday.id} failed", e)
                 }
             } else {
-                // 虚拟节假日：根据类型分配默认标签
-                val defaultTags = mutableListOf<HolidayTag>()
-                chineseHolidayTag?.let { defaultTags.add(it) }
-
-                // 节气类虚拟节假日同时添加"节气"标签
-                if (holiday.id <= -1000 && holiday.id > -2000) {
-                    solarTermTag?.let { defaultTags.add(it) }
-                }
-
-                tagsMap[holiday.id] = defaultTags
+                // 虚拟节假日：使用用户配置的标签
+                val isSolarTerm = holiday.id <= -1000 && holiday.id > -2000
+                tagsMap[holiday.id] = if (isSolarTerm) solarTermTags else chineseFestivalTags
             }
         }
         _holidayTagsMap.value = tagsMap
@@ -472,5 +468,20 @@ class HolidayViewModel @Inject constructor(
      */
     fun getTagsForHoliday(holidayId: Long): List<HolidayTag> {
         return _holidayTagsMap.value[holidayId] ?: emptyList()
+    }
+
+    /**
+     * 创建标签
+     *
+     * @return 创建的标签，如果名称已存在或为空则返回 null
+     */
+    suspend fun createTag(name: String): HolidayTag? {
+        return try {
+            tagRepository.createTag(name)
+        } catch (e: Exception) {
+            Log.e(TAG, "createTag failed", e)
+            _error.emit("创建标签失败")
+            null
+        }
     }
 }

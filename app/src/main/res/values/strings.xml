@@ -124,6 +124,7 @@
     <string name="holiday_type_dead_anniversary">逝世周年纪念日</string>
     <string name="holiday_type_subscription_renewal">续订</string>
     <string name="holiday_type_cn">中国节日</string>
+    <string name="holiday_type_memorial_festival">祭祀节日</string>
 
     <!-- Tag System -->
     <string name="holiday_editor_tags">标签</string>
@@ -182,6 +183,10 @@
     <string name="settings_show_solar_terms_description">在节假日列表中显示24节气</string>
     <string name="settings_show_chinese_festivals">显示中国节日</string>
     <string name="settings_show_chinese_festivals_description">在节假日列表中显示中国传统节日</string>
+    <string name="settings_associated_tags">关联标签</string>
+    <string name="settings_associated_tags_hint">选择关联的标签或创建新标签</string>
+    <string name="settings_tag_dialog_title_solar_term">选择节气标签</string>
+    <string name="settings_tag_dialog_title_chinese_festival">选择中国节日标签</string>
 
     <!-- 24节气 -->
     <string name="solar_term_minor_cold">小寒</string>
@@ -289,10 +294,20 @@
     <string name="notification_today_festival_with_emoji">%1$s 今天是%2$s，节日快乐！</string>
     <string name="notification_today_anniversary">🕯️ 今天是%1$s纪念日</string>
     <string name="notification_today_subscription">💳 %1$s今天到期，记得续费哦</string>
-    <string name="notification_today_multiple">🎉 今天有%1$d个节日：%2$s</string>
+    <string name="notification_today_multiple">%1$s 今天有%2$d个节日：%3$s</string>
+
+    <!-- 祭祀类节日 -->
+    <string name="notification_today_memorial">%1$s 今日%2$s，缅怀先人</string>
+
+    <!-- 敬老类节日 -->
+    <string name="notification_today_elderly">%1$s 今日%2$s，敬老爱老</string>
+
+    <!-- 节气类 -->
+    <string name="notification_today_solar_term">%1$s 今日%2$s，愿您顺遂安康</string>
 
     <!-- 即将到来 - 分级提醒 -->
     <string name="notification_upcoming_tomorrow">⏰ 明天就是%1$s了！</string>
+    <string name="notification_upcoming_tomorrow_memorial">⏰ 明天是%1$s</string>
     <string name="notification_upcoming_3days">%1$s 还有%2$d天就到了</string>
     <string name="notification_upcoming_week">📅 下周就是%1$s（%2$d天后）</string>
     <string name="notification_upcoming_normal">📅 %1$s还有%2$d天</string>

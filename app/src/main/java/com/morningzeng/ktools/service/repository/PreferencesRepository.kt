@@ -131,6 +131,58 @@ class PreferencesRepository @Inject constructor(
         }
     }
 
+    // ==================== 虚拟节假日标签设置 ====================
+
+    /**
+     * 获取节气关联的标签 ID 列表
+     */
+    suspend fun getSolarTermTagIds(): List<Long> {
+        return try {
+            val preferences = dataStore.data.first()
+            parseTagIds(preferences[Constants.Settings.solarTermTagIdsKey])
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    /**
+     * 设置节气关联的标签 ID 列表
+     */
+    suspend fun setSolarTermTagIds(tagIds: List<Long>) {
+        dataStore.edit { preferences ->
+            preferences[Constants.Settings.solarTermTagIdsKey] = tagIds.joinToString(",")
+        }
+    }
+
+    /**
+     * 获取中国节日关联的标签 ID 列表
+     */
+    suspend fun getChineseFestivalTagIds(): List<Long> {
+        return try {
+            val preferences = dataStore.data.first()
+            parseTagIds(preferences[Constants.Settings.chineseFestivalTagIdsKey])
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    /**
+     * 设置中国节日关联的标签 ID 列表
+     */
+    suspend fun setChineseFestivalTagIds(tagIds: List<Long>) {
+        dataStore.edit { preferences ->
+            preferences[Constants.Settings.chineseFestivalTagIdsKey] = tagIds.joinToString(",")
+        }
+    }
+
+    /**
+     * 解析逗号分隔的标签 ID 字符串
+     */
+    private fun parseTagIds(value: String?): List<Long> {
+        if (value.isNullOrBlank()) return emptyList()
+        return value.split(",").mapNotNull { it.trim().toLongOrNull() }
+    }
+
     // ==================== JustMySocks 配置 ====================
 
     /**

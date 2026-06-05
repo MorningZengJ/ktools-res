@@ -24,6 +24,8 @@ object Constants {
         val dynamicColorKey = booleanPreferencesKey("dynamic_color")
         val showSolarTermsKey = booleanPreferencesKey("show_solar_terms")
         val showChineseFestivalsKey = booleanPreferencesKey("show_chinese_festivals")
+        val solarTermTagIdsKey = stringPreferencesKey("solar_term_tag_ids")
+        val chineseFestivalTagIdsKey = stringPreferencesKey("chinese_festival_tag_ids")
     }
 
     object Sync {

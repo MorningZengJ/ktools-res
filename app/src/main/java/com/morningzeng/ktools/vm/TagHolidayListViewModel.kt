@@ -5,11 +5,16 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.service.CalendarService
 import com.morningzeng.ktools.service.repository.HolidayRepository
+import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
+import com.morningzeng.ktools.utils.calendar.ChineseFestival
+import com.morningzeng.ktools.utils.calendar.SolarTermCalculator
+import java.time.LocalDate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -29,11 +34,14 @@ class TagHolidayListViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val holidayRepository: HolidayRepository,
     private val tagRepository: TagRepository,
+    private val preferencesRepository: PreferencesRepository,
     private val calendarService: CalendarService
 ) : AndroidViewModel(application) {
 
     companion object {
         private const val TAG = "TagHolidayListVM"
+        private const val SOLAR_TERM_ID_OFFSET = 1000L
+        private const val FESTIVAL_ID_OFFSET = 2000L
     }
 
     /** 当前标签 ID */
@@ -91,12 +99,57 @@ class TagHolidayListViewModel @Inject constructor(
 
     /**
      * 加载该标签关联的节假日列表
+     *
+     * 合并数据库中真实节假日和 DataStore 中虚拟节假日的关联。
      */
     fun loadHolidays() {
         viewModelScope.launch {
             try {
                 val holidayIds = tagRepository.getHolidayIdsForTag(tagId)
-                val holidayList = holidayIds.mapNotNull { holidayRepository.getHoliday(it) }
+                val holidayList = holidayIds.mapNotNull { holidayRepository.getHoliday(it) }.toMutableList()
+
+                // 检查该标签是否关联了虚拟节假日
+                val solarTermTagIds = preferencesRepository.getSolarTermTagIds()
+                val chineseFestivalTagIds = preferencesRepository.getChineseFestivalTagIds()
+                val today = LocalDate.now()
+
+                if (tagId in solarTermTagIds) {
+                    holidayList.addAll(
+                        SolarTermCalculator.getAllNextOccurrences(today).map { termDate ->
+                            Holiday(
+                                id = -(termDate.term.ordinal.toLong() + SOLAR_TERM_ID_OFFSET),
+                                title = getApplication<Application>().getString(termDate.term.nameResId),
+                                year = null,
+                                month = termDate.date.monthValue,
+                                day = termDate.date.dayOfMonth,
+                                calendarType = CalendarType.SOLAR
+                            )
+                        }
+                    )
+                }
+
+                if (tagId in chineseFestivalTagIds) {
+                    holidayList.addAll(
+                        ChineseFestival.getAllNextOccurrences(today).map { festivalDate ->
+                            Holiday(
+                                id = -(festivalDate.festival.ordinal.toLong() + FESTIVAL_ID_OFFSET),
+                                title = getApplication<Application>().getString(festivalDate.festival.nameResId),
+                                year = null,
+                                month = festivalDate.date.monthValue,
+                                day = festivalDate.date.dayOfMonth,
+                                calendarType = CalendarType.SOLAR
+                            )
+                        }
+                    )
+                }
+
+                // 按距离排序
+                holidayList.sortBy { holiday ->
+                    calendarService.calculateDistance(
+                        holiday.year, holiday.month, holiday.day, holiday.calendarType
+                    )
+                }
+
                 _holidays.value = holidayList
                 loadHolidayTagsMap(holidayList)
             } catch (e: Exception) {
@@ -108,15 +161,30 @@ class TagHolidayListViewModel @Inject constructor(
 
     /**
      * 加载节假日标签映射
+     *
+     * 虚拟节假日的标签从 DataStore 配置中读取。
      */
     private suspend fun loadHolidayTagsMap(holidays: List<Holiday>) {
         val tagsMap = mutableMapOf<Long, List<HolidayTag>>()
+
+        // 预加载虚拟节假日的用户配置标签
+        val solarTermTagIds = preferencesRepository.getSolarTermTagIds()
+        val chineseFestivalTagIds = preferencesRepository.getChineseFestivalTagIds()
+        val solarTermTags = solarTermTagIds.mapNotNull { tagRepository.getTag(it) }
+        val chineseFestivalTags = chineseFestivalTagIds.mapNotNull { tagRepository.getTag(it) }
+
         for (holiday in holidays) {
-            try {
-                val tags = tagRepository.getTagsForHoliday(holiday.id)
-                tagsMap[holiday.id] = tags
-            } catch (e: Exception) {
-                Log.e(TAG, "loadTags for holiday ${holiday.id} failed", e)
+            if (holiday.id > 0) {
+                try {
+                    val tags = tagRepository.getTagsForHoliday(holiday.id)
+                    tagsMap[holiday.id] = tags
+                } catch (e: Exception) {
+                    Log.e(TAG, "loadTags for holiday ${holiday.id} failed", e)
+                }
+            } else {
+                // 虚拟节假日：使用用户配置的标签
+                val isSolarTerm = holiday.id <= -1000 && holiday.id > -2000
+                tagsMap[holiday.id] = if (isSolarTerm) solarTermTags else chineseFestivalTags
             }
         }
         _holidayTagsMap.value = tagsMap

@@ -5,7 +5,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.dao.HolidayTagRelationDAO
-import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
@@ -30,7 +29,6 @@ import javax.inject.Singleton
 class HolidayRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val holidayDAO: HolidayDAO,
-    private val tagDAO: TagDAO,
     private val relationDAO: HolidayTagRelationDAO,
     private val dataStore: DataStore<Preferences>,
     private val calendarService: CalendarService
@@ -38,8 +36,6 @@ class HolidayRepository @Inject constructor(
     companion object {
         private const val SOLAR_TERM_ID_OFFSET = 1000L
         private const val FESTIVAL_ID_OFFSET = 2000L
-        private const val TAG_NAME_CHINESE_HOLIDAY = "中国节假日"
-        private const val TAG_NAME_SOLAR_TERM = "节气"
     }
 
     /**
@@ -168,24 +164,6 @@ class HolidayRepository @Inject constructor(
                 day = festivalDate.date.dayOfMonth,
                 calendarType = CalendarType.SOLAR
             )
-        }
-    }
-
-    /**
-     * 获取虚拟节假日的默认标签 ID 列表
-     *
-     * @param isSolarTerm 是否为节气
-     * @return 标签 ID 列表
-     */
-    suspend fun getVirtualHolidayTagIds(isSolarTerm: Boolean): List<Long> {
-        val chineseHolidayTag = tagDAO.getByName(TAG_NAME_CHINESE_HOLIDAY)
-        val solarTermTag = tagDAO.getByName(TAG_NAME_SOLAR_TERM)
-
-        return buildList {
-            chineseHolidayTag?.let { add(it.id) }
-            if (isSolarTerm) {
-                solarTermTag?.let { add(it.id) }
-            }
         }
     }
 }

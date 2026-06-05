@@ -22,7 +22,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  */
 @Database(
     entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class DatabaseConfig : RoomDatabase() {
@@ -157,6 +157,21 @@ abstract class DatabaseConfig : RoomDatabase() {
             }
         }
 
+        /**
+         * 迁移 v5 → v6：移除内置标签
+         *
+         * 删除所有内置标签数据及其关联关系，标签改为完全由用户管理。
+         */
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val builtInTags = listOf("生日", "红节", "其他节日", "营销节日", "逝世周年纪念日", "续订", "中国节假日", "节气", "祭祀节日")
+                for (tagName in builtInTags) {
+                    db.execSQL("DELETE FROM holiday_tag_relation WHERE tag_id = (SELECT id FROM holiday_tag WHERE name = '$tagName')")
+                    db.execSQL("DELETE FROM holiday_tag WHERE name = '$tagName'")
+                }
+            }
+        }
+
         fun getDatabase(context: Context, passphrase: String): DatabaseConfig {
             return INSTANCE ?: synchronized(this) {
                 val build = Room.databaseBuilder(
@@ -165,7 +180,7 @@ abstract class DatabaseConfig : RoomDatabase() {
                     "k_tools"
                 )
                     .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                 INSTANCE = build

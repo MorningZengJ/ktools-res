@@ -119,6 +119,7 @@ class HolidayReminderWorker @AssistedInject constructor(
             val holiday = holidays.first()
             val tags = getHolidayTags(holiday.id)
             val tagNames = tags.map { it.name }.toSet()
+            val emoji = calendarService.getNotificationEmoji(holiday.title, tags)
 
             return when {
                 tagNames.contains(TAG_NAME_BIRTHDAY) ->
@@ -127,16 +128,21 @@ class HolidayReminderWorker @AssistedInject constructor(
                     applicationContext.getString(R.string.notification_today_anniversary, holiday.title)
                 tagNames.contains(TAG_NAME_SUBSCRIPTION) ->
                     applicationContext.getString(R.string.notification_today_subscription, holiday.title)
-                else -> {
-                    val emoji = calendarService.getNotificationEmoji(holiday.title, tags)
+                isMemorialFestival(holiday.title, tagNames) ->
+                    applicationContext.getString(R.string.notification_today_memorial, emoji, holiday.title)
+                isElderlyFestival(holiday.title) ->
+                    applicationContext.getString(R.string.notification_today_elderly, emoji, holiday.title)
+                tagNames.contains(TAG_NAME_SOLAR_TERM) ->
+                    applicationContext.getString(R.string.notification_today_solar_term, emoji, holiday.title)
+                else ->
                     applicationContext.getString(R.string.notification_today_festival_with_emoji, emoji, holiday.title)
-                }
             }
         }
 
         // 多个节日
         val names = holidays.joinToString("、") { it.title }
-        return applicationContext.getString(R.string.notification_today_multiple, holidays.size, names)
+        val firstEmoji = calendarService.getNotificationEmoji(holidays.first().title, getHolidayTags(holidays.first().id))
+        return applicationContext.getString(R.string.notification_today_multiple, firstEmoji, holidays.size, names)
     }
 
     /**
@@ -144,9 +150,13 @@ class HolidayReminderWorker @AssistedInject constructor(
      */
     private suspend fun buildUpcomingMessage(holiday: Holiday, days: Int): String {
         val tags = getHolidayTags(holiday.id)
+        val tagNames = tags.map { it.name }.toSet()
         val emoji = calendarService.getNotificationEmoji(holiday.title, tags)
+        val isMemorial = isMemorialFestival(holiday.title, tagNames)
 
         return when {
+            days == 1 && isMemorial ->
+                applicationContext.getString(R.string.notification_upcoming_tomorrow_memorial, holiday.title)
             days == 1 ->
                 applicationContext.getString(R.string.notification_upcoming_tomorrow, holiday.title)
             days <= 3 ->
@@ -201,6 +211,29 @@ class HolidayReminderWorker @AssistedInject constructor(
         private const val TAG_NAME_BIRTHDAY = "生日"
         private const val TAG_NAME_DEAD_ANNIVERSARY = "逝世周年纪念日"
         private const val TAG_NAME_SUBSCRIPTION = "续订"
+        private const val TAG_NAME_MEMORIAL_FESTIVAL = "祭祀节日"
+        private const val TAG_NAME_SOLAR_TERM = "节气"
+
+        // 祭祀类节日关键词
+        private val MEMORIAL_KEYWORDS = listOf("清明", "中元", "寒衣", "下元", "祭", "忌")
+
+        // 敬老类节日关键词
+        private val ELDERLY_KEYWORDS = listOf("重阳")
+
+        /**
+         * 判断是否为祭祀/纪念类节日
+         */
+        private fun isMemorialFestival(title: String, tagNames: Set<String>): Boolean {
+            if (tagNames.contains(TAG_NAME_MEMORIAL_FESTIVAL)) return true
+            return MEMORIAL_KEYWORDS.any { title.contains(it) }
+        }
+
+        /**
+         * 判断是否为敬老类节日
+         */
+        private fun isElderlyFestival(title: String): Boolean {
+            return ELDERLY_KEYWORDS.any { title.contains(it) }
+        }
 
         /**
          * 调度每日提醒（首次调用或重新调度）
