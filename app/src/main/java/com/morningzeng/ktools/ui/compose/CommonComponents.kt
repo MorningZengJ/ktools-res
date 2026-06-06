@@ -203,6 +203,7 @@ fun AppTextField(
     trailingIcon: @Composable (() -> Unit)? = null,
     suffix: @Composable (() -> Unit)? = null,
     singleLine: Boolean = true,
+    minLines: Int = 1,
     enabled: Boolean = true,
     readOnly: Boolean = false,
     isError: Boolean = false
@@ -216,6 +217,7 @@ fun AppTextField(
         trailingIcon = trailingIcon,
         suffix = suffix,
         singleLine = singleLine,
+        minLines = minLines,
         enabled = enabled,
         readOnly = readOnly,
         isError = isError,

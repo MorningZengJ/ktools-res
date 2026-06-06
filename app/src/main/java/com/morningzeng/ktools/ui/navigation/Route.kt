@@ -17,6 +17,9 @@ sealed class Route(val pattern: String) {
     data object AppShare : Route("app_share")
     data object Settings : Route("settings")
 
+    // 个人信息页面
+    data object Profile : Route("profile")
+
     // 子页面
     data object HolidayEditor : Route("holiday_editor?holidayId={holidayId}") {
         fun createRoute(holidayId: Long = -1L) = "holiday_editor?holidayId=$holidayId"

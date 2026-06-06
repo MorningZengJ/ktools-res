@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.morningzeng.ktools.model.ProfileData
 import com.morningzeng.ktools.model.TopBarTitleData
 import com.morningzeng.ktools.ui.theme.AnimationDurations
 
@@ -28,7 +29,9 @@ fun ModernTopBar(
     title: String,
     titleData: TopBarTitleData,
     currentRoute: String?,
-    onNavigate: (String) -> Unit
+    profileData: ProfileData,
+    onNavigate: (String) -> Unit,
+    onSaveClick: (() -> Unit)? = null
 ) {
     TopAppBar(
         title = {
@@ -83,7 +86,19 @@ fun ModernTopBar(
             }
         },
         actions = {
-            AvatarMenu(onNavigate = onNavigate)
+            // 保存按钮（仅在需要时显示）
+            if (onSaveClick != null) {
+                TextButton(onClick = onSaveClick) {
+                    Text(
+                        text = "保存",
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            AvatarMenu(
+                profileData = profileData,
+                onNavigate = onNavigate
+            )
             Spacer(modifier = Modifier.width(8.dp))
         },
         colors = TopAppBarDefaults.topAppBarColors(

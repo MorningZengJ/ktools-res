@@ -59,6 +59,8 @@ class MainActivity : ComponentActivity() {
                 val topBarTitle by viewModel.topBarTitle.collectAsState()
                 val topBarTitleData by viewModel.topBarTitleData.collectAsState()
                 val currentRoute by viewModel.currentRoute.collectAsState()
+                val profileData by viewModel.profileData.collectAsState()
+                val topBarSaveCallback by viewModel.topBarSaveCallback.collectAsState()
                 val navController = rememberNavController()
 
                 // 跟踪当前路由
@@ -74,6 +76,7 @@ class MainActivity : ComponentActivity() {
                                 title = topBarTitle,
                                 titleData = topBarTitleData,
                                 currentRoute = currentRoute,
+                                profileData = profileData,
                                 onNavigate = { route ->
                                     navController.navigate(route) {
                                         popUpTo(navController.graph.findStartDestination().id) {
@@ -82,7 +85,8 @@ class MainActivity : ComponentActivity() {
                                         launchSingleTop = true
                                         restoreState = true
                                     }
-                                }
+                                },
+                                onSaveClick = topBarSaveCallback
                             )
                         },
                         bottomBar = {

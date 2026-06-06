@@ -15,6 +15,7 @@ import com.morningzeng.ktools.ui.view.JustMySocksView
 import com.morningzeng.ktools.ui.view.SettingsView
 import com.morningzeng.ktools.ui.view.SyncView
 import com.morningzeng.ktools.ui.view.TagHolidayListView
+import com.morningzeng.ktools.ui.view.ProfileView
 import com.morningzeng.ktools.ui.view.TagManagerView
 import com.morningzeng.ktools.vm.SettingsViewModel
 
@@ -69,6 +70,11 @@ fun AppNavGraph(
         // === JustMySocks 子页面 ===
         composable(Route.JustMySocksEditor.pattern) {
             JustMySocksEditorView()
+        }
+
+        // === 个人信息页面 ===
+        composable(Route.Profile.pattern) {
+            ProfileView()
         }
     }
 }

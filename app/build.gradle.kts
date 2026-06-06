@@ -100,6 +100,8 @@ dependencies {
     ksp(libs.squareup.moshi.kotlin.codegen)
     implementation(libs.squareup.okhttp3.logging)
 
+    implementation(libs.vanniktech.android.image.cropper)
+
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.hilt.work)
 

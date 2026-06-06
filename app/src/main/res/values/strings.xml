@@ -674,4 +674,17 @@
     <string name="app_share_usage_permission_button">前往设置授予权限</string>
     <string name="app_share_usage_today">今日: %s</string>
     <string name="app_share_usage_weekly">本周: %s</string>
+
+    <!-- Profile -->
+    <string name="nav_profile">个人信息</string>
+    <string name="profile_title">个人信息</string>
+    <string name="profile_change_avatar">更换头像</string>
+    <string name="profile_nickname">昵称</string>
+    <string name="profile_email">邮箱</string>
+    <string name="profile_signature">个性签名</string>
+    <string name="profile_signature_hint">输入你的个性签名…</string>
+    <string name="profile_avatar_from_gallery">从相册选择</string>
+    <string name="profile_avatar_take_photo">拍照</string>
+    <string name="profile_save_success">保存成功</string>
+    <string name="profile_nickname_empty">昵称不能为空</string>
 </resources>

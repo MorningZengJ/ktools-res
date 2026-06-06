@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="apk_transfer" path="apk_transfer/" />
+    <cache-path name="temp_avatar" path="." />
 </paths>

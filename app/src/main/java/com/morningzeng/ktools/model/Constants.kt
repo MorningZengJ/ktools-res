@@ -54,6 +54,13 @@ object Constants {
         val deviceNameKey = stringPreferencesKey("sync_device_name")
     }
 
+    object Profile {
+        val nicknameKey = stringPreferencesKey("profile_nickname")
+        val emailKey = stringPreferencesKey("profile_email")
+        val signatureKey = stringPreferencesKey("profile_signature")
+        val avatarUriKey = stringPreferencesKey("profile_avatar_uri")
+    }
+
     /**
      * 应用传输相关常量
      */

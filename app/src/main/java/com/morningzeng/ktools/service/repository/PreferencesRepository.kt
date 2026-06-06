@@ -9,6 +9,7 @@ import com.morningzeng.ktools.enums.ThemeMode
 import com.morningzeng.ktools.enums.ThemePreset
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
 import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.model.ProfileData
 import com.morningzeng.ktools.notification.NotificationConstants
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -317,5 +318,53 @@ class PreferencesRepository @Inject constructor(
      */
     suspend fun setAdvanceDays(days: Int) {
         dataStore.edit { it[Constants.Settings.advanceDaysKey] = days }
+    }
+
+    // ==================== 个人信息 ====================
+
+    /**
+     * 个人信息 Flow
+     */
+    val profileData: Flow<ProfileData> = dataStore.data.map { prefs ->
+        ProfileData(
+            nickname = prefs[Constants.Profile.nicknameKey] ?: "",
+            email = prefs[Constants.Profile.emailKey] ?: "",
+            signature = prefs[Constants.Profile.signatureKey] ?: "",
+            avatarUri = prefs[Constants.Profile.avatarUriKey]
+        )
+    }
+
+    /**
+     * 设置昵称
+     */
+    suspend fun updateNickname(value: String) {
+        dataStore.edit { it[Constants.Profile.nicknameKey] = value }
+    }
+
+    /**
+     * 设置邮箱
+     */
+    suspend fun updateEmail(value: String) {
+        dataStore.edit { it[Constants.Profile.emailKey] = value }
+    }
+
+    /**
+     * 设置个性签名
+     */
+    suspend fun updateSignature(value: String) {
+        dataStore.edit { it[Constants.Profile.signatureKey] = value }
+    }
+
+    /**
+     * 设置头像 URI
+     */
+    suspend fun updateAvatarUri(value: String?) {
+        dataStore.edit {
+            if (value != null) {
+                it[Constants.Profile.avatarUriKey] = value
+            } else {
+                it.remove(Constants.Profile.avatarUriKey)
+            }
+        }
     }
 }
