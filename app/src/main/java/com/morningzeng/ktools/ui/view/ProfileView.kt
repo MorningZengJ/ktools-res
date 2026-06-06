@@ -133,7 +133,9 @@ fun ProfileView(
                     allowFlipping = true,
                     allowRotation = true,
                     showCropOverlay = true,
-                    guidelines = CropImageView.Guidelines.ON
+                    guidelines = CropImageView.Guidelines.ON,
+                    activityTitle = context.getString(R.string.profile_change_avatar),
+                    activityMenuIconColor = android.graphics.Color.WHITE
                 )
             )
         )

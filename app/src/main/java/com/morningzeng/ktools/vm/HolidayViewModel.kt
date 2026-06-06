@@ -207,7 +207,7 @@ class HolidayViewModel @Inject constructor(
 
         holidaysJob = viewModelScope.launch {
             try {
-                holidayRepository.getHolidaysWithVirtual().collectLatest { sortedHolidays ->
+                holidayRepository.getHolidaysWithVirtual().collect { sortedHolidays ->
                     _allHolidays.value = sortedHolidays
                     _loadState.value = LoadState.FINISH
                     _refreshing.value = false
