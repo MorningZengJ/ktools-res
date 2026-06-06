@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.RepeatType
+import com.morningzeng.ktools.enums.TagCategory
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.theme.*
@@ -171,27 +172,27 @@ fun HolidayCardContent(
 }
 
 /**
- * 根据标签获取图标
+ * 根据标签语义分类获取图标
  */
 private fun getTagIcon(tags: List<HolidayTag>): ImageVector {
-    val tagNames = tags.map { it.name }.toSet()
-    return when {
-        tagNames.contains("生日") -> Icons.Outlined.Star
-        tagNames.contains("逝世周年纪念日") -> Icons.Outlined.FavoriteBorder
-        tagNames.contains("续订") -> Icons.Outlined.Refresh
-        tagNames.contains("营销节日") -> Icons.Outlined.ShoppingCart
-        tagNames.contains("红节") -> Icons.Outlined.Star
-        tagNames.contains("节气") -> Icons.Outlined.DateRange
-        tagNames.contains("中国节假日") -> Icons.Outlined.Star
-        else -> Icons.Outlined.DateRange
+    val primaryCategory = tags.firstOrNull()?.category
+    return when (primaryCategory) {
+        TagCategory.BIRTHDAY -> Icons.Outlined.Star
+        TagCategory.DEATH_ANNIVERSARY -> Icons.Outlined.FavoriteBorder
+        TagCategory.SUBSCRIPTION -> Icons.Outlined.Refresh
+        TagCategory.MARKETING -> Icons.Outlined.ShoppingCart
+        TagCategory.FESTIVAL -> Icons.Outlined.Star
+        TagCategory.SOLAR_TERM -> Icons.Outlined.DateRange
+        TagCategory.MEMORIAL -> Icons.Outlined.FavoriteBorder
+        null -> Icons.Outlined.DateRange
     }
 }
 
 /**
- * 根据标签获取描述
+ * 根据标签获取描述（使用语义分类 emoji，不使用名称）
  */
 private fun getTagDescription(tags: List<HolidayTag>): String {
-    return tags.firstOrNull()?.name ?: "节日"
+    return tags.firstOrNull()?.category?.emoji ?: "📅"
 }
 
 /**

@@ -149,7 +149,10 @@ class AppShareViewModel @Inject constructor(
                     }
                 }
             } catch (e: Exception) {
-                _scanState.value = ScanState.Error(e.message ?: "扫描失败")
+                _scanState.value = ScanState.Error(
+                    if (e.message != null) com.morningzeng.ktools.model.seal.UiMessage.Raw(e.message!!)
+                    else com.morningzeng.ktools.model.seal.UiMessage.Resource(com.morningzeng.ktools.R.string.error_app_scan_failed)
+                )
             }
         }
     }
@@ -372,5 +375,5 @@ sealed class ScanState {
     data object Complete : ScanState()
 
     /** 扫描失败 */
-    data class Error(val message: String) : ScanState()
+    data class Error(val message: com.morningzeng.ktools.model.seal.UiMessage) : ScanState()
 }

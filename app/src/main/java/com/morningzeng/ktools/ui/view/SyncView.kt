@@ -118,8 +118,9 @@ fun SyncView(
         pendingAction = null
     }
 
+    val syncTitle = stringResource(DrawerNavigationEnum.Sync.titleRes)
     LaunchedEffect(Unit) {
-        mainViewModel.modifyTopBarTitle(DrawerNavigationEnum.Sync.title)
+        mainViewModel.modifyTopBarTitle(syncTitle)
     }
 
     LaunchedEffect(syncState) {

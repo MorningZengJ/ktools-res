@@ -1,9 +1,12 @@
 package com.morningzeng.ktools.service
 
+import android.content.Context
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.DayOfWeek
 import com.morningzeng.ktools.enums.RepeatType
 import com.morningzeng.ktools.utils.calendar.ChineseCalendar
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.DayOfWeek as JavaDayOfWeek
 import java.time.LocalDate
 import java.time.Year
@@ -20,7 +23,9 @@ import javax.inject.Singleton
  * @since 2026-06-05
  */
 @Singleton
-class CalendarCalculator @Inject constructor() {
+class CalendarCalculator @Inject constructor(
+    @ApplicationContext private val context: Context
+) {
 
     /**
      * 转换为公历字符串
@@ -30,7 +35,7 @@ class CalendarCalculator @Inject constructor() {
             val chineseCalendar = ChineseCalendar(year ?: Year.now().value, month, day, calendarType)
             chineseCalendar.solar.toString()
         }
-        return "阳历：$msg"
+        return context.getString(R.string.holiday_desc_solar, msg)
     }
 
     /**
@@ -41,7 +46,7 @@ class CalendarCalculator @Inject constructor() {
             val chineseCalendar = ChineseCalendar(year ?: Year.now().value, month, day, calendarType)
             chineseCalendar.lunar.toString()
         }
-        return "阴历：$msg"
+        return context.getString(R.string.holiday_desc_lunar, msg)
     }
 
     /**
@@ -60,7 +65,9 @@ class CalendarCalculator @Inject constructor() {
      */
     fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: CalendarType): String {
         val chineseCalendar = ChineseCalendar(year, month, day, calendarType)
-        return "阳历：${chineseCalendar.solar}\n阴历：${chineseCalendar.lunar}"
+        val solar = context.getString(R.string.holiday_desc_solar, chineseCalendar.solar.toString())
+        val lunar = context.getString(R.string.holiday_desc_lunar, chineseCalendar.lunar.toString())
+        return "$solar\n$lunar"
     }
 
     /**

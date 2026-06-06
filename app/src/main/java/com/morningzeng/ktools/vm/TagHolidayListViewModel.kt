@@ -5,8 +5,10 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.service.CalendarService
@@ -69,12 +71,12 @@ class TagHolidayListViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
 
     /** 错误事件 */
-    private val _error = MutableSharedFlow<String>()
-    val error: SharedFlow<String> = _error.asSharedFlow()
+    private val _error = MutableSharedFlow<UiMessage>()
+    val error: SharedFlow<UiMessage> = _error.asSharedFlow()
 
     /** 操作成功事件 */
-    private val _success = MutableSharedFlow<String>()
-    val success: SharedFlow<String> = _success.asSharedFlow()
+    private val _success = MutableSharedFlow<UiMessage>()
+    val success: SharedFlow<UiMessage> = _success.asSharedFlow()
 
     init {
         loadAllTags()
@@ -153,7 +155,7 @@ class TagHolidayListViewModel @Inject constructor(
                 loadHolidayTagsMap(holidayList)
             } catch (e: Exception) {
                 Log.e(TAG, "loadHolidays failed", e)
-                _error.emit("加载节假日数据失败")
+                _error.emit(UiMessage.Resource(R.string.error_holiday_load_failed))
             }
         }
     }
@@ -269,7 +271,7 @@ class TagHolidayListViewModel @Inject constructor(
             ids.size
         } catch (e: Exception) {
             Log.e(TAG, "addTagToSelected failed", e)
-            _error.emit("添加标签失败")
+            _error.emit(UiMessage.Resource(R.string.error_tag_add_to_holiday_failed))
             0
         }
     }
@@ -289,7 +291,7 @@ class TagHolidayListViewModel @Inject constructor(
             ids.size
         } catch (e: Exception) {
             Log.e(TAG, "removeCurrentTagFromSelected failed", e)
-            _error.emit("移除标签失败")
+            _error.emit(UiMessage.Resource(R.string.error_tag_remove_from_holiday_failed))
             0
         }
     }

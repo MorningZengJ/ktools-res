@@ -78,9 +78,17 @@ class DataSyncService @Inject constructor(
         val holidayTags = holidays.mapNotNull { holiday ->
             val tagIds = holidayTagRelationDAO.getTagIdsByHolidayId(holiday.id)
             if (tagIds.isEmpty()) return@mapNotNull null
-            val tagNames = tagIds.mapNotNull { tagDAO.get(it)?.name }
-            if (tagNames.isEmpty()) return@mapNotNull null
-            SyncHolidayTag(holidaySyncId = holiday.syncId, tagNames = tagNames)
+            val tags = tagIds.mapNotNull { tagDAO.get(it) }
+            if (tags.isEmpty()) return@mapNotNull null
+            val tagNames = tags.map { it.name }
+            val tagTypes = tags.associate { it.name to it.type.name }
+            val tagCategories = tags.associate { it.name to it.category.name }
+            SyncHolidayTag(
+                holidaySyncId = holiday.syncId,
+                tagNames = tagNames,
+                tagTypes = tagTypes,
+                tagCategories = tagCategories
+            )
         }
 
         return SyncData(
@@ -181,7 +189,15 @@ class DataSyncService @Inject constructor(
                 val localTagId = if (existingTag != null) {
                     existingTag.id
                 } else {
-                    val newTag = HolidayTag(name = tagName)
+                    val typeName = syncTag.tagTypes[tagName]
+                    val categoryName = syncTag.tagCategories[tagName]
+                    val type = try { typeName?.let { com.morningzeng.ktools.enums.TagType.valueOf(it) } } catch (_: Exception) { null }
+                    val category = try { categoryName?.let { com.morningzeng.ktools.enums.TagCategory.valueOf(it) } } catch (_: Exception) { null }
+                    val newTag = HolidayTag(
+                        name = tagName,
+                        type = type ?: com.morningzeng.ktools.enums.TagType.JOYFUL,
+                        category = category ?: com.morningzeng.ktools.enums.TagCategory.FESTIVAL
+                    )
                     val newId = tagDAO.insert(newTag)
                     tagsCreated++
                     newId
@@ -263,7 +279,15 @@ class DataSyncService @Inject constructor(
                 val localTagId = if (existingTag != null) {
                     existingTag.id
                 } else {
-                    val newTag = HolidayTag(name = tagName)
+                    val typeName = syncTag.tagTypes[tagName]
+                    val categoryName = syncTag.tagCategories[tagName]
+                    val type = try { typeName?.let { com.morningzeng.ktools.enums.TagType.valueOf(it) } } catch (_: Exception) { null }
+                    val category = try { categoryName?.let { com.morningzeng.ktools.enums.TagCategory.valueOf(it) } } catch (_: Exception) { null }
+                    val newTag = HolidayTag(
+                        name = tagName,
+                        type = type ?: com.morningzeng.ktools.enums.TagType.JOYFUL,
+                        category = category ?: com.morningzeng.ktools.enums.TagCategory.FESTIVAL
+                    )
                     val newId = tagDAO.insert(newTag)
                     tagsCreated++
                     newId

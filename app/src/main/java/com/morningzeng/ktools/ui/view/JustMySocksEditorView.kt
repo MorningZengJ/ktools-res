@@ -63,7 +63,7 @@ fun JustMySocksEditorView(
                     AppTextField(
                         value = host,
                         onValueChange = { host = it },
-                        label = { Text("Host") },
+                        label = { Text(stringResource(R.string.jms_editor_host_label)) },
                         placeholder = { Text(stringResource(R.string.jms_editor_placeholder_host)) }
                     )
 
@@ -72,7 +72,7 @@ fun JustMySocksEditorView(
                     AppTextField(
                         value = service,
                         onValueChange = { service = it },
-                        label = { Text("Service ID") },
+                        label = { Text(stringResource(R.string.jms_editor_service_id_label)) },
                         placeholder = { Text(stringResource(R.string.jms_editor_placeholder_service_id)) }
                     )
 
@@ -81,7 +81,7 @@ fun JustMySocksEditorView(
                     AppTextField(
                         value = id,
                         onValueChange = { id = it },
-                        label = { Text("Subscription ID") },
+                        label = { Text(stringResource(R.string.jms_editor_subscription_id_label)) },
                         placeholder = { Text(stringResource(R.string.jms_editor_placeholder_subscription_id)) }
                     )
                 }

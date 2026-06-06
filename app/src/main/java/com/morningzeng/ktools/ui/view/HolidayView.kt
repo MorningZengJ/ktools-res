@@ -94,9 +94,14 @@ fun HolidayView(
     }
 
     // 监听错误事件
+    val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) {
         viewModel.error.collect { message ->
-            snackbarHostState.showSnackbar(message)
+            val text = when (message) {
+                is com.morningzeng.ktools.model.seal.UiMessage.Resource -> context.getString(message.resId, *message.args.toTypedArray())
+                is com.morningzeng.ktools.model.seal.UiMessage.Raw -> message.text
+            }
+            snackbarHostState.showSnackbar(text)
         }
     }
 

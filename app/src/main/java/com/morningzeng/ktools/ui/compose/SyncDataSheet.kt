@@ -338,6 +338,7 @@ private fun HolidayGroupSection(
 ) {
     val selectedInGroup = holidays.count { selectedMap[it.syncId] == true }
     val groupChecked = selectedInGroup == holidays.size
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     Column {
         // 分组标题
@@ -356,7 +357,7 @@ private fun HolidayGroupSection(
 
             SyncDataItem(
                 title = holiday.title,
-                subtitle = formatHolidaySubtitle(holiday, tagNames),
+                subtitle = formatHolidaySubtitle(context, holiday, tagNames),
                 checked = selectedMap[holiday.syncId] == true,
                 onCheckedChange = { onToggleItem(holiday.syncId, it) }
             )
@@ -740,10 +741,10 @@ private fun ResultRow(
 
 // ==================== 工具函数 ====================
 
-private fun formatHolidaySubtitle(holiday: Holiday, tagNames: List<String>): String {
+private fun formatHolidaySubtitle(context: android.content.Context, holiday: Holiday, tagNames: List<String>): String {
     val dateStr = buildString {
         if (holiday.calendarType == com.morningzeng.ktools.enums.CalendarType.LUNAR) {
-            append("农历 ")
+            append(context.getString(com.morningzeng.ktools.R.string.sync_lunar_prefix_short))
         }
         val parts = mutableListOf<String>()
         holiday.year?.let { parts.add("%04d".format(it)) }

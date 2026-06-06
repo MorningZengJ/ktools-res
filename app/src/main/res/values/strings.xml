@@ -40,6 +40,70 @@
     <string name="holiday_desc_anniversary">，%d 周年</string>
     <string name="holiday_desc_distance">距离%1$s【阳历：%2$s，阴历：%3$s%4$s】还有 %5$d 天</string>
 
+    <!-- Date Line Formats -->
+    <string name="holiday_date_monthly_format">%1$d月%2$d日</string>
+    <string name="holiday_date_monthly_format_no_prefix">%1$d月%2$d日</string>
+    <string name="holiday_date_monthly_lunar_format">每月初%d</string>
+    <string name="holiday_date_monthly_day_format">每月%d日</string>
+    <string name="holiday_date_weekly_format">每%s</string>
+    <string name="holiday_date_daily">每天</string>
+    <string name="holiday_date_custom_format">每%d天</string>
+    <string name="holiday_date_repeat_count_format">%1$s，共%2$d次</string>
+
+    <!-- Birthday Context -->
+    <string name="context_birthday_age">%d岁生日</string>
+    <string name="context_birthday">生日</string>
+    <string name="context_birthday_today">🎂 生日快乐！%s，新的一岁开始了</string>
+    <string name="context_birthday_tomorrow">明天就%s啦！准备好了吗</string>
+    <string name="context_birthday_3days">还有%d天就%s了，倒计时开始</string>
+    <string name="context_birthday_7days">下周的今天，%s派对</string>
+    <string name="context_birthday_30days">%1$s，还有%2$d天值得期待</string>
+    <string name="context_birthday_90days">还有%d天，可以开始准备礼物了</string>
+    <string name="context_birthday_default">%1$s，还有%2$d天</string>
+
+    <!-- Death Anniversary Context -->
+    <string name="context_death_years">第%d年</string>
+    <string name="context_death_today">🕯️ 永远怀念，%s</string>
+    <string name="context_death_tomorrow">明天是纪念日，%s</string>
+    <string name="context_death_7days">还有%d天，%s纪念</string>
+    <string name="context_death_default">%1$s纪念，还有%2$d天</string>
+
+    <!-- Memorial Festival Context -->
+    <string name="context_memorial_today">%1$s 今日%2$s，缅怀先人</string>
+    <string name="context_memorial_tomorrow">明日%s，提前准备祭扫</string>
+    <string name="context_memorial_3days">还有%d天到%s</string>
+    <string name="context_memorial_7days">下周%1$s，还有%2$d天</string>
+    <string name="context_memorial_30days">%1$s倒计时，还有%2$d天</string>
+    <string name="context_memorial_default">%1$s还有%2$d天</string>
+
+    <!-- Solar Term Context -->
+    <string name="context_solar_today">%1$s 今日%2$s，愿您顺遂安康</string>
+    <string name="context_solar_tomorrow">明天就是%s了</string>
+    <string name="context_solar_3days">还有%d天到%s</string>
+    <string name="context_solar_7days">下周%1$s，还有%2$d天</string>
+    <string name="context_solar_default">%1$s还有%2$d天</string>
+
+    <!-- Celebration Festival Context -->
+    <string name="context_celebration_today">%1$s %2$s快乐！</string>
+    <string name="context_celebration_tomorrow">明天就是%s了！</string>
+    <string name="context_celebration_3days">还有%d天就到%s</string>
+    <string name="context_celebration_7days">下周%1$s，还有%2$d天</string>
+    <string name="context_celebration_30days">%1$s倒计时，还有%2$d天</string>
+    <string name="context_celebration_default">%1$s还有%2$d天</string>
+
+    <!-- Subscription Context -->
+    <string name="context_subscription_today">💳 今天到期，记得续费</string>
+    <string name="context_subscription_tomorrow">⚠️ 明天到期，别忘了续费</string>
+    <string name="context_subscription_3days">还有%d天到期，提前续费更安心</string>
+    <string name="context_subscription_7days">下周到期，还有%d天</string>
+    <string name="context_subscription_default">下次续费：还有%d天</string>
+
+    <!-- Marketing Context -->
+    <string name="context_marketing_today">🛍️ %s来了！准备好剁手了吗</string>
+    <string name="context_marketing_tomorrow">明天%s，购物车清空了吗</string>
+    <string name="context_marketing_7days">%1$s倒计时，还有%2$d天</string>
+    <string name="context_marketing_default">%1$s还有%2$d天，可以先加购物车</string>
+
     <!-- JustMySocks Editor -->
     <string name="jms_editor_title">编辑配置</string>
     <string name="jms_editor_connection_config">连接配置</string>
@@ -48,6 +112,9 @@
     <string name="jms_editor_placeholder_host">例如：example.com</string>
     <string name="jms_editor_placeholder_service_id">例如：service_123</string>
     <string name="jms_editor_placeholder_subscription_id">例如：sub_456</string>
+    <string name="jms_editor_host_label">Host</string>
+    <string name="jms_editor_service_id_label">Service ID</string>
+    <string name="jms_editor_subscription_id_label">Subscription ID</string>
     <string name="jms_editor_config_hint">配置 JustMySocks 连接信息后，可以实时监控流量使用情况。</string>
     <string name="jms_editor_config_details">• Host：服务器地址\n• Service ID：服务标识\n• Subscription ID：订阅标识</string>
 
@@ -94,6 +161,24 @@
     <string name="error_export_failed">导出失败</string>
     <string name="error_import_failed">导入失败</string>
 
+    <!-- Time Format -->
+    <string name="jms_time_days_hours">%1$d天 %2$d小时</string>
+    <string name="jms_time_hours_minutes">%1$d小时 %2$d分钟</string>
+    <string name="jms_time_minutes_seconds">%1$d分钟 %2$d秒</string>
+    <string name="jms_time_seconds">%d秒</string>
+
+    <!-- Sort Dimensions -->
+    <string name="sort_name">名称</string>
+    <string name="sort_size">大小</string>
+    <string name="sort_install_time">安装时间</string>
+    <string name="sort_usage_today">今日使用</string>
+    <string name="sort_usage_weekly">本周使用</string>
+
+    <!-- Duration Format -->
+    <string name="duration_hours_minutes">%1$d小时%2$d分钟</string>
+    <string name="duration_minutes">%d分钟</string>
+    <string name="duration_less_than_minute">不到1分钟</string>
+
     <!-- Content Description (Accessibility) -->
     <string name="cd_save">Save</string>
     <string name="cd_edit">Edit</string>
@@ -106,6 +191,14 @@
     <string name="cd_clear_search">清空搜索</string>
     <string name="cd_type_filter">类型筛选</string>
 
+    <!-- Navigation -->
+    <string name="nav_holiday">节假日</string>
+    <string name="nav_tag_manager">标签管理</string>
+    <string name="nav_just_my_socks">Just My Socks</string>
+    <string name="nav_sync">同步</string>
+    <string name="nav_app_share">应用分享</string>
+    <string name="nav_settings">设置</string>
+
     <!-- Drawer -->
     <string name="drawer_username">MorningZeng</string>
     <string name="drawer_email">zengchennihon@gmail.com</string>
@@ -115,6 +208,17 @@
     <!-- CalendarType -->
     <string name="calendar_type_lunar">阴历</string>
     <string name="calendar_type_solar">阳历</string>
+    <string name="calendar_month_format">%d月</string>
+    <string name="calendar_today_date_format">%1$d月%2$d日 · %3$s</string>
+    <string name="calendar_notification_birthday">%1$s %2$s今天生日</string>
+    <string name="calendar_notification_memorial">%1$s 今日%2$s，缅怀先人</string>
+    <string name="calendar_notification_solar_term">%1$s 今日%2$s</string>
+    <string name="calendar_notification_anniversary">%1$s 今日%2$s纪念日</string>
+    <string name="calendar_notification_celebration">%1$s %2$s快乐！</string>
+    <string name="calendar_notification_tomorrow">%1$s 明天就是%2$s了</string>
+    <string name="calendar_notification_upcoming">%1$s %2$s还有 %3$d 天</string>
+    <string name="list_separator">、</string>
+    <string name="sync_lunar_prefix_short">农历 </string>
 
     <!-- HolidayType (Legacy - kept for migration) -->
     <string name="holiday_type_birthday">生日</string>
@@ -125,6 +229,27 @@
     <string name="holiday_type_subscription_renewal">续订</string>
     <string name="holiday_type_cn">中国节日</string>
     <string name="holiday_type_memorial_festival">祭祀节日</string>
+
+    <!-- Tag Type (情绪类型) -->
+    <string name="tag_type_joyful">喜庆</string>
+    <string name="tag_type_solemn">肃穆</string>
+    <string name="tag_type_sorrowful">悲伤</string>
+    <string name="tag_type_warm">温馨</string>
+    <string name="tag_type_grateful">感恩</string>
+    <string name="tag_type_romantic">浪漫</string>
+    <string name="tag_type_dignified">庄重</string>
+    <string name="tag_type_relaxed">轻松</string>
+    <string name="tag_type_nostalgic">怀旧</string>
+    <string name="tag_type_anticipating">期待</string>
+
+    <!-- Tag Category (语义分类) -->
+    <string name="tag_category_birthday">生日</string>
+    <string name="tag_category_festival">节日</string>
+    <string name="tag_category_memorial">祭祀/缅怀</string>
+    <string name="tag_category_death_anniversary">逝世纪念</string>
+    <string name="tag_category_solar_term">节气</string>
+    <string name="tag_category_subscription">订阅/续费</string>
+    <string name="tag_category_marketing">营销/购物</string>
 
     <!-- Tag System -->
     <string name="tag_filter_untagged">未关联标签</string>
@@ -143,6 +268,8 @@
     <string name="tag_create_title">新建标签</string>
     <string name="tag_create_hint">标签名称</string>
     <string name="tag_edit_title">编辑标签</string>
+    <string name="tag_type_label">情绪类型</string>
+    <string name="tag_category_label">语义分类</string>
 
     <string name="tag_delete_title">删除标签</string>
     <string name="tag_delete_message">确定要删除标签\"%1$s\"吗？该标签关联了 %2$d 个节日。</string>
@@ -150,6 +277,36 @@
 
     <string name="tag_error_empty_name">标签名称不能为空</string>
     <string name="tag_error_duplicate_name">标签名称已存在</string>
+
+    <!-- Tag Messages -->
+    <string name="error_tag_load_failed">加载标签数据失败</string>
+    <string name="error_tag_empty_name">标签名称不能为空</string>
+    <string name="error_tag_name_exists">标签名称已存在</string>
+    <string name="error_tag_create_failed">创建标签失败</string>
+    <string name="error_tag_update_failed">更新标签失败</string>
+    <string name="error_tag_delete_failed">删除标签失败</string>
+    <string name="error_tag_add_to_holiday_failed">添加标签失败</string>
+    <string name="error_tag_remove_from_holiday_failed">移除标签失败</string>
+    <string name="success_tag_created">标签创建成功</string>
+    <string name="success_tag_updated">标签更新成功</string>
+    <string name="success_tag_deleted">标签已删除</string>
+
+    <!-- Holiday Messages -->
+    <string name="error_holiday_load_failed">加载节假日数据失败</string>
+    <string name="error_holiday_insert_failed">插入节假日数据失败</string>
+    <string name="error_holiday_update_failed">更新节假日数据失败</string>
+    <string name="error_holiday_delete_failed">删除节假日数据失败</string>
+    <string name="error_holiday_fetch_failed">获取节假日数据失败</string>
+
+    <!-- JMS Messages -->
+    <string name="error_jms_config_missing">请先配置 Service ID 和 Subscription ID</string>
+    <string name="error_jms_empty_response">响应体为空</string>
+    <string name="error_jms_parse_empty">解析结果为空</string>
+    <string name="error_jms_request_failed">请求失败</string>
+    <string name="error_jms_network_failed">网络请求失败</string>
+
+    <!-- App Share Messages -->
+    <string name="error_app_scan_failed">扫描失败</string>
 
     <!-- Tag Holiday List -->
     <string name="tag_holiday_list_empty">该标签暂无关联的节假日</string>
@@ -445,6 +602,7 @@
     <string name="app_share_version">v%s</string>
     <string name="app_share_system_app">系统</string>
     <string name="app_share_bluetooth_slow_hint">蓝牙传输大文件较慢，建议使用 WiFi</string>
+    <string name="app_share_more_items">… %d more</string>
 
     <!-- App Share Loading -->
     <string name="app_share_scanning">正在扫描应用…</string>

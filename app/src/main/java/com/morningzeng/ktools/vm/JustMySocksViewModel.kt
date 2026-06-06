@@ -4,8 +4,10 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
 import com.morningzeng.ktools.model.seal.OperationResult
@@ -43,8 +45,8 @@ class JustMySocksViewModel @Inject constructor(
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing
 
-    private val _error = MutableSharedFlow<String>()
-    val error: SharedFlow<String> = _error
+    private val _error = MutableSharedFlow<UiMessage>()
+    val error: SharedFlow<UiMessage> = _error
 
     init {
         monitorConfigAndExecute()
@@ -83,7 +85,7 @@ class JustMySocksViewModel @Inject constructor(
                 val currentConfig = _config.value
                 if (currentConfig == null || currentConfig.serviceId.isBlank() || currentConfig.subscriptionId.isBlank()) {
                     _loadState.value = LoadState.FAILED
-                    _error.emit("请先配置 Service ID 和 Subscription ID")
+                    _error.emit(UiMessage.Resource(R.string.error_jms_config_missing))
                     return@launch
                 }
 
@@ -95,7 +97,12 @@ class JustMySocksViewModel @Inject constructor(
                     is OperationResult.Error -> {
                         Log.e("JustMySocksVM", "execute failed: ${result.message}")
                         _loadState.value = LoadState.FAILED
-                        _error.emit(result.message)
+                        val msg = if (result.errorRes != null) {
+                            UiMessage.Resource(result.errorRes)
+                        } else {
+                            UiMessage.Raw(result.message)
+                        }
+                        _error.emit(msg)
                     }
                     is OperationResult.Loading -> {
                         // 不会到达
@@ -104,7 +111,7 @@ class JustMySocksViewModel @Inject constructor(
             } catch (e: Exception) {
                 Log.e("JustMySocksVM", "execute: ", e)
                 _loadState.value = LoadState.FAILED
-                e.message?.let { _error.emit(it) }
+                e.message?.let { _error.emit(UiMessage.Raw(it)) }
             } finally {
                 _refreshing.value = false
             }

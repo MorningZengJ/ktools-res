@@ -9,7 +9,6 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.dao.HolidayTagRelationDAO
 import com.morningzeng.ktools.dao.TagDAO
-import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.entity.HolidayTagRelation
@@ -23,7 +22,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  */
 @Database(
     entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 abstract class DatabaseConfig : RoomDatabase() {
@@ -83,14 +82,14 @@ abstract class DatabaseConfig : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_holiday_tag_relation_tag_id ON holiday_tag_relation(tag_id)")
 
                 // 3. 插入默认标签
-                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (1, '${Constants.TagNames.BIRTHDAY}', $now, $now)")
-                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (2, '${Constants.TagNames.RED_FESTIVAL}', $now, $now)")
-                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (3, '${Constants.TagNames.OTHER_FESTIVAL}', $now, $now)")
-                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (4, '${Constants.TagNames.MARKETING}', $now, $now)")
-                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (5, '${Constants.TagNames.DEAD_ANNIVERSARY}', $now, $now)")
-                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (6, '${Constants.TagNames.SUBSCRIPTION}', $now, $now)")
-                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (7, '${Constants.TagNames.CHINESE_HOLIDAY}', $now, $now)")
-                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (8, '${Constants.TagNames.SOLAR_TERM}', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (1, '生日', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (2, '红节', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (3, '其他节日', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (4, '营销节日', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (5, '逝世周年纪念日', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (6, '续订', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (7, '中国节假日', $now, $now)")
+                db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (8, '节气', $now, $now)")
 
                 // 4. 迁移旧数据：将 holiday_type 转换为标签关联
                 // BIRTHDAY → tag_id 1 (生日)
@@ -166,16 +165,29 @@ abstract class DatabaseConfig : RoomDatabase() {
         private val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 val builtInTags = listOf(
-                    Constants.TagNames.BIRTHDAY, Constants.TagNames.RED_FESTIVAL,
-                    Constants.TagNames.OTHER_FESTIVAL, Constants.TagNames.MARKETING,
-                    Constants.TagNames.DEAD_ANNIVERSARY, Constants.TagNames.SUBSCRIPTION,
-                    Constants.TagNames.CHINESE_HOLIDAY, Constants.TagNames.SOLAR_TERM,
-                    Constants.TagNames.MEMORIAL_FESTIVAL
+                    "生日", "红节", "其他节日", "营销节日",
+                    "逝世周年纪念日", "续订", "中国节假日", "节气", "祭祀节日"
                 )
                 for (tagName in builtInTags) {
                     db.execSQL("DELETE FROM holiday_tag_relation WHERE tag_id = (SELECT id FROM holiday_tag WHERE name = '$tagName')")
                     db.execSQL("DELETE FROM holiday_tag WHERE name = '$tagName'")
                 }
+            }
+        }
+
+        /**
+         * 迁移 v6 → v7：标签双维度类型系统
+         *
+         * 新增字段：
+         * - type: 情绪类型（JOYFUL, SOLEMN, SORROWFUL 等），驱动视觉表现
+         * - category: 语义分类（BIRTHDAY, FESTIVAL, MEMORIAL 等），驱动业务逻辑
+         *
+         * 默认值：type = JOYFUL, category = FESTIVAL
+         */
+        private val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE holiday_tag ADD COLUMN type TEXT NOT NULL DEFAULT 'JOYFUL'")
+                db.execSQL("ALTER TABLE holiday_tag ADD COLUMN category TEXT NOT NULL DEFAULT 'FESTIVAL'")
             }
         }
 
@@ -187,7 +199,7 @@ abstract class DatabaseConfig : RoomDatabase() {
                     "k_tools"
                 )
                     .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                 INSTANCE = build

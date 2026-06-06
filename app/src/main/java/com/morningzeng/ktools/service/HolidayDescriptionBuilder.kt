@@ -5,9 +5,10 @@ import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.DayOfWeek
 import com.morningzeng.ktools.enums.RepeatType
-import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.enums.TagCategory
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.utils.calendar.ChineseCalendar
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import java.time.Year
 import javax.inject.Inject
@@ -17,24 +18,19 @@ import javax.inject.Singleton
  * 节假日描述生成器
  *
  * 负责生成各种格式的节假日描述文案、情境行和 emoji 映射。
+ * 所有用户可见文案均通过 string resource 国际化。
  *
  * @author Morning Zeng
  * @since 2026-06-05
  */
 @Singleton
 class HolidayDescriptionBuilder @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val calculator: CalendarCalculator
 ) {
-    companion object {
-        // 祭祀类节日关键词
-        private val MEMORIAL_KEYWORDS = listOf("清明", "中元", "寒衣", "下元", "祭", "忌")
-
-        // 敬老类节日关键词
-        private val ELDERLY_KEYWORDS = listOf("重阳")
-    }
 
     /**
-     * 获取描述（无国际化）
+     * 获取描述（无 Context 版本，仅用于日志等非 UI 场景）
      */
     fun getDescription(
         title: String,
@@ -50,14 +46,10 @@ class HolidayDescriptionBuilder @Inject constructor(
 
         val anniversary = if (year == null || month == null || day == null || repeatType != RepeatType.YEARLY) "" else {
             val targetYear = calculator.calculateTargetYear(year, month, day, calendarType, now)
-            "，${targetYear - year} 周年"
+            " (${targetYear - year})"
         }
 
-        if (distance == 0) {
-            return "今天是$title$anniversary"
-        }
-
-        return "距离${title}还有 $distance 天"
+        return if (distance == 0) "Today: $title$anniversary" else "$title: ${distance}d"
     }
 
     /**
@@ -124,8 +116,10 @@ class HolidayDescriptionBuilder @Inject constructor(
         dayOfWeek: DayOfWeek?,
         repeatCount: Int?
     ): String {
-        if (tags.any { it.name == Constants.TagNames.SUBSCRIPTION }) {
-            val base = if (month != null && day != null) "每月${month}月${day}日" else ""
+        if (tags.any { it.category == TagCategory.SUBSCRIPTION }) {
+            val base = if (month != null && day != null) {
+                context.getString(R.string.holiday_date_monthly_format, month, day)
+            } else ""
             return appendRepeatCountSuffix(base, repeatCount)
         }
 
@@ -136,21 +130,25 @@ class HolidayDescriptionBuilder @Inject constructor(
                     val calendar = ChineseCalendar(Year.now().value, month, day, calendarType)
                     calendar.lunar.toString(false)
                 } else {
-                    "${month}月${day}日"
+                    context.getString(R.string.holiday_date_monthly_format_no_prefix, month, day)
                 }
             }
             RepeatType.MONTHLY -> {
                 if (day == null) return ""
-                if (calendarType == CalendarType.LUNAR) "每月初${day}" else "每月${day}日"
+                if (calendarType == CalendarType.LUNAR) {
+                    context.getString(R.string.holiday_date_monthly_lunar_format, day)
+                } else {
+                    context.getString(R.string.holiday_date_monthly_day_format, day)
+                }
             }
             RepeatType.WEEKLY -> {
                 if (dayOfWeek == null) return ""
-                "每${getDayOfWeekName(dayOfWeek)}"
+                context.getString(R.string.holiday_date_weekly_format, getDayOfWeekName(dayOfWeek))
             }
-            RepeatType.DAILY -> "每天"
+            RepeatType.DAILY -> context.getString(R.string.holiday_date_daily)
             RepeatType.CUSTOM -> {
                 if (repeatInterval == null) return ""
-                "每${repeatInterval}天"
+                context.getString(R.string.holiday_date_custom_format, repeatInterval)
             }
         }
 
@@ -158,31 +156,10 @@ class HolidayDescriptionBuilder @Inject constructor(
     }
 
     /**
-     * 判断是否为祭祀/纪念类节日
+     * 获取通知用的节日表情（由语义分类决定）
      */
-    fun isMemorialFestival(title: String, tagNames: Set<String>): Boolean {
-        if (tagNames.contains(Constants.TagNames.MEMORIAL_FESTIVAL)) return true
-        return MEMORIAL_KEYWORDS.any { title.contains(it) }
-    }
-
-    /**
-     * 判断是否为敬老类节日
-     */
-    fun isElderlyFestival(title: String): Boolean {
-        return ELDERLY_KEYWORDS.any { title.contains(it) }
-    }
-
-    /**
-     * 获取通知用的节日表情
-     */
-    fun getNotificationEmoji(title: String, tags: List<HolidayTag>): String {
-        val tagNames = tags.map { it.name }.toSet()
-        return when {
-            tagNames.contains(Constants.TagNames.BIRTHDAY) -> "🎂"
-            tagNames.contains(Constants.TagNames.DEAD_ANNIVERSARY) -> "🕯️"
-            tagNames.contains(Constants.TagNames.SUBSCRIPTION) -> "💳"
-            else -> getFestivalEmoji(title)
-        }
+    fun getNotificationEmoji(tags: List<HolidayTag>): String {
+        return tags.firstOrNull()?.category?.emoji ?: "🎉"
     }
 
     // ==================== 私有方法 ====================
@@ -191,20 +168,20 @@ class HolidayDescriptionBuilder @Inject constructor(
         if (base.isEmpty()) return base
         return when {
             repeatCount == null || repeatCount <= 0 -> base
-            else -> "$base，共${repeatCount}次"
+            else -> context.getString(R.string.holiday_date_repeat_count_format, base, repeatCount)
         }
     }
 
     private fun getDayOfWeekName(dayOfWeek: DayOfWeek): String {
-        return when (dayOfWeek) {
-            DayOfWeek.MONDAY -> "周一"
-            DayOfWeek.TUESDAY -> "周二"
-            DayOfWeek.WEDNESDAY -> "周三"
-            DayOfWeek.THURSDAY -> "周四"
-            DayOfWeek.FRIDAY -> "周五"
-            DayOfWeek.SATURDAY -> "周六"
-            DayOfWeek.SUNDAY -> "周日"
-        }
+        return context.getString(when (dayOfWeek) {
+            DayOfWeek.MONDAY -> R.string.day_of_week_monday
+            DayOfWeek.TUESDAY -> R.string.day_of_week_tuesday
+            DayOfWeek.WEDNESDAY -> R.string.day_of_week_wednesday
+            DayOfWeek.THURSDAY -> R.string.day_of_week_thursday
+            DayOfWeek.FRIDAY -> R.string.day_of_week_friday
+            DayOfWeek.SATURDAY -> R.string.day_of_week_saturday
+            DayOfWeek.SUNDAY -> R.string.day_of_week_sunday
+        })
     }
 
     private fun buildContextLine(
@@ -218,28 +195,26 @@ class HolidayDescriptionBuilder @Inject constructor(
         distance: Int,
         now: LocalDate
     ): String {
-        val tagNames = tags.map { it.name }.toSet()
+        val primaryTag = tags.firstOrNull()
+        val primaryCategory = primaryTag?.category
+            ?: return buildCelebrationFestivalContext(title, distance)
+        val emoji = primaryCategory.emoji
 
-        return when {
-            tagNames.contains(Constants.TagNames.BIRTHDAY) ->
+        return when (primaryCategory) {
+            TagCategory.BIRTHDAY ->
                 buildBirthdayContext(year, month, day, calendarType, distance, now)
-            tagNames.contains(Constants.TagNames.DEAD_ANNIVERSARY) ->
+            TagCategory.DEATH_ANNIVERSARY ->
                 buildDeathAnniversaryContext(year, month, day, calendarType, distance, now)
-            tagNames.contains(Constants.TagNames.SUBSCRIPTION) ->
+            TagCategory.SUBSCRIPTION ->
                 buildSubscriptionContext(distance)
-            tagNames.contains(Constants.TagNames.MARKETING) ->
+            TagCategory.MARKETING ->
                 buildMarketingContext(title, distance)
-            isMemorialFestival(title, tagNames) ->
-                buildMemorialFestivalContext(title, distance)
-            isElderlyFestival(title) ->
-                buildElderlyFestivalContext(title, distance)
-            tagNames.contains(Constants.TagNames.SOLAR_TERM) ->
-                buildSolarTermContext(title, distance)
-            tagNames.contains(Constants.TagNames.RED_FESTIVAL) ||
-            tagNames.contains(Constants.TagNames.OTHER_FESTIVAL) ||
-            tagNames.contains(Constants.TagNames.CHINESE_HOLIDAY) ->
-                buildCelebrationFestivalContext(title, distance)
-            else -> buildCelebrationFestivalContext(title, distance)
+            TagCategory.MEMORIAL ->
+                buildMemorialFestivalContext(title, distance, emoji)
+            TagCategory.SOLAR_TERM ->
+                buildSolarTermContext(title, distance, emoji)
+            TagCategory.FESTIVAL ->
+                buildCelebrationFestivalContext(title, distance, emoji)
         }
     }
 
@@ -255,16 +230,17 @@ class HolidayDescriptionBuilder @Inject constructor(
     ): String {
         if (month == null || day == null) return ""
         val age = calculateAge(year, month, day, calendarType, now)
-        val ageStr = if (age != null) "${age}岁生日" else "生日"
+        val ageStr = if (age != null) context.getString(R.string.context_birthday_age, age)
+            else context.getString(R.string.context_birthday)
 
         return when {
-            distance == 0 -> "🎂 生日快乐！${ageStr}，新的一岁开始了"
-            distance == 1 -> "明天就${ageStr}啦！准备好了吗"
-            distance <= 3 -> "还有${distance}天就${ageStr}了，倒计时开始"
-            distance <= 7 -> "下周的今天，${ageStr}派对"
-            distance <= 30 -> "${ageStr}，还有${distance}天值得期待"
-            distance <= 90 -> "还有${distance}天，可以开始准备礼物了"
-            else -> "${ageStr}，还有${distance}天"
+            distance == 0 -> context.getString(R.string.context_birthday_today, ageStr)
+            distance == 1 -> context.getString(R.string.context_birthday_tomorrow, ageStr)
+            distance <= 3 -> context.getString(R.string.context_birthday_3days, distance, ageStr)
+            distance <= 7 -> context.getString(R.string.context_birthday_7days, ageStr)
+            distance <= 30 -> context.getString(R.string.context_birthday_30days, ageStr, distance)
+            distance <= 90 -> context.getString(R.string.context_birthday_90days, distance)
+            else -> context.getString(R.string.context_birthday_default, ageStr, distance)
         }
     }
 
@@ -274,94 +250,64 @@ class HolidayDescriptionBuilder @Inject constructor(
     ): String {
         if (month == null || day == null) return ""
         val years = calculateAge(year, month, day, calendarType, now)
-        val yearsStr = if (years != null) "第${years}年" else ""
+        val yearsStr = if (years != null) context.getString(R.string.context_death_years, years) else ""
 
         return when {
-            distance == 0 -> "🕯️ 永远怀念，$yearsStr"
-            distance == 1 -> "明天是纪念日，$yearsStr"
-            distance <= 7 -> "还有${distance}天，${yearsStr}纪念"
-            else -> "${yearsStr}纪念，还有${distance}天"
+            distance == 0 -> context.getString(R.string.context_death_today, yearsStr)
+            distance == 1 -> context.getString(R.string.context_death_tomorrow, yearsStr)
+            distance <= 7 -> context.getString(R.string.context_death_7days, distance, yearsStr)
+            else -> context.getString(R.string.context_death_default, yearsStr, distance)
         }
     }
 
-    private fun buildMemorialFestivalContext(title: String, distance: Int): String {
-        val emoji = getFestivalEmoji(title)
+    private fun buildMemorialFestivalContext(title: String, distance: Int, emoji: String = "🕯️"): String {
         return when {
-            distance == 0 -> "$emoji 今日${title}，缅怀先人"
-            distance == 1 -> "明日${title}，提前准备祭扫"
-            distance <= 3 -> "还有${distance}天到${title}"
-            distance <= 7 -> "下周${title}，还有${distance}天"
-            distance <= 30 -> "${title}倒计时，还有${distance}天"
-            else -> "${title}还有${distance}天"
+            distance == 0 -> context.getString(R.string.context_memorial_today, emoji, title)
+            distance == 1 -> context.getString(R.string.context_memorial_tomorrow, title)
+            distance <= 3 -> context.getString(R.string.context_memorial_3days, distance, title)
+            distance <= 7 -> context.getString(R.string.context_memorial_7days, title, distance)
+            distance <= 30 -> context.getString(R.string.context_memorial_30days, title, distance)
+            else -> context.getString(R.string.context_memorial_default, title, distance)
         }
     }
 
-    private fun buildElderlyFestivalContext(title: String, distance: Int): String {
-        val emoji = getFestivalEmoji(title)
+    private fun buildSolarTermContext(title: String, distance: Int, emoji: String = "🌿"): String {
         return when {
-            distance == 0 -> "$emoji 今日${title}，敬老爱老"
-            distance == 1 -> "明天就是${title}了！"
-            distance <= 3 -> "还有${distance}天就到${title}"
-            distance <= 7 -> "下周${title}，还有${distance}天"
-            distance <= 30 -> "${title}倒计时，还有${distance}天"
-            else -> "${title}还有${distance}天"
+            distance == 0 -> context.getString(R.string.context_solar_today, emoji, title)
+            distance == 1 -> context.getString(R.string.context_solar_tomorrow, title)
+            distance <= 3 -> context.getString(R.string.context_solar_3days, distance, title)
+            distance <= 7 -> context.getString(R.string.context_solar_7days, title, distance)
+            else -> context.getString(R.string.context_solar_default, title, distance)
         }
     }
 
-    private fun buildSolarTermContext(title: String, distance: Int): String {
-        val emoji = getFestivalEmoji(title)
+    private fun buildCelebrationFestivalContext(title: String, distance: Int, emoji: String = "🎉"): String {
         return when {
-            distance == 0 -> "$emoji 今日${title}，愿您顺遂安康"
-            distance == 1 -> "明天就是${title}了"
-            distance <= 3 -> "还有${distance}天到${title}"
-            distance <= 7 -> "下周${title}，还有${distance}天"
-            else -> "${title}还有${distance}天"
-        }
-    }
-
-    private fun buildCelebrationFestivalContext(title: String, distance: Int): String {
-        val emoji = getFestivalEmoji(title)
-        return when {
-            distance == 0 -> "$emoji ${title}快乐！"
-            distance == 1 -> "明天就是${title}了！"
-            distance <= 3 -> "还有${distance}天就到${title}"
-            distance <= 7 -> "下周${title}，还有${distance}天"
-            distance <= 30 -> "${title}倒计时，还有${distance}天"
-            else -> "${title}还有${distance}天"
+            distance == 0 -> context.getString(R.string.context_celebration_today, emoji, title)
+            distance == 1 -> context.getString(R.string.context_celebration_tomorrow, title)
+            distance <= 3 -> context.getString(R.string.context_celebration_3days, distance, title)
+            distance <= 7 -> context.getString(R.string.context_celebration_7days, title, distance)
+            distance <= 30 -> context.getString(R.string.context_celebration_30days, title, distance)
+            else -> context.getString(R.string.context_celebration_default, title, distance)
         }
     }
 
     private fun buildSubscriptionContext(distance: Int): String {
         return when {
-            distance == 0 -> "💳 今天到期，记得续费"
-            distance == 1 -> "⚠️ 明天到期，别忘了续费"
-            distance <= 3 -> "还有${distance}天到期，提前续费更安心"
-            distance <= 7 -> "下周到期，还有${distance}天"
-            else -> "下次续费：还有${distance}天"
+            distance == 0 -> context.getString(R.string.context_subscription_today)
+            distance == 1 -> context.getString(R.string.context_subscription_tomorrow)
+            distance <= 3 -> context.getString(R.string.context_subscription_3days, distance)
+            distance <= 7 -> context.getString(R.string.context_subscription_7days, distance)
+            else -> context.getString(R.string.context_subscription_default, distance)
         }
     }
 
     private fun buildMarketingContext(title: String, distance: Int): String {
         return when {
-            distance == 0 -> "🛍️ ${title}来了！准备好剁手了吗"
-            distance == 1 -> "明天${title}，购物车清空了吗"
-            distance <= 7 -> "${title}倒计时，还有${distance}天"
-            else -> "${title}还有${distance}天，可以先加购物车"
-        }
-    }
-
-    private fun getFestivalEmoji(title: String): String {
-        return when {
-            title.contains("春节") || title.contains("过年") -> "🧧"
-            title.contains("中秋") -> "🥮"
-            title.contains("端午") -> "🐉"
-            title.contains("元宵") -> "🏮"
-            title.contains("清明") -> "🌿"
-            title.contains("重阳") -> "🏔️"
-            title.contains("七夕") -> "💕"
-            title.contains("除夕") -> "🧨"
-            title.contains("元旦") -> "🎊"
-            else -> "🎉"
+            distance == 0 -> context.getString(R.string.context_marketing_today, title)
+            distance == 1 -> context.getString(R.string.context_marketing_tomorrow, title)
+            distance <= 7 -> context.getString(R.string.context_marketing_7days, title, distance)
+            else -> context.getString(R.string.context_marketing_default, title, distance)
         }
     }
 }

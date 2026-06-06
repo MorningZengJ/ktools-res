@@ -1,11 +1,13 @@
 package com.morningzeng.ktools.service
 
 import android.content.Context
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.DayOfWeek
 import com.morningzeng.ktools.enums.RepeatType
-import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.enums.TagCategory
 import com.morningzeng.ktools.model.TopBarTitleData
+import dagger.hilt.android.qualifiers.ApplicationContext
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.utils.calendar.ChineseCalendar
@@ -24,6 +26,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class CalendarService @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val calculator: CalendarCalculator,
     private val descriptionBuilder: HolidayDescriptionBuilder
 ) {
@@ -90,8 +93,8 @@ class CalendarService @Inject constructor(
         repeatCount: Int? = null
     ): Pair<String, String> = descriptionBuilder.getDescriptionPair(title, year, month, day, tags, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount)
 
-    fun getNotificationEmoji(title: String, tags: List<HolidayTag>): String =
-        descriptionBuilder.getNotificationEmoji(title, tags)
+    fun getNotificationEmoji(tags: List<HolidayTag>): String =
+        descriptionBuilder.getNotificationEmoji(tags)
 
     // ==================== TopBar 标题 ====================
 
@@ -110,7 +113,7 @@ class CalendarService @Inject constructor(
         val todayCalendar = ChineseCalendar(now)
 
         // 主日期行：6月3日 · 四月十八
-        val primaryLine = "${now.monthValue}月${now.dayOfMonth}日 · ${todayCalendar.lunar.toString(false)}"
+        val primaryLine = context.getString(R.string.calendar_today_date_format, now.monthValue, now.dayOfMonth, todayCalendar.lunar.toString(false))
 
         // 查找今日节日
         val todayHolidays = holidays.filter { holiday ->
@@ -125,21 +128,21 @@ class CalendarService @Inject constructor(
         if (todayHolidays.isNotEmpty()) {
             val first = todayHolidays.first()
             val firstTags = holidayTagsMap[first.id] ?: emptyList()
-            val firstTagNames = firstTags.map { it.name }.toSet()
-            val emoji = getNotificationEmoji(first.title, firstTags)
-            val names = todayHolidays.joinToString("、") { it.title }
+            val emoji = getNotificationEmoji(firstTags)
+            val names = todayHolidays.joinToString(context.getString(R.string.list_separator)) { it.title }
+            val primaryCategory = firstTags.firstOrNull()?.category
 
-            val secondaryLine = when {
-                firstTagNames.contains(Constants.TagNames.BIRTHDAY) ->
-                    "$emoji ${names}今天生日"
-                descriptionBuilder.isMemorialFestival(first.title, firstTagNames) ->
-                    "$emoji 今日${names}，缅怀先人"
-                descriptionBuilder.isElderlyFestival(first.title) ->
-                    "$emoji 今日${names}，敬老爱老"
-                firstTagNames.contains(Constants.TagNames.SOLAR_TERM) ->
-                    "$emoji 今日${names}"
+            val secondaryLine = when (primaryCategory) {
+                TagCategory.BIRTHDAY ->
+                    context.getString(R.string.calendar_notification_birthday, emoji, names)
+                TagCategory.MEMORIAL ->
+                    context.getString(R.string.calendar_notification_memorial, emoji, names)
+                TagCategory.SOLAR_TERM ->
+                    context.getString(R.string.calendar_notification_solar_term, emoji, names)
+                TagCategory.DEATH_ANNIVERSARY ->
+                    context.getString(R.string.calendar_notification_anniversary, emoji, names)
                 else ->
-                    "$emoji ${names}快乐！"
+                    context.getString(R.string.calendar_notification_celebration, emoji, names)
             }
             return TopBarTitleData(primaryLine, secondaryLine)
         }
@@ -158,11 +161,11 @@ class CalendarService @Inject constructor(
         if (upcomingHolidays.isNotEmpty()) {
             val (holiday, distance) = upcomingHolidays.first()
             val holidayTags = holidayTagsMap[holiday.id] ?: emptyList()
-            val emoji = getNotificationEmoji(holiday.title, holidayTags)
+            val emoji = getNotificationEmoji(holidayTags)
 
             val secondaryLine = when (distance) {
-                1 -> "$emoji 明天就是${holiday.title}了"
-                else -> "$emoji ${holiday.title}还有 $distance 天"
+                1 -> context.getString(R.string.calendar_notification_tomorrow, emoji, holiday.title)
+                else -> context.getString(R.string.calendar_notification_upcoming, emoji, holiday.title, distance)
             }
             return TopBarTitleData(primaryLine, secondaryLine)
         }

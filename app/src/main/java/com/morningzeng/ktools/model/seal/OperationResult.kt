@@ -1,5 +1,7 @@
 package com.morningzeng.ktools.model.seal
 
+import androidx.annotation.StringRes
+
 /**
  * 统一的操作结果密封类
  *
@@ -14,9 +16,15 @@ sealed class OperationResult<out T> {
 
     /**
      * 操作失败
+     *
+     * @param message 错误消息（兜底文本）
+     * @param errorRes 可选的 string resource ID，ViewModel 可优先使用
+     * @param code HTTP 状态码等
+     * @param cause 原始异常
      */
     data class Error(
         val message: String,
+        @StringRes val errorRes: Int? = null,
         val code: Int? = null,
         val cause: Throwable? = null
     ) : OperationResult<Nothing>()
@@ -62,7 +70,7 @@ sealed class OperationResult<out T> {
      */
     fun <R> map(transform: (T) -> R): OperationResult<R> = when (this) {
         is Success -> Success(transform(data))
-        is Error -> Error(message, code, cause)
+        is Error -> Error(message, errorRes = errorRes, code = code, cause = cause)
         is Loading -> Loading
     }
 

@@ -4,7 +4,11 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.morningzeng.ktools.R
+import com.morningzeng.ktools.enums.TagCategory
+import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
 import com.morningzeng.ktools.utils.calendar.ChineseFestival
@@ -56,8 +60,8 @@ class TagViewModel @Inject constructor(
     /**
      * 错误事件
      */
-    private val _error = MutableSharedFlow<String>()
-    val error: SharedFlow<String> = _error.asSharedFlow()
+    private val _error = MutableSharedFlow<UiMessage>()
+    val error: SharedFlow<UiMessage> = _error.asSharedFlow()
 
     // 多选删除状态
     private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
@@ -69,8 +73,8 @@ class TagViewModel @Inject constructor(
     /**
      * 操作成功事件
      */
-    private val _success = MutableSharedFlow<String>()
-    val success: SharedFlow<String> = _success.asSharedFlow()
+    private val _success = MutableSharedFlow<UiMessage>()
+    val success: SharedFlow<UiMessage> = _success.asSharedFlow()
 
     init {
         loadHolidayCounts()
@@ -103,7 +107,7 @@ class TagViewModel @Inject constructor(
                 _tagHolidayCounts.value = counts
             } catch (e: Exception) {
                 Log.e(TAG, "loadHolidayCounts failed", e)
-                _error.emit("加载标签数据失败")
+                _error.emit(UiMessage.Resource(R.string.error_tag_load_failed))
             } finally {
                 _refreshing.value = false
             }
@@ -123,55 +127,55 @@ class TagViewModel @Inject constructor(
      *
      * @return 创建的标签，如果名称已存在或为空则返回 null
      */
-    suspend fun createTag(name: String): HolidayTag? {
+    suspend fun createTag(name: String, type: TagType, category: TagCategory): HolidayTag? {
         val trimmedName = name.trim()
         if (trimmedName.isBlank()) {
-            _error.emit("标签名称不能为空")
+            _error.emit(UiMessage.Resource(R.string.error_tag_empty_name))
             return null
         }
 
         if (tagRepository.isTagNameExists(trimmedName)) {
-            _error.emit("标签名称已存在")
+            _error.emit(UiMessage.Resource(R.string.error_tag_name_exists))
             return null
         }
 
         return try {
-            val tag = tagRepository.createTag(trimmedName)
+            val tag = tagRepository.createTag(trimmedName, type, category)
             loadHolidayCounts()
-            _success.emit("标签创建成功")
+            _success.emit(UiMessage.Resource(R.string.success_tag_created))
             tag
         } catch (e: Exception) {
             Log.e(TAG, "createTag failed", e)
-            _error.emit("创建标签失败")
+            _error.emit(UiMessage.Resource(R.string.error_tag_create_failed))
             null
         }
     }
 
     /**
-     * 更新标签名称
+     * 更新标签
      *
      * @return 是否更新成功
      */
-    suspend fun updateTag(tag: HolidayTag, newName: String): Boolean {
+    suspend fun updateTag(tag: HolidayTag, newName: String, newType: TagType, newCategory: TagCategory): Boolean {
         val trimmedName = newName.trim()
         if (trimmedName.isBlank()) {
-            _error.emit("标签名称不能为空")
+            _error.emit(UiMessage.Resource(R.string.error_tag_empty_name))
             return false
         }
 
         if (tagRepository.isTagNameExists(trimmedName, excludeId = tag.id)) {
-            _error.emit("标签名称已存在")
+            _error.emit(UiMessage.Resource(R.string.error_tag_name_exists))
             return false
         }
 
         return try {
-            tagRepository.updateTag(tag.copy(name = trimmedName))
+            tagRepository.updateTag(tag.copy(name = trimmedName, type = newType, category = newCategory))
             loadHolidayCounts()
-            _success.emit("标签更新成功")
+            _success.emit(UiMessage.Resource(R.string.success_tag_updated))
             true
         } catch (e: Exception) {
             Log.e(TAG, "updateTag failed", e)
-            _error.emit("更新标签失败")
+            _error.emit(UiMessage.Resource(R.string.error_tag_update_failed))
             false
         }
     }
@@ -184,10 +188,10 @@ class TagViewModel @Inject constructor(
             try {
                 tagRepository.deleteTag(tag)
                 loadHolidayCounts()
-                _success.emit("标签已删除")
+                _success.emit(UiMessage.Resource(R.string.success_tag_deleted))
             } catch (e: Exception) {
                 Log.e(TAG, "deleteTag failed", e)
-                _error.emit("删除标签失败")
+                _error.emit(UiMessage.Resource(R.string.error_tag_delete_failed))
             }
         }
     }
@@ -230,7 +234,7 @@ class TagViewModel @Inject constructor(
             ids.size
         } catch (e: Exception) {
             Log.e(TAG, "deleteSelected failed", e)
-            _error.emit("删除标签失败")
+            _error.emit(UiMessage.Resource(R.string.error_tag_delete_failed))
             0
         }
     }

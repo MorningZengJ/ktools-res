@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.enums.DrawerNavigationEnum
 
@@ -48,12 +49,12 @@ fun AppNavigationBar(
                 icon = {
                     Icon(
                         imageVector = if (selected) item.selectedIcon else item.icon,
-                        contentDescription = item.nav.title
+                        contentDescription = stringResource(item.nav.titleRes)
                     )
                 },
                 label = {
                     Text(
-                        text = item.nav.title,
+                        text = stringResource(item.nav.titleRes),
                         style = MaterialTheme.typography.labelMedium
                     )
                 },

@@ -4,8 +4,12 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.LoadState
+import com.morningzeng.ktools.enums.TagCategory
+import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.TopBarTitleData
@@ -91,8 +95,8 @@ class HolidayViewModel @Inject constructor(
     private val _loadState = MutableStateFlow(LoadState.LOADING)
     val loadState: StateFlow<LoadState> = _loadState.asStateFlow()
 
-    private val _error = MutableSharedFlow<String>()
-    val error: SharedFlow<String> = _error.asSharedFlow()
+    private val _error = MutableSharedFlow<UiMessage>()
+    val error: SharedFlow<UiMessage> = _error.asSharedFlow()
 
     private val _refreshTrigger = MutableSharedFlow<Unit>()
     val refreshTrigger: SharedFlow<Unit> = _refreshTrigger.asSharedFlow()
@@ -199,7 +203,7 @@ class HolidayViewModel @Inject constructor(
                 Log.e(TAG, "getHolidays failed", e)
                 _loadState.value = LoadState.FAILED
                 _refreshing.value = false
-                _error.emit(e.message ?: "加载节假日数据失败")
+                _error.emit(UiMessage.Resource(R.string.error_holiday_load_failed))
             }
         }
     }
@@ -310,7 +314,7 @@ class HolidayViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "insertHoliday failed", e)
-                _error.emit(e.message ?: "插入节假日数据失败")
+                _error.emit(UiMessage.Resource(R.string.error_holiday_insert_failed))
             }
         }
     }
@@ -327,7 +331,7 @@ class HolidayViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "updateHoliday failed", e)
-                _error.emit(e.message ?: "更新节假日数据失败")
+                _error.emit(UiMessage.Resource(R.string.error_holiday_update_failed))
             }
         }
     }
@@ -341,7 +345,7 @@ class HolidayViewModel @Inject constructor(
                 holidayRepository.deleteHoliday(holiday)
             } catch (e: Exception) {
                 Log.e(TAG, "deleteHoliday failed", e)
-                _error.emit(e.message ?: "删除节假日数据失败")
+                _error.emit(UiMessage.Resource(R.string.error_holiday_delete_failed))
             }
         }
     }
@@ -383,7 +387,7 @@ class HolidayViewModel @Inject constructor(
             ids.size
         } catch (e: Exception) {
             Log.e(TAG, "deleteSelected failed", e)
-            _error.emit(e.message ?: "删除节假日数据失败")
+            _error.emit(UiMessage.Resource(R.string.error_holiday_delete_failed))
             0
         }
     }
@@ -406,7 +410,7 @@ class HolidayViewModel @Inject constructor(
                 Log.e(TAG, "getHoliday failed", e)
                 _holiday.value = Holiday()
                 _holidayTags.value = emptyList()
-                _error.emit(e.message ?: "获取节假日数据失败")
+                _error.emit(UiMessage.Resource(R.string.error_holiday_fetch_failed))
             }
         }
     }
@@ -435,9 +439,9 @@ class HolidayViewModel @Inject constructor(
     /**
      * 获取通知用的节日表情
      */
-    fun getNotificationEmoji(title: String, holidayId: Long): String {
+    fun getNotificationEmoji(holidayId: Long): String {
         val tags = _holidayTagsMap.value[holidayId] ?: emptyList()
-        return calendarService.getNotificationEmoji(title, tags)
+        return calendarService.getNotificationEmoji(tags)
     }
 
     /**
@@ -459,12 +463,12 @@ class HolidayViewModel @Inject constructor(
      *
      * @return 创建的标签，如果名称已存在或为空则返回 null
      */
-    suspend fun createTag(name: String): HolidayTag? {
+    suspend fun createTag(name: String, type: TagType, category: TagCategory): HolidayTag? {
         return try {
-            tagRepository.createTag(name)
+            tagRepository.createTag(name, type, category)
         } catch (e: Exception) {
             Log.e(TAG, "createTag failed", e)
-            _error.emit("创建标签失败")
+            _error.emit(UiMessage.Resource(R.string.error_tag_create_failed))
             null
         }
     }

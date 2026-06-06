@@ -3,6 +3,8 @@ package com.morningzeng.ktools.model.entity
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.morningzeng.ktools.enums.TagCategory
+import com.morningzeng.ktools.enums.TagType
 import com.squareup.moshi.JsonClass
 
 /**
@@ -21,6 +23,12 @@ data class HolidayTag(
 
     @ColumnInfo(name = "name")
     val name: String,
+
+    @ColumnInfo(name = "type")
+    val type: TagType = TagType.JOYFUL,
+
+    @ColumnInfo(name = "category")
+    val category: TagCategory = TagCategory.FESTIVAL,
 
     @ColumnInfo(name = "created_at")
     val createdAt: Long = System.currentTimeMillis(),

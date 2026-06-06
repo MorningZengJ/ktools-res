@@ -181,8 +181,9 @@ fun AppShareView(
         appShareViewModel.onReturnFromSettings()
     }
 
+    val appShareTitle = stringResource(DrawerNavigationEnum.AppShare.titleRes)
     LaunchedEffect(Unit) {
-        mainViewModel.modifyTopBarTitle(DrawerNavigationEnum.AppShare.title)
+        mainViewModel.modifyTopBarTitle(appShareTitle)
         appShareViewModel.scanApps()
     }
 
@@ -399,11 +400,12 @@ private fun AppListContent(
                             selected = isSelected,
                             onClick = { if (isEnabled) onSortDimensionToggle(dimension) },
                             label = {
+                                val dimensionLabel = stringResource(dimension.labelRes)
                                 Text(
                                     text = if (isSelected) {
-                                        sortConfig.displayText
+                                        sortConfig.displayText(dimensionLabel)
                                     } else {
-                                        dimension.displayName
+                                        dimensionLabel
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (isEnabled) {
@@ -752,7 +754,7 @@ private fun TransferContent(
                         }
                         if (selectedApps.size > 5) {
                             Text(
-                                text = "… ${selectedApps.size - 5} more",
+                                text = stringResource(R.string.app_share_more_items, selectedApps.size - 5),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

@@ -52,10 +52,14 @@ fun JustMySocksView(
     val navController = LocalNavController.current
     var error by remember { mutableStateOf<String?>(null) }
     var showError by remember { mutableStateOf(false) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current
 
     LaunchedEffect(error) {
         viewModel.error.collectLatest { err ->
-            error = err
+            error = when (err) {
+                is com.morningzeng.ktools.model.seal.UiMessage.Resource -> appContext.getString(err.resId, *err.args.toTypedArray())
+                is com.morningzeng.ktools.model.seal.UiMessage.Raw -> err.text
+            }
             showError = true
         }
     }
@@ -65,8 +69,9 @@ fun JustMySocksView(
     val loadState by viewModel.loadState.collectAsState()
     val pullRefreshState = rememberPullToRefreshState()
 
+    val jmsTitle = stringResource(DrawerNavigationEnum.JustMySocks.titleRes)
     LaunchedEffect(Unit) {
-        mainViewModel.modifyTopBarTitle(DrawerNavigationEnum.JustMySocks.title)
+        mainViewModel.modifyTopBarTitle(jmsTitle)
     }
 
     Box(
@@ -262,7 +267,7 @@ fun ProgressCompose(modifier: Modifier = Modifier, data: JustMySocksDTO) {
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = formatCountdown(countdown),
+                    text = formatCountdown(androidx.compose.ui.platform.LocalContext.current, countdown),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium
@@ -307,16 +312,16 @@ private fun InfoRow(
     }
 }
 
-private fun formatCountdown(seconds: Long): String {
+private fun formatCountdown(context: android.content.Context, seconds: Long): String {
     val days = seconds / 86400
     val hours = (seconds % 86400) / 3600
     val minutes = (seconds % 3600) / 60
     val secs = seconds % 60
 
     return when {
-        days > 0 -> "${days}天 ${hours}小时"
-        hours > 0 -> "${hours}小时 ${minutes}分钟"
-        minutes > 0 -> "${minutes}分钟 ${secs}秒"
-        else -> "${secs}秒"
+        days > 0 -> context.getString(com.morningzeng.ktools.R.string.jms_time_days_hours, days, hours)
+        hours > 0 -> context.getString(com.morningzeng.ktools.R.string.jms_time_hours_minutes, hours, minutes)
+        minutes > 0 -> context.getString(com.morningzeng.ktools.R.string.jms_time_minutes_seconds, minutes, secs)
+        else -> context.getString(com.morningzeng.ktools.R.string.jms_time_seconds, secs)
     }
 }

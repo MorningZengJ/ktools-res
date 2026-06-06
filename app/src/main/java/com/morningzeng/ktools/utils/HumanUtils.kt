@@ -1,5 +1,7 @@
 package com.morningzeng.ktools.utils
 
+import android.content.Context
+import com.morningzeng.ktools.R
 import java.util.Locale
 
 /**
@@ -57,3 +59,19 @@ fun Long.formatDuration(): String {
     }
 }
 
+/**
+ * 将毫秒时长格式化为人类可读的字符串（国际化版本）
+ *
+ * @author Morning Zeng
+ * @since 2026-06-06
+ */
+fun Long.formatDuration(context: Context): String {
+    val totalMinutes = this / (1000 * 60)
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    return when {
+        hours > 0 -> context.getString(R.string.duration_hours_minutes, hours, minutes)
+        minutes > 0 -> context.getString(R.string.duration_minutes, minutes)
+        else -> context.getString(R.string.duration_less_than_minute)
+    }
+}

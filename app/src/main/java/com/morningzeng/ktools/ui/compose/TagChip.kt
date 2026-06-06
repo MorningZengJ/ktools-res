@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -40,6 +41,8 @@ fun TagChip(
         label = "tag_scale"
     )
 
+    val typeColor = Color(tag.type.colorSeed)
+
     if (onRemove != null) {
         // 可移除的标签（已选状态）
         InputChip(
@@ -65,11 +68,11 @@ fun TagChip(
                 },
             shape = MaterialTheme.shapes.small,
             colors = InputChipDefaults.inputChipColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                labelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                containerColor = typeColor.copy(alpha = 0.15f),
+                labelColor = typeColor
             ),
             border = InputChipDefaults.inputChipBorder(
-                borderColor = androidx.compose.ui.graphics.Color.Transparent,
+                borderColor = Color.Transparent,
                 enabled = true,
                 selected = isSelected
             )
@@ -101,13 +104,13 @@ fun TagChip(
             shape = MaterialTheme.shapes.small,
             colors = FilterChipDefaults.filterChipColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                selectedLeadingIconColor = MaterialTheme.colorScheme.primary
+                selectedContainerColor = typeColor.copy(alpha = 0.2f),
+                selectedLabelColor = typeColor,
+                selectedLeadingIconColor = typeColor
             ),
             border = FilterChipDefaults.filterChipBorder(
-                borderColor = androidx.compose.ui.graphics.Color.Transparent,
-                selectedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                borderColor = Color.Transparent,
+                selectedBorderColor = Color.Transparent,
                 enabled = true,
                 selected = isSelected
             )

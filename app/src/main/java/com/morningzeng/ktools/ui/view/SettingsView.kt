@@ -83,8 +83,9 @@ fun SettingsView(
     val exportFailedTemplate = stringResource(R.string.settings_export_failed)
     val importFailedTemplate = stringResource(R.string.settings_import_failed)
 
+    val settingsTitle = stringResource(DrawerNavigationEnum.Settings.titleRes)
     LaunchedEffect(Unit) {
-        mainViewModel.modifyTopBarTitle(DrawerNavigationEnum.Settings.title)
+        mainViewModel.modifyTopBarTitle(settingsTitle)
     }
 
     LaunchedEffect(exportState) {

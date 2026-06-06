@@ -71,6 +71,7 @@ fun HolidayEditorView(
         var dayOfWeek by remember { mutableStateOf(holiday.dayOfWeek) }
         var repeatCountEnabled by remember { mutableStateOf(holiday.repeatCount != null && (holiday.repeatCount ?: 0) > 0) }
         var repeatCount by remember { mutableStateOf(holiday.repeatCount?.toString() ?: "") }
+        var pendingTagName by remember { mutableStateOf<String?>(null) }
 
         // 当 holidayTags 更新时同步
         LaunchedEffect(holidayTags) {
@@ -212,12 +213,73 @@ fun HolidayEditorView(
                         selectedTags = selectedTags,
                         allTags = allTags,
                         onTagsChanged = { newTags -> selectedTags = newTags },
-                        onCreateTag = { tagName ->
-                            coroutineScope.launch {
-                                val newTag = viewModel.createTag(tagName)
-                                if (newTag != null) {
-                                    selectedTags = selectedTags + newTag
+                        onCreateTag = { tagName -> pendingTagName = tagName }
+                    )
+                }
+
+                // 内联创建标签对话框
+                pendingTagName?.let { tagName ->
+                    var selectedType by remember { mutableStateOf<com.morningzeng.ktools.enums.TagType?>(null) }
+                    var selectedCategory by remember { mutableStateOf<com.morningzeng.ktools.enums.TagCategory?>(null) }
+
+                    AlertDialog(
+                        onDismissRequest = { pendingTagName = null },
+                        title = { Text(stringResource(R.string.tag_create_title)) },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    text = stringResource(R.string.tag_create_hint) + ": $tagName",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Column {
+                                    Text(
+                                        text = stringResource(R.string.tag_category_label),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    com.morningzeng.ktools.ui.compose.TagCategorySelector(
+                                        selectedCategory = selectedCategory,
+                                        onCategorySelected = { selectedCategory = it }
+                                    )
                                 }
+                                Column {
+                                    Text(
+                                        text = stringResource(R.string.tag_type_label),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    com.morningzeng.ktools.ui.compose.TagTypeSelector(
+                                        selectedType = selectedType,
+                                        onTypeSelected = { selectedType = it }
+                                    )
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    val type = selectedType
+                                    val category = selectedCategory
+                                    if (type != null && category != null) {
+                                        coroutineScope.launch {
+                                            val newTag = viewModel.createTag(tagName, type, category)
+                                            if (newTag != null) {
+                                                selectedTags = selectedTags + newTag
+                                            }
+                                        }
+                                        pendingTagName = null
+                                    }
+                                },
+                                enabled = selectedType != null && selectedCategory != null
+                            ) {
+                                Text(stringResource(R.string.action_confirm))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingTagName = null }) {
+                                Text(stringResource(R.string.action_cancel))
                             }
                         }
                     )

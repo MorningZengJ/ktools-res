@@ -22,6 +22,7 @@ import com.morningzeng.ktools.MainActivity
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.dao.HolidayTagRelationDAO
 import com.morningzeng.ktools.dao.TagDAO
+import com.morningzeng.ktools.enums.TagCategory
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
@@ -165,29 +166,27 @@ class HolidayReminderWorker @AssistedInject constructor(
         if (holidays.size == 1) {
             val holiday = holidays.first()
             val tags = getHolidayTags(holiday.id)
-            val tagNames = tags.map { it.name }.toSet()
-            val emoji = calendarService.getNotificationEmoji(holiday.title, tags)
+            val primaryCategory = tags.firstOrNull()?.category
+            val emoji = calendarService.getNotificationEmoji(tags)
 
-            return when {
-                tagNames.contains(Constants.TagNames.BIRTHDAY) ->
+            return when (primaryCategory) {
+                TagCategory.BIRTHDAY ->
                     applicationContext.getString(R.string.notification_today_birthday, holiday.title)
-                tagNames.contains(Constants.TagNames.DEAD_ANNIVERSARY) ->
+                TagCategory.DEATH_ANNIVERSARY ->
                     applicationContext.getString(R.string.notification_today_anniversary, holiday.title)
-                tagNames.contains(Constants.TagNames.SUBSCRIPTION) ->
+                TagCategory.SUBSCRIPTION ->
                     applicationContext.getString(R.string.notification_today_subscription, holiday.title)
-                isMemorialFestival(holiday.title, tagNames) ->
+                TagCategory.MEMORIAL ->
                     applicationContext.getString(R.string.notification_today_memorial, emoji, holiday.title)
-                isElderlyFestival(holiday.title) ->
-                    applicationContext.getString(R.string.notification_today_elderly, emoji, holiday.title)
-                tagNames.contains(Constants.TagNames.SOLAR_TERM) ->
+                TagCategory.SOLAR_TERM ->
                     applicationContext.getString(R.string.notification_today_solar_term, emoji, holiday.title)
                 else ->
                     applicationContext.getString(R.string.notification_today_festival_with_emoji, emoji, holiday.title)
             }
         }
 
-        val names = holidays.joinToString("、") { it.title }
-        val firstEmoji = calendarService.getNotificationEmoji(holidays.first().title, getHolidayTags(holidays.first().id))
+        val names = holidays.joinToString(applicationContext.getString(R.string.list_separator)) { it.title }
+        val firstEmoji = calendarService.getNotificationEmoji(getHolidayTags(holidays.first().id))
         return applicationContext.getString(R.string.notification_today_multiple, firstEmoji, holidays.size, names)
     }
 
@@ -196,9 +195,9 @@ class HolidayReminderWorker @AssistedInject constructor(
      */
     private suspend fun buildUpcomingMessage(holiday: Holiday, days: Int): String {
         val tags = getHolidayTags(holiday.id)
-        val tagNames = tags.map { it.name }.toSet()
-        val emoji = calendarService.getNotificationEmoji(holiday.title, tags)
-        val isMemorial = isMemorialFestival(holiday.title, tagNames)
+        val primaryCategory = tags.firstOrNull()?.category
+        val emoji = calendarService.getNotificationEmoji(tags)
+        val isMemorial = primaryCategory == TagCategory.MEMORIAL
 
         return when {
             days == 1 && isMemorial ->
@@ -254,26 +253,6 @@ class HolidayReminderWorker @AssistedInject constructor(
     }
 
     companion object {
-        // 祭祀类节日关键词
-        private val MEMORIAL_KEYWORDS = listOf("清明", "中元", "寒衣", "下元", "祭", "忌")
-
-        // 敬老类节日关键词
-        private val ELDERLY_KEYWORDS = listOf("重阳")
-
-        /**
-         * 判断是否为祭祀/纪念类节日
-         */
-        private fun isMemorialFestival(title: String, tagNames: Set<String>): Boolean {
-            if (tagNames.contains(Constants.TagNames.MEMORIAL_FESTIVAL)) return true
-            return MEMORIAL_KEYWORDS.any { title.contains(it) }
-        }
-
-        /**
-         * 判断是否为敬老类节日
-         */
-        private fun isElderlyFestival(title: String): Boolean {
-            return ELDERLY_KEYWORDS.any { title.contains(it) }
-        }
 
         /**
          * 调度每日提醒

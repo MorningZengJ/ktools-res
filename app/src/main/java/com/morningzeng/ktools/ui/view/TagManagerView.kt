@@ -25,10 +25,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
+import com.morningzeng.ktools.enums.TagCategory
+import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.ui.compose.SelectableItem
 import com.morningzeng.ktools.ui.compose.SelectionToolbar
+import com.morningzeng.ktools.ui.compose.TagCategorySelector
+import com.morningzeng.ktools.ui.compose.TagTypeSelector
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.ui.theme.Dimens
@@ -71,15 +76,24 @@ fun TagManagerView(
     }
 
     // 监听错误和成功事件
+    val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) {
         viewModel.error.collect { message ->
-            snackbarHostState.showSnackbar(message)
+            val text = when (message) {
+                is UiMessage.Resource -> context.getString(message.resId, *message.args.toTypedArray())
+                is UiMessage.Raw -> message.text
+            }
+            snackbarHostState.showSnackbar(text)
         }
     }
 
     LaunchedEffect(Unit) {
         viewModel.success.collect { message ->
-            snackbarHostState.showSnackbar(message)
+            val text = when (message) {
+                is UiMessage.Resource -> context.getString(message.resId, *message.args.toTypedArray())
+                is UiMessage.Raw -> message.text
+            }
+            snackbarHostState.showSnackbar(text)
         }
     }
 
@@ -190,9 +204,11 @@ fun TagManagerView(
         TagEditDialog(
             title = stringResource(R.string.tag_create_title),
             initialName = "",
-            onConfirm = { name ->
+            initialType = null,
+            initialCategory = null,
+            onConfirm = { name, type, category ->
                 coroutineScope.launch {
-                    viewModel.createTag(name)
+                    viewModel.createTag(name, type, category)
                 }
                 showCreateDialog = false
             },
@@ -205,9 +221,11 @@ fun TagManagerView(
         TagEditDialog(
             title = stringResource(R.string.tag_edit_title),
             initialName = tag.name,
-            onConfirm = { newName ->
+            initialType = tag.type,
+            initialCategory = tag.category,
+            onConfirm = { newName, newType, newCategory ->
                 coroutineScope.launch {
-                    viewModel.updateTag(tag, newName)
+                    viewModel.updateTag(tag, newName, newType, newCategory)
                 }
                 editingTag = null
             },
@@ -387,28 +405,70 @@ private fun TagManagerItem(
 private fun TagEditDialog(
     title: String,
     initialName: String,
-    onConfirm: (String) -> Unit,
+    initialType: TagType?,
+    initialCategory: TagCategory?,
+    onConfirm: (name: String, type: TagType, category: TagCategory) -> Unit,
     onDismiss: () -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
+    var selectedType by remember { mutableStateOf(initialType) }
+    var selectedCategory by remember { mutableStateOf(initialCategory) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(R.string.tag_create_hint)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.medium
-            )
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.tag_create_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium
+                )
+
+                // 语义分类选择
+                Column {
+                    Text(
+                        text = stringResource(R.string.tag_category_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    TagCategorySelector(
+                        selectedCategory = selectedCategory,
+                        onCategorySelected = { selectedCategory = it }
+                    )
+                }
+
+                // 情绪类型选择
+                Column {
+                    Text(
+                        text = stringResource(R.string.tag_type_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    TagTypeSelector(
+                        selectedType = selectedType,
+                        onTypeSelected = { selectedType = it }
+                    )
+                }
+            }
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(name) },
-                enabled = name.isNotBlank()
+                onClick = {
+                    val type = selectedType
+                    val category = selectedCategory
+                    if (type != null && category != null) {
+                        onConfirm(name, type, category)
+                    }
+                },
+                enabled = name.isNotBlank() && selectedType != null && selectedCategory != null
             ) {
                 Text(stringResource(R.string.action_confirm))
             }

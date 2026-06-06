@@ -1,5 +1,6 @@
 package com.morningzeng.ktools.service.repository
 
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.di.annotations.JustMySocksRetrofit
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
 import com.morningzeng.ktools.model.seal.OperationResult
@@ -38,14 +39,14 @@ class JustMySocksRepository @Inject constructor(
             if (response.isSuccessful) {
                 val bodyString = response.body()?.string()
                 if (bodyString.isNullOrBlank()) {
-                    return OperationResult.Error("响应体为空")
+                    return OperationResult.Error("Empty response body", errorRes = R.string.error_jms_empty_response)
                 }
                 try {
                     val dto = adapter.fromJson(bodyString)
                     if (dto != null) {
                         OperationResult.Success(dto)
                     } else {
-                        OperationResult.Error("解析结果为空")
+                        OperationResult.Error("Empty parse result", errorRes = R.string.error_jms_parse_empty)
                     }
                 } catch (_: JsonDataException) {
                     OperationResult.Error(bodyString)
@@ -53,10 +54,10 @@ class JustMySocksRepository @Inject constructor(
                     OperationResult.Error(bodyString)
                 }
             } else {
-                OperationResult.Error("请求失败: ${response.code()}", response.code())
+                OperationResult.Error("Request failed: ${response.code()}", errorRes = R.string.error_jms_request_failed, code = response.code())
             }
         } catch (e: Exception) {
-            OperationResult.Error(e.message ?: "网络请求失败", cause = e)
+            OperationResult.Error(e.message ?: "Network error", errorRes = R.string.error_jms_network_failed, cause = e)
         }
     }
 }

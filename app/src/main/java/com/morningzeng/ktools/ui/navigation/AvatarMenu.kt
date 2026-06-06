@@ -114,7 +114,7 @@ fun AvatarMenu(
             // 菜单项
             AvatarMenuItem(
                 icon = Icons.Outlined.Refresh,
-                label = DrawerNavigationEnum.Sync.title,
+                label = stringResource(DrawerNavigationEnum.Sync.titleRes),
                 onClick = {
                     expanded = false
                     onNavigate(DrawerNavigationEnum.Sync.route)
@@ -122,7 +122,7 @@ fun AvatarMenu(
             )
             AvatarMenuItem(
                 icon = Icons.Outlined.Settings,
-                label = DrawerNavigationEnum.Settings.title,
+                label = stringResource(DrawerNavigationEnum.Settings.titleRes),
                 onClick = {
                     expanded = false
                     onNavigate(DrawerNavigationEnum.Settings.route)

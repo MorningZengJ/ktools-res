@@ -16,7 +16,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.ui.theme.Dimens
 import java.time.LocalDate
 
@@ -192,7 +194,7 @@ fun MonthNavigationBar(
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = "${displayMonth}月",
+                text = stringResource(R.string.calendar_month_format, displayMonth),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
