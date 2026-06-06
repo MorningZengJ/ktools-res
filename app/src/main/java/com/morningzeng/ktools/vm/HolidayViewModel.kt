@@ -70,6 +70,21 @@ class HolidayViewModel @Inject constructor(
             initialValue = emptyList()
         )
 
+    /** 是否存在未关联标签的节假日（仅统计真实节假日） */
+    val hasUntaggedHolidays: StateFlow<Boolean> = combine(
+        _allHolidays,
+        _holidayTagsMap
+    ) { holidays, tagsMap ->
+        holidays.any { holiday ->
+            holiday.id > 0 && (tagsMap[holiday.id]?.isEmpty() != false)
+        }
+    }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(),
+            initialValue = false
+        )
+
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing
 

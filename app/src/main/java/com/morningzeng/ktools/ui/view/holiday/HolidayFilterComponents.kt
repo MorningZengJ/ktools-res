@@ -147,6 +147,7 @@ fun TagFilter(
     tags: List<HolidayTag>,
     selectedTagIds: Set<Long>,
     onTagToggle: (Long) -> Unit,
+    hasUntaggedHolidays: Boolean,
     modifier: Modifier = Modifier
 ) {
     LazyRow(
@@ -154,12 +155,14 @@ fun TagFilter(
         horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
         contentPadding = PaddingValues(vertical = Dimens.spacingXs)
     ) {
-        // "未关联标签"选项
-        item(key = HolidayViewModel.UNTAGGED_FILTER_ID) {
-            UntaggedFilterChip(
-                isSelected = selectedTagIds.contains(HolidayViewModel.UNTAGGED_FILTER_ID),
-                onClick = { onTagToggle(HolidayViewModel.UNTAGGED_FILTER_ID) }
-            )
+        // "未关联标签"选项（仅当存在未关联标签的节假日时显示）
+        if (hasUntaggedHolidays) {
+            item(key = HolidayViewModel.UNTAGGED_FILTER_ID) {
+                UntaggedFilterChip(
+                    isSelected = selectedTagIds.contains(HolidayViewModel.UNTAGGED_FILTER_ID),
+                    onClick = { onTagToggle(HolidayViewModel.UNTAGGED_FILTER_ID) }
+                )
+            }
         }
         // 普通标签选项
         items(tags, key = { it.id }) { tag ->
