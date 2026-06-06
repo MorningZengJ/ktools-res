@@ -410,6 +410,7 @@ class HolidayViewModel @Inject constructor(
      * 加载批量标签关联状态
      *
      * 计算当前选中节假日的标签关联状态，用于批量标签面板展示。
+     * 从数据库同步读取最新标签列表，确保创建标签后立即可见。
      */
     suspend fun loadBatchTagItems() {
         val ids = _selectedIds.value.filter { it > 0 } // 排除虚拟节假日
@@ -418,7 +419,9 @@ class HolidayViewModel @Inject constructor(
             return
         }
         try {
-            val allTagsList = _allTags.value
+            // 从数据库同步读取最新标签列表，避免依赖 Flow 延迟
+            val allTagsList = tagRepository.getAllTagsSync()
+            _allTags.value = allTagsList
             // 获取每个选中节假日的标签 ID 集合
             val holidayTagIdSets = ids.map { holidayId ->
                 tagRepository.getTagIdsForHoliday(holidayId).toSet()
@@ -461,8 +464,10 @@ class HolidayViewModel @Inject constructor(
                     _error.emit(UiMessage.Resource(R.string.batch_tag_dissociate_success))
                 }
             }
-            // 刷新标签映射和批量标签状态
-            loadHolidayTagsMap(_allHolidays.value)
+            // 从数据库重新加载节假日列表，确保 displayHolidays 刷新
+            val holidays = holidayRepository.getHolidaysWithVirtual().first()
+            _allHolidays.value = holidays
+            loadHolidayTagsMap(holidays)
             loadBatchTagItems()
         } catch (e: Exception) {
             Log.e(TAG, "applyBatchTagChange failed", e)
