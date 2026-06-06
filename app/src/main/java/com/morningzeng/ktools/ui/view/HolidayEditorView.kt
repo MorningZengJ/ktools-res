@@ -288,46 +288,48 @@ fun HolidayEditorView(
                 // 保存按钮
                 EditorSaveButton(
                     onClick = {
-                        val tagIds = selectedTags.map { it.id }
-                        val interval = if (repeatType == RepeatType.CUSTOM) {
-                            repeatInterval.toIntOrNull() ?: 7
-                        } else null
-                        val finalRepeatCount = if (repeatCountEnabled) {
-                            repeatCount.toIntOrNull()?.takeIf { it > 0 }
-                        } else {
-                            null
-                        }
+                        coroutineScope.launch {
+                            val tagIds = selectedTags.map { it.id }
+                            val interval = if (repeatType == RepeatType.CUSTOM) {
+                                repeatInterval.toIntOrNull() ?: 7
+                            } else null
+                            val finalRepeatCount = if (repeatCountEnabled) {
+                                repeatCount.toIntOrNull()?.takeIf { it > 0 }
+                            } else {
+                                null
+                            }
 
-                        if (holidayId!! > 0) {
-                            viewModel.updateHoliday(
-                                holiday.copy(
-                                    title = title,
-                                    repeatType = repeatType,
-                                    repeatInterval = interval,
-                                    dayOfWeek = dayOfWeek,
-                                    repeatCount = finalRepeatCount,
-                                    updatedAt = System.currentTimeMillis()
-                                ),
-                                tagIds = tagIds
-                            )
-                        } else {
-                            viewModel.insertHoliday(
-                                Holiday.new(
-                                    title = title,
-                                    year = holiday.year,
-                                    month = holiday.month,
-                                    day = holiday.day,
-                                    calendarType = holiday.calendarType,
-                                    repeatType = repeatType,
-                                    repeatInterval = interval,
-                                    dayOfWeek = dayOfWeek,
-                                    repeatCount = finalRepeatCount
-                                ),
-                                tagIds = tagIds
-                            )
+                            if (holidayId!! > 0) {
+                                viewModel.updateHoliday(
+                                    holiday.copy(
+                                        title = title,
+                                        repeatType = repeatType,
+                                        repeatInterval = interval,
+                                        dayOfWeek = dayOfWeek,
+                                        repeatCount = finalRepeatCount,
+                                        updatedAt = System.currentTimeMillis()
+                                    ),
+                                    tagIds = tagIds
+                                )
+                            } else {
+                                viewModel.insertHoliday(
+                                    Holiday.new(
+                                        title = title,
+                                        year = holiday.year,
+                                        month = holiday.month,
+                                        day = holiday.day,
+                                        calendarType = holiday.calendarType,
+                                        repeatType = repeatType,
+                                        repeatInterval = interval,
+                                        dayOfWeek = dayOfWeek,
+                                        repeatCount = finalRepeatCount
+                                    ),
+                                    tagIds = tagIds
+                                )
+                            }
+                            viewModel.triggerRefresh()
+                            navController.popBackStack()
                         }
-                        viewModel.triggerRefresh()
-                        navController.popBackStack()
                     },
                     label = stringResource(R.string.action_save)
                 )

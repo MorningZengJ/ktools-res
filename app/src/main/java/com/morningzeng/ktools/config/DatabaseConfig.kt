@@ -82,6 +82,8 @@ abstract class DatabaseConfig : RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_holiday_tag_relation_tag_id ON holiday_tag_relation(tag_id)")
 
                 // 3. 插入默认标签
+                // ⚠️ 历史遗留：以下 INSERT 仅用于 v2→v3 迁移，已在 v5→v6 迁移中全部删除。
+                // 禁止在新迁移中参考或复制此模式。标签完全由用户创建或同步/导入时按名称静默新建。
                 db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (1, '生日', $now, $now)")
                 db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (2, '红节', $now, $now)")
                 db.execSQL("INSERT INTO holiday_tag (id, name, created_at, updated_at) VALUES (3, '其他节日', $now, $now)")

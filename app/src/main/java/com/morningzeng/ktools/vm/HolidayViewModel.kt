@@ -18,6 +18,8 @@ import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -101,6 +103,9 @@ class HolidayViewModel @Inject constructor(
     private val _refreshTrigger = MutableSharedFlow<Unit>()
     val refreshTrigger: SharedFlow<Unit> = _refreshTrigger.asSharedFlow()
 
+    private var tagsJob: Job? = null
+    private var holidaysJob: Job? = null
+
     // 搜索相关状态
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -131,7 +136,7 @@ class HolidayViewModel @Inject constructor(
                     // 选择"未关联标签"时，筛选没有任何标签的节假日
                     holidayTagIds.isEmpty()
                 } else {
-                    selectedTagIds.all { it in holidayTagIds }
+                    selectedTagIds.any { it in holidayTagIds }
                 }
             }
             // 过滤掉循环已用尽的节假日（距离为 -1）
@@ -178,18 +183,24 @@ class HolidayViewModel @Inject constructor(
     private fun getHolidays() {
         _loadState.value = LoadState.LOADING
 
+        // 取消上一次的加载任务，避免重复订阅
+        tagsJob?.cancel()
+        holidaysJob?.cancel()
+
         // 并行加载标签和节假日数据
-        viewModelScope.launch {
+        tagsJob = viewModelScope.launch {
             try {
                 tagRepository.getAllTags().collectLatest { tags ->
                     _allTags.value = tags
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "loadTags failed", e)
             }
         }
 
-        viewModelScope.launch {
+        holidaysJob = viewModelScope.launch {
             try {
                 holidayRepository.getHolidaysWithVirtual().collectLatest { sortedHolidays ->
                     _allHolidays.value = sortedHolidays
@@ -199,6 +210,8 @@ class HolidayViewModel @Inject constructor(
                     // 加载每个节假日的标签
                     loadHolidayTagsMap(sortedHolidays)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e(TAG, "getHolidays failed", e)
                 _loadState.value = LoadState.FAILED
@@ -298,41 +311,37 @@ class HolidayViewModel @Inject constructor(
     /**
      * 插入节假日
      */
-    fun insertHoliday(holiday: Holiday, tagIds: List<Long> = emptyList()) {
-        viewModelScope.launch {
-            try {
-                holidayRepository.insertHoliday(holiday)
-                // 如果有标签，需要获取新插入的节假日 ID 并设置标签
-                if (tagIds.isNotEmpty()) {
-                    // 通过 syncId 查找刚插入的节假日
-                    val inserted = holiday.syncId.takeIf { it.isNotBlank() }?.let {
-                        holidayRepository.getAllHolidays().first().find { h -> h.syncId == it }
-                    }
-                    inserted?.let {
-                        holidayRepository.setTagsForHoliday(it.id, tagIds)
-                    }
+    suspend fun insertHoliday(holiday: Holiday, tagIds: List<Long> = emptyList()) {
+        try {
+            holidayRepository.insertHoliday(holiday)
+            // 如果有标签，需要获取新插入的节假日 ID 并设置标签
+            if (tagIds.isNotEmpty()) {
+                // 通过 syncId 查找刚插入的节假日
+                val inserted = holiday.syncId.takeIf { it.isNotBlank() }?.let {
+                    holidayRepository.getAllHolidays().first().find { h -> h.syncId == it }
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "insertHoliday failed", e)
-                _error.emit(UiMessage.Resource(R.string.error_holiday_insert_failed))
+                inserted?.let {
+                    holidayRepository.setTagsForHoliday(it.id, tagIds)
+                }
             }
+        } catch (e: Exception) {
+            Log.e(TAG, "insertHoliday failed", e)
+            _error.emit(UiMessage.Resource(R.string.error_holiday_insert_failed))
         }
     }
 
     /**
      * 更新节假日
      */
-    fun updateHoliday(holiday: Holiday, tagIds: List<Long>? = null) {
-        viewModelScope.launch {
-            try {
-                holidayRepository.updateHoliday(holiday)
-                if (tagIds != null) {
-                    holidayRepository.setTagsForHoliday(holiday.id, tagIds)
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "updateHoliday failed", e)
-                _error.emit(UiMessage.Resource(R.string.error_holiday_update_failed))
+    suspend fun updateHoliday(holiday: Holiday, tagIds: List<Long>? = null) {
+        try {
+            holidayRepository.updateHoliday(holiday)
+            if (tagIds != null) {
+                holidayRepository.setTagsForHoliday(holiday.id, tagIds)
             }
+        } catch (e: Exception) {
+            Log.e(TAG, "updateHoliday failed", e)
+            _error.emit(UiMessage.Resource(R.string.error_holiday_update_failed))
         }
     }
 
