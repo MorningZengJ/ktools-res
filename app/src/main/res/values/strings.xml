@@ -358,6 +358,21 @@
     <string name="settings_dynamic_color">动态取色</string>
     <string name="settings_dynamic_color_description">使用系统 Material You 颜色（Android 12+）</string>
 
+    <!-- Theme Preset -->
+    <string name="settings_theme_preset">主题色</string>
+    <string name="settings_theme_preset_description">选择应用的主题配色方案</string>
+    <string name="theme_preset_terracotta">赤陶</string>
+    <string name="theme_preset_ocean">海洋</string>
+    <string name="theme_preset_forest">森林</string>
+    <string name="theme_preset_lavender">薰衣草</string>
+    <string name="theme_preset_sunset">日落</string>
+    <string name="theme_preset_slate">石板</string>
+    <string name="settings_custom_color">自定义颜色</string>
+    <string name="settings_custom_color_description">选择你喜欢的主题色</string>
+    <string name="settings_custom_color_clear">恢复默认</string>
+    <string name="settings_glass_effect">毛玻璃效果</string>
+    <string name="settings_glass_effect_description">为卡片和导航栏添加半透明模糊效果</string>
+
     <!-- Search -->
     <string name="search_hint">搜索节假日…</string>
     <string name="search_results_count">找到 %d 条结果</string>

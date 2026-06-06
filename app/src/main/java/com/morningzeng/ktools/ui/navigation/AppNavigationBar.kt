@@ -9,10 +9,14 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.enums.DrawerNavigationEnum
+import com.morningzeng.ktools.ui.theme.LocalGlassEffect
+import com.morningzeng.ktools.ui.theme.navigationBarGlass
 
 /**
  * 底部导航栏
@@ -37,8 +41,15 @@ fun AppNavigationBar(
         BottomNavItem(DrawerNavigationEnum.JustMySocks, Icons.Outlined.Info, Icons.Filled.Info),
     )
 
+    val useGlass = LocalGlassEffect.current
+
     NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surface,
+        modifier = if (useGlass) {
+            Modifier.navigationBarGlass(backgroundColor = MaterialTheme.colorScheme.surface)
+        } else {
+            Modifier
+        },
+        containerColor = if (useGlass) Color.Transparent else MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp
     ) {
         items.forEach { item ->

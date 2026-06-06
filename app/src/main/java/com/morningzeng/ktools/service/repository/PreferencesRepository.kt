@@ -1,9 +1,12 @@
 package com.morningzeng.ktools.service.repository
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.morningzeng.ktools.enums.ThemeMode
+import com.morningzeng.ktools.enums.ThemePreset
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.notification.NotificationConstants
@@ -96,6 +99,63 @@ class PreferencesRepository @Inject constructor(
     suspend fun setDynamicColor(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[Constants.Settings.dynamicColorKey] = enabled
+        }
+    }
+
+    // ==================== 主题预设设置 ====================
+
+    /**
+     * 获取主题预设
+     */
+    suspend fun getThemePreset(): ThemePreset =
+        ThemePreset.fromNameOrDefault(readNullable(Constants.Settings.themePresetKey))
+
+    /**
+     * 设置主题预设
+     */
+    suspend fun setThemePreset(preset: ThemePreset) {
+        dataStore.edit { preferences ->
+            preferences[Constants.Settings.themePresetKey] = preset.name
+        }
+    }
+
+    // ==================== 自定义主题色设置 ====================
+
+    /**
+     * 获取自定义主题色（ARGB int），null 表示未设置
+     */
+    suspend fun getCustomColor(): Color? {
+        val value = readNullable(Constants.Settings.customColorKey) ?: return null
+        return Color(value)
+    }
+
+    /**
+     * 设置自定义主题色
+     */
+    suspend fun setCustomColor(color: Color?) {
+        dataStore.edit { preferences ->
+            if (color != null) {
+                preferences[Constants.Settings.customColorKey] = color.toArgb()
+            } else {
+                preferences.remove(Constants.Settings.customColorKey)
+            }
+        }
+    }
+
+    // ==================== 毛玻璃效果设置 ====================
+
+    /**
+     * 获取是否启用毛玻璃效果
+     */
+    suspend fun getGlassEffect(): Boolean =
+        read(Constants.Settings.glassEffectKey, true)
+
+    /**
+     * 设置是否启用毛玻璃效果
+     */
+    suspend fun setGlassEffect(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[Constants.Settings.glassEffectKey] = enabled
         }
     }
 

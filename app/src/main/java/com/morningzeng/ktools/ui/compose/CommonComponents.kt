@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.morningzeng.ktools.ui.theme.Dimens
+import com.morningzeng.ktools.ui.theme.LocalGlassEffect
+import com.morningzeng.ktools.ui.theme.cardGlass
 
 /**
  * 通用卡片组件
@@ -31,18 +33,30 @@ fun AppCard(
     showDivider: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(
-        modifier = modifier
+    val useGlass = LocalGlassEffect.current
+    val cardModifier = if (useGlass) {
+        modifier
+            .fillMaxWidth()
+            .cardGlass(
+                backgroundColor = MaterialTheme.colorScheme.surface,
+                cornerRadius = Dimens.radiusXl
+            )
+    } else {
+        modifier
             .fillMaxWidth()
             .shadow(
                 elevation = Dimens.cardElevation,
                 shape = RoundedCornerShape(Dimens.radiusXl),
                 ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
                 spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-            ),
+            )
+    }
+
+    Card(
+        modifier = cardModifier,
         shape = RoundedCornerShape(Dimens.radiusXl),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = if (useGlass) Color.Transparent else MaterialTheme.colorScheme.surface
         )
     ) {
         Column {
@@ -104,18 +118,30 @@ fun EditorCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(
-        modifier = modifier
+    val useGlass = LocalGlassEffect.current
+    val cardModifier = if (useGlass) {
+        modifier
+            .fillMaxWidth()
+            .cardGlass(
+                backgroundColor = MaterialTheme.colorScheme.surface,
+                cornerRadius = Dimens.radiusXl
+            )
+    } else {
+        modifier
             .fillMaxWidth()
             .shadow(
                 elevation = Dimens.cardElevation,
                 shape = RoundedCornerShape(Dimens.radiusXl),
                 ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
                 spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-            ),
+            )
+    }
+
+    Card(
+        modifier = cardModifier,
         shape = RoundedCornerShape(Dimens.radiusXl),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = if (useGlass) Color.Transparent else MaterialTheme.colorScheme.surface
         )
     ) {
         Column(
@@ -424,19 +450,29 @@ fun DataActionCard(
     modifier: Modifier = Modifier,
     isLoading: Boolean = false
 ) {
+    val useGlass = LocalGlassEffect.current
+    val cardModifier = if (useGlass) {
+        modifier.cardGlass(
+            backgroundColor = MaterialTheme.colorScheme.surfaceVariant,
+            cornerRadius = Dimens.radiusMd,
+            borderAlpha = 0.08f
+        )
+    } else {
+        modifier.shadow(
+            elevation = Dimens.cardElevationLow,
+            shape = RoundedCornerShape(Dimens.radiusMd),
+            ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f),
+            spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f)
+        )
+    }
+
     Card(
         onClick = onClick,
-        modifier = modifier
-            .shadow(
-                elevation = Dimens.cardElevationLow,
-                shape = RoundedCornerShape(Dimens.radiusMd),
-                ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f),
-                spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f)
-            ),
+        modifier = cardModifier,
         enabled = !isLoading,
         shape = RoundedCornerShape(Dimens.radiusMd),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = if (useGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
         )
     ) {
         Column(

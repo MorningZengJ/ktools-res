@@ -37,6 +37,9 @@ object Constants {
     object Settings {
         val themeModeKey = stringPreferencesKey("theme_mode")
         val dynamicColorKey = booleanPreferencesKey("dynamic_color")
+        val themePresetKey = stringPreferencesKey("theme_preset")
+        val customColorKey = intPreferencesKey("custom_color")
+        val glassEffectKey = booleanPreferencesKey("glass_effect")
         val showSolarTermsKey = booleanPreferencesKey("show_solar_terms")
         val showChineseFestivalsKey = booleanPreferencesKey("show_chinese_festivals")
         val solarTermTagIdsKey = stringPreferencesKey("solar_term_tag_ids")

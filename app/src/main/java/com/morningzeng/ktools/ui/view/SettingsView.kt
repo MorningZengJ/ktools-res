@@ -12,17 +12,21 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -38,14 +42,15 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.DrawerNavigationEnum
 import com.morningzeng.ktools.enums.ThemeMode
+import com.morningzeng.ktools.enums.ThemePreset
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.compose.AppCard
 import com.morningzeng.ktools.ui.compose.DataActionCard
 import com.morningzeng.ktools.ui.compose.TagChip
 import com.morningzeng.ktools.ui.compose.TagSelectionDialog
-import com.morningzeng.ktools.ui.theme.DarkColorScheme
 import com.morningzeng.ktools.ui.theme.Dimens
-import com.morningzeng.ktools.ui.theme.LightColorScheme
+import com.morningzeng.ktools.ui.theme.buildDarkScheme
+import com.morningzeng.ktools.ui.theme.buildLightScheme
 import com.morningzeng.ktools.vm.ExportState
 import com.morningzeng.ktools.vm.ImportState
 import com.morningzeng.ktools.vm.MainViewModel
@@ -70,6 +75,9 @@ fun SettingsView(
     val importState by settingsViewModel.importState.collectAsState()
     val themeMode by settingsViewModel.themeMode.collectAsState()
     val dynamicColor by settingsViewModel.dynamicColor.collectAsState()
+    val themePreset by settingsViewModel.themePreset.collectAsState()
+    val customColor by settingsViewModel.customColor.collectAsState()
+    val glassEffect by settingsViewModel.glassEffect.collectAsState()
     val showSolarTerms by settingsViewModel.showSolarTerms.collectAsState()
     val showChineseFestivals by settingsViewModel.showChineseFestivals.collectAsState()
     val allTags by settingsViewModel.allTags.collectAsState()
@@ -167,16 +175,45 @@ fun SettingsView(
                             modifier = Modifier.padding(Dimens.spacingMd),
                             verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
                         ) {
+                            // 主题模式选择
                             ThemePreviewSelector(
                                 currentMode = themeMode,
                                 onModeSelected = { settingsViewModel.setThemeMode(it) }
                             )
+
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                            // 主题预设选择
+                            ThemePresetSelector(
+                                currentPreset = themePreset,
+                                customColor = customColor,
+                                onPresetSelected = {
+                                    settingsViewModel.setThemePreset(it)
+                                    settingsViewModel.setCustomColor(null)
+                                },
+                                onCustomColorSelected = { settingsViewModel.setCustomColor(it) },
+                                onCustomColorCleared = { settingsViewModel.setCustomColor(null) },
+                                enabled = !dynamicColor
+                            )
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                            // 动态取色
                             SettingsSwitchRow(
                                 label = stringResource(R.string.settings_dynamic_color),
                                 description = stringResource(R.string.settings_dynamic_color_description),
                                 checked = dynamicColor,
                                 onCheckedChange = { settingsViewModel.setDynamicColor(it) }
+                            )
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                            // 毛玻璃效果
+                            SettingsSwitchRow(
+                                label = stringResource(R.string.settings_glass_effect),
+                                description = stringResource(R.string.settings_glass_effect_description),
+                                checked = glassEffect,
+                                onCheckedChange = { settingsViewModel.setGlassEffect(it) }
                             )
                         }
                     }
@@ -423,14 +460,14 @@ private fun ThemePreviewCard(
             MaterialTheme.colorScheme.surface
         )
         ThemeMode.LIGHT -> listOf(
-            LightColorScheme.primary,
-            LightColorScheme.secondary,
-            LightColorScheme.surface
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.secondary,
+            MaterialTheme.colorScheme.surface
         )
         ThemeMode.DARK -> listOf(
-            DarkColorScheme.primary,
-            DarkColorScheme.secondary,
-            DarkColorScheme.surface
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.secondary,
+            MaterialTheme.colorScheme.surface
         )
     }
 
@@ -477,6 +514,344 @@ private fun ThemePreviewCard(
             )
         }
     }
+}
+
+/**
+ * 主题预设选择器
+ *
+ * 展示 6 个预设色块 + 自定义色入口，动态取色启用时整体禁用。
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ThemePresetSelector(
+    currentPreset: ThemePreset,
+    customColor: Color?,
+    onPresetSelected: (ThemePreset) -> Unit,
+    onCustomColorSelected: (Color) -> Unit,
+    onCustomColorCleared: () -> Unit,
+    enabled: Boolean
+) {
+    var showColorPicker by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .padding(Dimens.spacingMd)
+            .let { if (!enabled) it.then(Modifier.alpha(0.5f)) else it }
+    ) {
+        Text(
+            text = stringResource(R.string.settings_theme_preset_description),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = Dimens.spacingMd)
+        )
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+            verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+        ) {
+            ThemePreset.entries.forEach { preset ->
+                ThemePresetChip(
+                    preset = preset,
+                    isSelected = customColor == null && currentPreset == preset,
+                    onClick = { onPresetSelected(preset) },
+                    enabled = enabled
+                )
+            }
+
+            // 自定义色按钮
+            CustomColorChip(
+                customColor = customColor,
+                isSelected = customColor != null,
+                onClick = { showColorPicker = true },
+                onClear = onCustomColorCleared,
+                enabled = enabled
+            )
+        }
+    }
+
+    if (showColorPicker) {
+        ColorPickerDialog(
+            currentColor = customColor ?: currentPreset.primaryLight,
+            onConfirm = { color ->
+                onCustomColorSelected(color)
+                showColorPicker = false
+            },
+            onDismiss = { showColorPicker = false }
+        )
+    }
+}
+
+/**
+ * 主题预设色块
+ */
+@Composable
+private fun ThemePresetChip(
+    preset: ThemePreset,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean
+) {
+    val scale by animateFloatAsState(
+        targetValue = if (isSelected) 1.08f else 1f,
+        animationSpec = tween(durationMillis = 200),
+        label = "presetScale"
+    )
+
+    val borderStroke = if (isSelected) {
+        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    }
+
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .scale(scale)
+            .size(width = 72.dp, height = 56.dp),
+        enabled = enabled,
+        shape = RoundedCornerShape(Dimens.radiusMd),
+        border = borderStroke,
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(Dimens.spacingXs),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            // 色块预览
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(preset.primaryLight)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(preset.secondaryLight)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(preset.tertiaryLight)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(2.dp))
+
+            Text(
+                text = stringResource(preset.labelResId),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                textAlign = TextAlign.Center,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/**
+ * 自定义色块按钮
+ */
+@Composable
+private fun CustomColorChip(
+    customColor: Color?,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    onClear: () -> Unit,
+    enabled: Boolean
+) {
+    val scale by animateFloatAsState(
+        targetValue = if (isSelected) 1.08f else 1f,
+        animationSpec = tween(durationMillis = 200),
+        label = "customScale"
+    )
+
+    val borderStroke = if (isSelected) {
+        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    }
+
+    Surface(
+        onClick = onClick,
+        modifier = Modifier
+            .scale(scale)
+            .size(width = 72.dp, height = 56.dp),
+        enabled = enabled,
+        shape = RoundedCornerShape(Dimens.radiusMd),
+        border = borderStroke,
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(Dimens.spacingXs),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            if (customColor != null) {
+                // 显示自定义色
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(customColor)
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.settings_custom_color),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+            } else {
+                // 加号图标
+                Icon(
+                    imageVector = Icons.Outlined.Add,
+                    contentDescription = stringResource(R.string.settings_custom_color),
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.settings_custom_color),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 颜色选择器对话框
+ *
+ * 提供一组预设颜色供选择，同时支持清除自定义色。
+ */
+@Composable
+private fun ColorPickerDialog(
+    currentColor: Color,
+    onConfirm: (Color) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val presetColors = listOf(
+        Color(0xFFC4704B), // 赤陶
+        Color(0xFF4A7FB5), // 海洋
+        Color(0xFF5E8C6A), // 森林
+        Color(0xFF8B7EC8), // 薰衣草
+        Color(0xFFD4726A), // 日落
+        Color(0xFF6B7B8D), // 石板
+        Color(0xFFE57373), // 红
+        Color(0xFFFF8A65), // 橙
+        Color(0xFFFFD54F), // 黄
+        Color(0xFF81C784), // 绿
+        Color(0xFF4FC3F7), // 天蓝
+        Color(0xFF7986CB), // 靛蓝
+        Color(0xFFBA68C8), // 紫
+        Color(0xFFF06292), // 粉
+        Color(0xFFA1887F), // 棕
+        Color(0xFF90A4AE), // 灰蓝
+    )
+
+    var selectedColor by remember { mutableStateOf(currentColor) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_custom_color)) },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_custom_color_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                // 颜色网格
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+                ) {
+                    presetColors.forEach { color ->
+                        val isSelected = selectedColor == color
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                                .then(
+                                    if (isSelected) {
+                                        Modifier.border(
+                                            width = 3.dp,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            shape = CircleShape
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .clickable { selectedColor = color },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Done,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 预览
+                Surface(
+                    shape = RoundedCornerShape(Dimens.radiusMd),
+                    color = selectedColor.copy(alpha = 0.15f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_custom_color),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = selectedColor,
+                        modifier = Modifier.padding(Dimens.spacingMd),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(selectedColor) }) {
+                Text(stringResource(R.string.action_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
 }
 
 @Composable

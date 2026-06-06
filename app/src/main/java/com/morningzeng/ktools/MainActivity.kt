@@ -44,8 +44,17 @@ class MainActivity : ComponentActivity() {
             val settingsViewModel = hiltViewModel<SettingsViewModel>()
             val themeMode by settingsViewModel.themeMode.collectAsState()
             val dynamicColor by settingsViewModel.dynamicColor.collectAsState()
+            val themePreset by settingsViewModel.themePreset.collectAsState()
+            val customColor by settingsViewModel.customColor.collectAsState()
+            val glassEffect by settingsViewModel.glassEffect.collectAsState()
 
-            KToolsTheme(themeMode = themeMode, dynamicColor = dynamicColor) {
+            KToolsTheme(
+                themeMode = themeMode,
+                dynamicColor = dynamicColor,
+                themePreset = themePreset,
+                customColor = customColor,
+                glassEffect = glassEffect
+            ) {
                 val viewModel = hiltViewModel<MainViewModel>()
                 val topBarTitle by viewModel.topBarTitle.collectAsState()
                 val topBarTitleData by viewModel.topBarTitleData.collectAsState()

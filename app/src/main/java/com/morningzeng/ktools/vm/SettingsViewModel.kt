@@ -2,11 +2,13 @@ package com.morningzeng.ktools.vm
 
 import android.app.Application
 import android.net.Uri
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.enums.ThemeMode
+import com.morningzeng.ktools.enums.ThemePreset
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.notification.HolidayReminderWorker
 import com.morningzeng.ktools.notification.NotificationConstants
@@ -49,6 +51,15 @@ class SettingsViewModel @Inject constructor(
     private val _dynamicColor = MutableStateFlow(false)
     val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
 
+    private val _themePreset = MutableStateFlow(ThemePreset.TERRACOTTA)
+    val themePreset: StateFlow<ThemePreset> = _themePreset.asStateFlow()
+
+    private val _customColor = MutableStateFlow<Color?>(null)
+    val customColor: StateFlow<Color?> = _customColor.asStateFlow()
+
+    private val _glassEffect = MutableStateFlow(true)
+    val glassEffect: StateFlow<Boolean> = _glassEffect.asStateFlow()
+
     private val _showSolarTerms = MutableStateFlow(false)
     val showSolarTerms: StateFlow<Boolean> = _showSolarTerms.asStateFlow()
 
@@ -81,6 +92,9 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _themeMode.value = preferencesRepository.getThemeMode()
             _dynamicColor.value = preferencesRepository.getDynamicColor()
+            _themePreset.value = preferencesRepository.getThemePreset()
+            _customColor.value = preferencesRepository.getCustomColor()
+            _glassEffect.value = preferencesRepository.getGlassEffect()
             _showSolarTerms.value = preferencesRepository.getShowSolarTerms()
             _showChineseFestivals.value = preferencesRepository.getShowChineseFestivals()
             _reminderHour.value = preferencesRepository.getReminderHour()
@@ -121,6 +135,36 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             preferencesRepository.setDynamicColor(enabled)
             _dynamicColor.value = enabled
+        }
+    }
+
+    /**
+     * 设置主题预设
+     */
+    fun setThemePreset(preset: ThemePreset) {
+        viewModelScope.launch {
+            preferencesRepository.setThemePreset(preset)
+            _themePreset.value = preset
+        }
+    }
+
+    /**
+     * 设置自定义主题色
+     */
+    fun setCustomColor(color: Color?) {
+        viewModelScope.launch {
+            preferencesRepository.setCustomColor(color)
+            _customColor.value = color
+        }
+    }
+
+    /**
+     * 设置毛玻璃效果开关
+     */
+    fun setGlassEffect(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setGlassEffect(enabled)
+            _glassEffect.value = enabled
         }
     }
 
