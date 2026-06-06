@@ -5,7 +5,7 @@ import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.DayOfWeek
 import com.morningzeng.ktools.enums.RepeatType
-import com.morningzeng.ktools.enums.TagCategory
+import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.TopBarTitleData
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.morningzeng.ktools.model.entity.Holiday
@@ -130,16 +130,14 @@ class CalendarService @Inject constructor(
             val firstTags = holidayTagsMap[first.id] ?: emptyList()
             val emoji = getNotificationEmoji(firstTags)
             val names = todayHolidays.joinToString(context.getString(R.string.list_separator)) { it.title }
-            val primaryCategory = firstTags.firstOrNull()?.category
+            val primaryType = firstTags.firstOrNull()?.type
 
-            val secondaryLine = when (primaryCategory) {
-                TagCategory.BIRTHDAY ->
+            val secondaryLine = when (primaryType) {
+                TagType.WARM ->
                     context.getString(R.string.calendar_notification_birthday, emoji, names)
-                TagCategory.MEMORIAL ->
+                TagType.SOLEMN, TagType.SORROWFUL ->
                     context.getString(R.string.calendar_notification_memorial, emoji, names)
-                TagCategory.SOLAR_TERM ->
-                    context.getString(R.string.calendar_notification_solar_term, emoji, names)
-                TagCategory.DEATH_ANNIVERSARY ->
+                TagType.DIGNIFIED, TagType.NOSTALGIC ->
                     context.getString(R.string.calendar_notification_anniversary, emoji, names)
                 else ->
                     context.getString(R.string.calendar_notification_celebration, emoji, names)

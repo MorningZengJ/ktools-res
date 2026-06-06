@@ -25,14 +25,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.enums.TagCategory
 import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.ui.compose.SelectableItem
 import com.morningzeng.ktools.ui.compose.SelectionToolbar
-import com.morningzeng.ktools.ui.compose.TagCategorySelector
 import com.morningzeng.ktools.ui.compose.TagTypeSelector
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.navigation.Route
@@ -205,10 +203,9 @@ fun TagManagerView(
             title = stringResource(R.string.tag_create_title),
             initialName = "",
             initialType = null,
-            initialCategory = null,
-            onConfirm = { name, type, category ->
+            onConfirm = { name, type ->
                 coroutineScope.launch {
-                    viewModel.createTag(name, type, category)
+                    viewModel.createTag(name, type)
                 }
                 showCreateDialog = false
             },
@@ -222,10 +219,9 @@ fun TagManagerView(
             title = stringResource(R.string.tag_edit_title),
             initialName = tag.name,
             initialType = tag.type,
-            initialCategory = tag.category,
-            onConfirm = { newName, newType, newCategory ->
+            onConfirm = { newName, newType ->
                 coroutineScope.launch {
-                    viewModel.updateTag(tag, newName, newType, newCategory)
+                    viewModel.updateTag(tag, newName, newType)
                 }
                 editingTag = null
             },
@@ -406,13 +402,11 @@ private fun TagEditDialog(
     title: String,
     initialName: String,
     initialType: TagType?,
-    initialCategory: TagCategory?,
-    onConfirm: (name: String, type: TagType, category: TagCategory) -> Unit,
+    onConfirm: (name: String, type: TagType) -> Unit,
     onDismiss: () -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
     var selectedType by remember { mutableStateOf(initialType) }
-    var selectedCategory by remember { mutableStateOf(initialCategory) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -429,20 +423,6 @@ private fun TagEditDialog(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium
                 )
-
-                // 语义分类选择
-                Column {
-                    Text(
-                        text = stringResource(R.string.tag_category_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    TagCategorySelector(
-                        selectedCategory = selectedCategory,
-                        onCategorySelected = { selectedCategory = it }
-                    )
-                }
 
                 // 情绪类型选择
                 Column {
@@ -463,12 +443,11 @@ private fun TagEditDialog(
             TextButton(
                 onClick = {
                     val type = selectedType
-                    val category = selectedCategory
-                    if (type != null && category != null) {
-                        onConfirm(name, type, category)
+                    if (type != null) {
+                        onConfirm(name, type)
                     }
                 },
-                enabled = name.isNotBlank() && selectedType != null && selectedCategory != null
+                enabled = name.isNotBlank() && selectedType != null
             ) {
                 Text(stringResource(R.string.action_confirm))
             }

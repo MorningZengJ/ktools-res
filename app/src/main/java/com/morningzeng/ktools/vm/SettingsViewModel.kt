@@ -5,7 +5,6 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.enums.TagCategory
 import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.enums.ThemeMode
 import com.morningzeng.ktools.model.entity.HolidayTag
@@ -200,9 +199,9 @@ class SettingsViewModel @Inject constructor(
      *
      * @return 创建的标签，如果名称已存在则返回已有标签
      */
-    suspend fun createTag(name: String, type: TagType = TagType.JOYFUL, category: TagCategory = TagCategory.FESTIVAL): HolidayTag? {
+    suspend fun createTag(name: String, type: TagType = TagType.JOYFUL): HolidayTag? {
         return try {
-            tagRepository.createTag(name, type, category)
+            tagRepository.createTag(name, type)
         } catch (e: Exception) {
             null
         }

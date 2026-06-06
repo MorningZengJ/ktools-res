@@ -6,7 +6,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.LoadState
-import com.morningzeng.ktools.enums.TagCategory
 import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.seal.UiMessage
@@ -472,7 +471,7 @@ class HolidayViewModel @Inject constructor(
      *
      * @return 创建的标签，如果名称已存在或为空则返回 null
      */
-    suspend fun createTag(name: String, type: TagType, category: TagCategory): HolidayTag? {
+    suspend fun createTag(name: String, type: TagType): HolidayTag? {
         val trimmedName = name.trim()
         if (trimmedName.isBlank()) {
             _error.emit(UiMessage.Resource(R.string.error_tag_empty_name))
@@ -483,7 +482,7 @@ class HolidayViewModel @Inject constructor(
             return null
         }
         return try {
-            tagRepository.createTag(trimmedName, type, category)
+            tagRepository.createTag(trimmedName, type)
         } catch (e: Exception) {
             Log.e(TAG, "createTag failed", e)
             _error.emit(UiMessage.Resource(R.string.error_tag_create_failed))

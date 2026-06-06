@@ -50,59 +50,93 @@
     <string name="holiday_date_custom_format">每%d天</string>
     <string name="holiday_date_repeat_count_format">%1$s，共%2$d次</string>
 
-    <!-- Birthday Context -->
-    <string name="context_birthday_age">%d岁生日</string>
-    <string name="context_birthday">生日</string>
-    <string name="context_birthday_today">🎂 生日快乐！%s，新的一岁开始了</string>
-    <string name="context_birthday_tomorrow">明天就%s啦！准备好了吗</string>
-    <string name="context_birthday_3days">还有%d天就%s了，倒计时开始</string>
-    <string name="context_birthday_7days">下周的今天，%s派对</string>
-    <string name="context_birthday_30days">%1$s，还有%2$d天值得期待</string>
-    <string name="context_birthday_90days">还有%d天，可以开始准备礼物了</string>
-    <string name="context_birthday_default">%1$s，还有%2$d天</string>
+    <!-- TagType 情绪化文案 -->
+    <!-- JOYFUL 喜庆 -->
+    <string name="context_joyful_today">%1$s 太好啦！今天就是啦！</string>
+    <string name="context_joyful_tomorrow">%1$s 好期待！明天就到啦！</string>
+    <string name="context_joyful_3days">%1$s 还有%2$d天，好激动！</string>
+    <string name="context_joyful_7days">%1$s 还有%2$d天，快啦快啦！</string>
+    <string name="context_joyful_30days">%1$s 还有%2$d天，慢慢期待中～</string>
+    <string name="context_joyful_default">%1$s 还有%2$d天，一起倒数吧！</string>
 
-    <!-- Death Anniversary Context -->
-    <string name="context_death_years">第%d年</string>
-    <string name="context_death_today">🕯️ 永远怀念，%s</string>
-    <string name="context_death_tomorrow">明天是纪念日，%s</string>
-    <string name="context_death_7days">还有%d天，%s纪念</string>
-    <string name="context_death_default">%1$s纪念，还有%2$d天</string>
+    <!-- SOLEMN 肃穆 -->
+    <string name="context_solemn_today">%1$s 今日，静默缅怀。</string>
+    <string name="context_solemn_tomorrow">%1$s 明日，届时缅怀。</string>
+    <string name="context_solemn_3days">%1$s 还有%2$d天，届时致敬。</string>
+    <string name="context_solemn_7days">%1$s 还有%2$d天，届时缅怀。</string>
+    <string name="context_solemn_30days">%1$s 还有%2$d天，届时缅怀。</string>
+    <string name="context_solemn_default">%1$s 还有%2$d天，届时缅怀。</string>
 
-    <!-- Memorial Festival Context -->
-    <string name="context_memorial_today">%1$s 今日%2$s，缅怀先人</string>
-    <string name="context_memorial_tomorrow">明日%s，提前准备祭扫</string>
-    <string name="context_memorial_3days">还有%d天到%s</string>
-    <string name="context_memorial_7days">下周%1$s，还有%2$d天</string>
-    <string name="context_memorial_30days">%1$s倒计时，还有%2$d天</string>
-    <string name="context_memorial_default">%1$s还有%2$d天</string>
+    <!-- SORROWFUL 悲伤 -->
+    <string name="context_sorrowful_today">%1$s 今天…思念如潮。</string>
+    <string name="context_sorrowful_tomorrow">%1$s 明天…思念更深。</string>
+    <string name="context_sorrowful_3days">%1$s 还有%2$d天，思念不断。</string>
+    <string name="context_sorrowful_7days">%1$s 还有%2$d天，思念绵绵。</string>
+    <string name="context_sorrowful_30days">%1$s 还有%2$d天，思念长存。</string>
+    <string name="context_sorrowful_default">%1$s 还有%2$d天，思念永存。</string>
 
-    <!-- Solar Term Context -->
-    <string name="context_solar_today">%1$s 今日%2$s，愿您顺遂安康</string>
-    <string name="context_solar_tomorrow">明天就是%s了</string>
-    <string name="context_solar_3days">还有%d天到%s</string>
-    <string name="context_solar_7days">下周%1$s，还有%2$d天</string>
-    <string name="context_solar_default">%1$s还有%2$d天</string>
+    <!-- WARM 温馨 -->
+    <string name="context_warm_today">%1$s 今天到啦，满满的幸福！</string>
+    <string name="context_warm_tomorrow">%1$s 明天就到啦，好温暖！</string>
+    <string name="context_warm_3days">%1$s 还有%2$d天，温暖在靠近。</string>
+    <string name="context_warm_7days">%1$s 还有%2$d天，期待这份温暖。</string>
+    <string name="context_warm_30days">%1$s 还有%2$d天，温暖会迟到但不会缺席。</string>
+    <string name="context_warm_default">%1$s 还有%2$d天，温暖一直在。</string>
 
-    <!-- Celebration Festival Context -->
-    <string name="context_celebration_today">%1$s %2$s快乐！</string>
-    <string name="context_celebration_tomorrow">明天就是%s了！</string>
-    <string name="context_celebration_3days">还有%d天就到%s</string>
-    <string name="context_celebration_7days">下周%1$s，还有%2$d天</string>
-    <string name="context_celebration_30days">%1$s倒计时，还有%2$d天</string>
-    <string name="context_celebration_default">%1$s还有%2$d天</string>
+    <!-- GRATEFUL 感恩 -->
+    <string name="context_grateful_today">%1$s 今天到了，感恩有你。</string>
+    <string name="context_grateful_tomorrow">%1$s 明天到了，心怀感恩。</string>
+    <string name="context_grateful_3days">%1$s 还有%2$d天，感恩常在。</string>
+    <string name="context_grateful_7days">%1$s 还有%2$d天，感恩有你。</string>
+    <string name="context_grateful_30days">%1$s 还有%2$d天，感恩每一天。</string>
+    <string name="context_grateful_default">%1$s 还有%2$d天，感恩相遇。</string>
 
-    <!-- Subscription Context -->
-    <string name="context_subscription_today">💳 今天到期，记得续费</string>
-    <string name="context_subscription_tomorrow">⚠️ 明天到期，别忘了续费</string>
-    <string name="context_subscription_3days">还有%d天到期，提前续费更安心</string>
-    <string name="context_subscription_7days">下周到期，还有%d天</string>
-    <string name="context_subscription_default">下次续费：还有%d天</string>
+    <!-- ROMANTIC 浪漫 -->
+    <string name="context_romantic_today">%1$s 今天，爱意满满！</string>
+    <string name="context_romantic_tomorrow">%1$s 明天，浪漫将至！</string>
+    <string name="context_romantic_3days">%1$s 还有%2$d天，浪漫在靠近。</string>
+    <string name="context_romantic_7days">%1$s 还有%2$d天，甜蜜倒计时。</string>
+    <string name="context_romantic_30days">%1$s 还有%2$d天，爱意渐浓。</string>
+    <string name="context_romantic_default">%1$s 还有%2$d天，爱意永存。</string>
 
-    <!-- Marketing Context -->
-    <string name="context_marketing_today">🛍️ %s来了！准备好剁手了吗</string>
-    <string name="context_marketing_tomorrow">明天%s，购物车清空了吗</string>
-    <string name="context_marketing_7days">%1$s倒计时，还有%2$d天</string>
-    <string name="context_marketing_default">%1$s还有%2$d天，可以先加购物车</string>
+    <!-- DIGNIFIED 庄重 -->
+    <string name="context_dignified_today">%1$s 今日，隆重纪念。</string>
+    <string name="context_dignified_tomorrow">%1$s 明日，届时隆重纪念。</string>
+    <string name="context_dignified_3days">%1$s 还有%2$d天，届时隆重纪念。</string>
+    <string name="context_dignified_7days">%1$s 还有%2$d天，届时隆重纪念。</string>
+    <string name="context_dignified_30days">%1$s 还有%2$d天，届时隆重纪念。</string>
+    <string name="context_dignified_default">%1$s 还有%2$d天，届时隆重纪念。</string>
+
+    <!-- RELAXED 轻松 -->
+    <string name="context_relaxed_today">%1$s 今天到啦，享受当下～</string>
+    <string name="context_relaxed_tomorrow">%1$s 明天到啦，轻松一下～</string>
+    <string name="context_relaxed_3days">%1$s 还有%2$d天，不急不急～</string>
+    <string name="context_relaxed_7days">%1$s 还有%2$d天，慢慢来～</string>
+    <string name="context_relaxed_30days">%1$s 还有%2$d天，随心就好～</string>
+    <string name="context_relaxed_default">%1$s 还有%2$d天，日子还长～</string>
+
+    <!-- NOSTALGIC 怀旧 -->
+    <string name="context_nostalgic_today">%1$s 今天到了，往事如烟。</string>
+    <string name="context_nostalgic_tomorrow">%1$s 明天到了，回忆涌上心头。</string>
+    <string name="context_nostalgic_3days">%1$s 还有%2$d天，往事浮现。</string>
+    <string name="context_nostalgic_7days">%1$s 还有%2$d天，岁月如歌。</string>
+    <string name="context_nostalgic_30days">%1$s 还有%2$d天，时光荏苒。</string>
+    <string name="context_nostalgic_default">%1$s 还有%2$d天，时光不老。</string>
+
+    <!-- ANTICIPATING 期待 -->
+    <string name="context_anticipating_today">%1$s 好期待！今天就是啦！</string>
+    <string name="context_anticipating_tomorrow">%1$s 好期待！明天就到啦！</string>
+    <string name="context_anticipating_3days">%1$s 还有%2$d天，越来越期待！</string>
+    <string name="context_anticipating_7days">%1$s 还有%2$d天，期待值拉满！</string>
+    <string name="context_anticipating_30days">%1$s 还有%2$d天，期待中～</string>
+    <string name="context_anticipating_default">%1$s 还有%2$d天，值得期待！</string>
+
+    <!-- 默认（无标签） -->
+    <string name="context_default_today">📅 今天就是啦！</string>
+    <string name="context_default_tomorrow">📅 明天就到啦！</string>
+    <string name="context_default_3days">📅 还有%1$d天！</string>
+    <string name="context_default_30days">📅 还有%1$d天。</string>
+    <string name="context_default_default">📅 还有%1$d天。</string>
 
     <!-- JustMySocks Editor -->
     <string name="jms_editor_title">编辑配置</string>
@@ -125,6 +159,10 @@
     <string name="jms_traffic_total">总流量</string>
     <string name="jms_traffic_remaining">剩余</string>
     <string name="jms_traffic_reset">流量重置</string>
+    <string name="jms_cached">缓存</string>
+    <string name="jms_history_title">历史记录</string>
+    <string name="jms_history_count">共 %d 条</string>
+    <string name="jms_history_detail">%1$s / %2$s</string>
 
     <!-- Settings -->
     <string name="settings_data_management">数据管理</string>
@@ -246,15 +284,6 @@
     <string name="tag_type_nostalgic">怀旧</string>
     <string name="tag_type_anticipating">期待</string>
 
-    <!-- Tag Category (语义分类) -->
-    <string name="tag_category_birthday">生日</string>
-    <string name="tag_category_festival">节日</string>
-    <string name="tag_category_memorial">祭祀/缅怀</string>
-    <string name="tag_category_death_anniversary">逝世纪念</string>
-    <string name="tag_category_solar_term">节气</string>
-    <string name="tag_category_subscription">订阅/续费</string>
-    <string name="tag_category_marketing">营销/购物</string>
-
     <!-- Tag System -->
     <string name="tag_filter_untagged">未关联标签</string>
     <string name="holiday_editor_tags">标签</string>
@@ -273,7 +302,6 @@
     <string name="tag_create_hint">标签名称</string>
     <string name="tag_edit_title">编辑标签</string>
     <string name="tag_type_label">情绪类型</string>
-    <string name="tag_category_label">语义分类</string>
 
     <string name="tag_delete_title">删除标签</string>
     <string name="tag_delete_message">确定要删除标签\"%1$s\"吗？该标签关联了 %2$d 个节日。</string>

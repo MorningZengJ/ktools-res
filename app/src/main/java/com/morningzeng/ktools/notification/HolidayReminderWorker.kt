@@ -22,7 +22,7 @@ import com.morningzeng.ktools.MainActivity
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.dao.HolidayTagRelationDAO
 import com.morningzeng.ktools.dao.TagDAO
-import com.morningzeng.ktools.enums.TagCategory
+import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
@@ -166,20 +166,18 @@ class HolidayReminderWorker @AssistedInject constructor(
         if (holidays.size == 1) {
             val holiday = holidays.first()
             val tags = getHolidayTags(holiday.id)
-            val primaryCategory = tags.firstOrNull()?.category
+            val primaryType = tags.firstOrNull()?.type
             val emoji = calendarService.getNotificationEmoji(tags)
 
-            return when (primaryCategory) {
-                TagCategory.BIRTHDAY ->
+            return when (primaryType) {
+                TagType.WARM ->
                     applicationContext.getString(R.string.notification_today_birthday, holiday.title)
-                TagCategory.DEATH_ANNIVERSARY ->
+                TagType.DIGNIFIED, TagType.NOSTALGIC ->
                     applicationContext.getString(R.string.notification_today_anniversary, holiday.title)
-                TagCategory.SUBSCRIPTION ->
+                TagType.RELAXED ->
                     applicationContext.getString(R.string.notification_today_subscription, holiday.title)
-                TagCategory.MEMORIAL ->
+                TagType.SOLEMN, TagType.SORROWFUL ->
                     applicationContext.getString(R.string.notification_today_memorial, emoji, holiday.title)
-                TagCategory.SOLAR_TERM ->
-                    applicationContext.getString(R.string.notification_today_solar_term, emoji, holiday.title)
                 else ->
                     applicationContext.getString(R.string.notification_today_festival_with_emoji, emoji, holiday.title)
             }
@@ -195,9 +193,9 @@ class HolidayReminderWorker @AssistedInject constructor(
      */
     private suspend fun buildUpcomingMessage(holiday: Holiday, days: Int): String {
         val tags = getHolidayTags(holiday.id)
-        val primaryCategory = tags.firstOrNull()?.category
+        val primaryType = tags.firstOrNull()?.type
         val emoji = calendarService.getNotificationEmoji(tags)
-        val isMemorial = primaryCategory == TagCategory.MEMORIAL
+        val isMemorial = primaryType == TagType.SOLEMN || primaryType == TagType.SORROWFUL
 
         return when {
             days == 1 && isMemorial ->

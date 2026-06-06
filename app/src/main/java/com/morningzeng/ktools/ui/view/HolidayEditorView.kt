@@ -239,7 +239,6 @@ fun HolidayEditorView(
                 // 内联创建标签对话框
                 pendingTagName?.let { tagName ->
                     var selectedType by remember { mutableStateOf<com.morningzeng.ktools.enums.TagType?>(null) }
-                    var selectedCategory by remember { mutableStateOf<com.morningzeng.ktools.enums.TagCategory?>(null) }
 
                     AlertDialog(
                         onDismissRequest = { pendingTagName = null },
@@ -250,18 +249,6 @@ fun HolidayEditorView(
                                     text = stringResource(R.string.tag_create_hint) + ": $tagName",
                                     style = MaterialTheme.typography.bodyMedium
                                 )
-                                Column {
-                                    Text(
-                                        text = stringResource(R.string.tag_category_label),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    com.morningzeng.ktools.ui.compose.TagCategorySelector(
-                                        selectedCategory = selectedCategory,
-                                        onCategorySelected = { selectedCategory = it }
-                                    )
-                                }
                                 Column {
                                     Text(
                                         text = stringResource(R.string.tag_type_label),
@@ -280,10 +267,9 @@ fun HolidayEditorView(
                             TextButton(
                                 onClick = {
                                     val type = selectedType
-                                    val category = selectedCategory
-                                    if (type != null && category != null) {
+                                    if (type != null) {
                                         coroutineScope.launch {
-                                            val newTag = viewModel.createTag(tagName, type, category)
+                                            val newTag = viewModel.createTag(tagName, type)
                                             if (newTag != null) {
                                                 selectedTags = selectedTags + newTag
                                                 pendingTagName = null
@@ -291,7 +277,7 @@ fun HolidayEditorView(
                                         }
                                     }
                                 },
-                                enabled = selectedType != null && selectedCategory != null
+                                enabled = selectedType != null
                             ) {
                                 Text(stringResource(R.string.action_confirm))
                             }

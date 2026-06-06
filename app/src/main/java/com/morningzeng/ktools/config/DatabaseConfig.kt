@@ -8,10 +8,12 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.dao.HolidayTagRelationDAO
+import com.morningzeng.ktools.dao.JustMySocksHistoryDAO
 import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.entity.HolidayTagRelation
+import com.morningzeng.ktools.model.entity.JustMySocksHistory
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 /**
@@ -21,14 +23,15 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * @since 2025-03-10
  */
 @Database(
-    entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class],
-    version = 7,
+    entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class, JustMySocksHistory::class],
+    version = 9,
     exportSchema = true
 )
 abstract class DatabaseConfig : RoomDatabase() {
     abstract fun holidayDAO(): HolidayDAO
     abstract fun tagDAO(): TagDAO
     abstract fun holidayTagRelationDAO(): HolidayTagRelationDAO
+    abstract fun justMySocksHistoryDAO(): JustMySocksHistoryDAO
 
     companion object {
         @Volatile
@@ -193,6 +196,52 @@ abstract class DatabaseConfig : RoomDatabase() {
             }
         }
 
+        /**
+         * 迁移 v7 → v8：移除 TagCategory，仅保留 TagType
+         *
+         * 删除 category 列，TagType 承担全部职责（颜色 + emoji + 文案风格）。
+         * 使用重建表方式兼容 minSdk=26（DROP COLUMN 需要 SQLite 3.35.0+ / API 31+）。
+         */
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE holiday_tag_new (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        name TEXT NOT NULL,
+                        type TEXT NOT NULL DEFAULT 'JOYFUL',
+                        created_at INTEGER NOT NULL DEFAULT 0,
+                        updated_at INTEGER NOT NULL DEFAULT 0
+                    )
+                """)
+                db.execSQL("INSERT INTO holiday_tag_new (id, name, type, created_at, updated_at) SELECT id, name, type, created_at, updated_at FROM holiday_tag")
+                db.execSQL("DROP TABLE holiday_tag")
+                db.execSQL("ALTER TABLE holiday_tag_new RENAME TO holiday_tag")
+            }
+        }
+
+        /**
+         * 迁移 v8 → v9：JustMySocks 带宽历史记录
+         *
+         * 新增 just_my_socks_history 表，用于持久化 API 查询结果，
+         * 支持离线缓存和历史记录展示。
+         */
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS just_my_socks_history (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        service_id TEXT NOT NULL,
+                        subscription_id TEXT NOT NULL,
+                        total INTEGER NOT NULL,
+                        counter INTEGER NOT NULL,
+                        reset_day INTEGER NOT NULL,
+                        queried_at INTEGER NOT NULL
+                    )
+                """)
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_just_my_socks_history_service_subscription ON just_my_socks_history(service_id, subscription_id)")
+            }
+        }
+
         fun getDatabase(context: Context, passphrase: String): DatabaseConfig {
             return INSTANCE ?: synchronized(this) {
                 val build = Room.databaseBuilder(
@@ -201,7 +250,7 @@ abstract class DatabaseConfig : RoomDatabase() {
                     "k_tools"
                 )
                     .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                 INSTANCE = build

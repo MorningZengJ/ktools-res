@@ -50,59 +50,93 @@
     <string name="holiday_date_custom_format">Every %d days</string>
     <string name="holiday_date_repeat_count_format">%1$s, %2$d times total</string>
 
-    <!-- Birthday Context -->
-    <string name="context_birthday_age">%dth birthday</string>
-    <string name="context_birthday">Birthday</string>
-    <string name="context_birthday_today">🎂 Happy birthday! %s, a new year begins</string>
-    <string name="context_birthday_tomorrow">Tomorrow is %s! Are you ready?</string>
-    <string name="context_birthday_3days">%2$s is in %1$d days, countdown begins</string>
-    <string name="context_birthday_7days">Next week today, %s party</string>
-    <string name="context_birthday_30days">%1$s, %2$d days to look forward to</string>
-    <string name="context_birthday_90days">In %d days, time to start preparing gifts</string>
-    <string name="context_birthday_default">%1$s, in %2$d days</string>
+    <!-- TagType Emotion Context -->
+    <!-- JOYFUL -->
+    <string name="context_joyful_today">%1$s Yay! Today is the day!</string>
+    <string name="context_joyful_tomorrow">%1$s So exciting! Tomorrow is the day!</string>
+    <string name="context_joyful_3days">%1$s %2$d days to go, can\'t wait!</string>
+    <string name="context_joyful_7days">%1$s %2$d days, almost there!</string>
+    <string name="context_joyful_30days">%1$s %2$d days, slowly building up excitement～</string>
+    <string name="context_joyful_default">%1$s %2$d days, let\'s count down together!</string>
 
-    <!-- Death Anniversary Context -->
-    <string name="context_death_years">Year %d</string>
-    <string name="context_death_today">🕯️ Forever remembered, %s</string>
-    <string name="context_death_tomorrow">Anniversary tomorrow, %s</string>
-    <string name="context_death_7days">In %1$d days, %2$s remembrance</string>
-    <string name="context_death_default">%1$s remembrance, in %2$d days</string>
+    <!-- SOLEMN -->
+    <string name="context_solemn_today">%1$s Today, in solemn remembrance.</string>
+    <string name="context_solemn_tomorrow">%1$s Tomorrow, in respectful tribute.</string>
+    <string name="context_solemn_3days">%1$s In %2$d days, a moment of tribute.</string>
+    <string name="context_solemn_7days">%1$s In %2$d days, solemn remembrance.</string>
+    <string name="context_solemn_30days">%1$s In %2$d days, solemn remembrance.</string>
+    <string name="context_solemn_default">%1$s In %2$d days, solemn remembrance.</string>
 
-    <!-- Memorial Festival Context -->
-    <string name="context_memorial_today">%1$s Today is %2$s, in remembrance</string>
-    <string name="context_memorial_tomorrow">Tomorrow is %s, prepare early</string>
-    <string name="context_memorial_3days">%s is in %d days</string>
-    <string name="context_memorial_7days">Next week %1$s, in %2$d days</string>
-    <string name="context_memorial_30days">%1$s countdown, %2$d days left</string>
-    <string name="context_memorial_default">%1$s in %2$d days</string>
+    <!-- SORROWFUL -->
+    <string name="context_sorrowful_today">%1$s Today… missing you deeply.</string>
+    <string name="context_sorrowful_tomorrow">%1$s Tomorrow… missing you even more.</string>
+    <string name="context_sorrowful_3days">%1$s %2$d days, thoughts never fade.</string>
+    <string name="context_sorrowful_7days">%1$s %2$d days, memories linger.</string>
+    <string name="context_sorrowful_30days">%1$s %2$d days, forever in our hearts.</string>
+    <string name="context_sorrowful_default">%1$s %2$d days, you are always remembered.</string>
 
-    <!-- Solar Term Context -->
-    <string name="context_solar_today">%1$s Today is %2$s, wishing you well</string>
-    <string name="context_solar_tomorrow">Tomorrow is %s</string>
-    <string name="context_solar_3days">%s is in %d days</string>
-    <string name="context_solar_7days">Next week %1$s, in %2$d days</string>
-    <string name="context_solar_default">%1$s in %2$d days</string>
+    <!-- WARM -->
+    <string name="context_warm_today">%1$s Today is here,满满的幸福！</string>
+    <string name="context_warm_tomorrow">%1$s Tomorrow, so heartwarming!</string>
+    <string name="context_warm_3days">%1$s %2$d days, warmth is near.</string>
+    <string name="context_warm_7days">%1$s %2$d days, looking forward to the warmth.</string>
+    <string name="context_warm_30days">%1$s %2$d days, warmth may be late but never absent.</string>
+    <string name="context_warm_default">%1$s %2$d days, warmth is always here.</string>
 
-    <!-- Celebration Festival Context -->
-    <string name="context_celebration_today">%1$s Happy %2$s!</string>
-    <string name="context_celebration_tomorrow">Tomorrow is %s!</string>
-    <string name="context_celebration_3days">%s is in %d days</string>
-    <string name="context_celebration_7days">Next week %1$s, in %2$d days</string>
-    <string name="context_celebration_30days">%1$s countdown, %2$d days left</string>
-    <string name="context_celebration_default">%1$s in %2$d days</string>
+    <!-- GRATEFUL -->
+    <string name="context_grateful_today">%1$s Today, grateful for you.</string>
+    <string name="context_grateful_tomorrow">%1$s Tomorrow, with a grateful heart.</string>
+    <string name="context_grateful_3days">%1$s %2$d days, gratitude always.</string>
+    <string name="context_grateful_7days">%1$s %2$d days, thankful for you.</string>
+    <string name="context_grateful_30days">%1$s %2$d days, grateful for every day.</string>
+    <string name="context_grateful_default">%1$s %2$d days, grateful for this moment.</string>
 
-    <!-- Subscription Context -->
-    <string name="context_subscription_today">💳 Expires today, remember to renew</string>
-    <string name="context_subscription_tomorrow">⚠️ Expires tomorrow, don\'t forget to renew</string>
-    <string name="context_subscription_3days">Expires in %d days, renew early</string>
-    <string name="context_subscription_7days">Expires next week, %d days left</string>
-    <string name="context_subscription_default">Next renewal: in %d days</string>
+    <!-- ROMANTIC -->
+    <string name="context_romantic_today">%1$s Today, love is in the air!</string>
+    <string name="context_romantic_tomorrow">%1$s Tomorrow, romance awaits!</string>
+    <string name="context_romantic_3days">%1$s %2$d days, romance is near.</string>
+    <string name="context_romantic_7days">%1$s %2$d days, sweet countdown.</string>
+    <string name="context_romantic_30days">%1$s %2$d days, love is growing.</string>
+    <string name="context_romantic_default">%1$s %2$d days, love endures.</string>
 
-    <!-- Marketing Context -->
-    <string name="context_marketing_today">🛍️ %s is here! Ready to shop?</string>
-    <string name="context_marketing_tomorrow">Tomorrow is %s, cleared your cart?</string>
-    <string name="context_marketing_7days">%1$s countdown, %2$d days left</string>
-    <string name="context_marketing_default">%1$s in %2$d days, start adding to cart</string>
+    <!-- DIGNIFIED -->
+    <string name="context_dignified_today">%1$s Today, a grand commemoration.</string>
+    <string name="context_dignified_tomorrow">%1$s Tomorrow, a grand commemoration.</string>
+    <string name="context_dignified_3days">%1$s In %2$d days, a grand commemoration.</string>
+    <string name="context_dignified_7days">%1$s In %2$d days, a grand commemoration.</string>
+    <string name="context_dignified_30days">%1$s In %2$d days, a grand commemoration.</string>
+    <string name="context_dignified_default">%1$s In %2$d days, a grand commemoration.</string>
+
+    <!-- RELAXED -->
+    <string name="context_relaxed_today">%1$s Today is here, enjoy the moment～</string>
+    <string name="context_relaxed_tomorrow">%1$s Tomorrow, take it easy～</string>
+    <string name="context_relaxed_3days">%1$s %2$d days, no rush～</string>
+    <string name="context_relaxed_7days">%1$s %2$d days, take your time～</string>
+    <string name="context_relaxed_30days">%1$s %2$d days, whatever feels right～</string>
+    <string name="context_relaxed_default">%1$s %2$d days, plenty of time～</string>
+
+    <!-- NOSTALGIC -->
+    <string name="context_nostalgic_today">%1$s Today, memories come flooding back.</string>
+    <string name="context_nostalgic_tomorrow">%1$s Tomorrow, nostalgia hits.</string>
+    <string name="context_nostalgic_3days">%1$s %2$d days, the past resurfaces.</string>
+    <string name="context_nostalgic_7days">%1$s %2$d days, like a song from the past.</string>
+    <string name="context_nostalgic_30days">%1$s %2$d days, how time flies.</string>
+    <string name="context_nostalgic_default">%1$s %2$d days, time stands still.</string>
+
+    <!-- ANTICIPATING -->
+    <string name="context_anticipating_today">%1$s So exciting! Today is the day!</string>
+    <string name="context_anticipating_tomorrow">%1$s So exciting! Tomorrow is the day!</string>
+    <string name="context_anticipating_3days">%1$s %2$d days, excitement building!</string>
+    <string name="context_anticipating_7days">%1$s %2$d days, max excitement!</string>
+    <string name="context_anticipating_30days">%1$s %2$d days, can\'t wait～</string>
+    <string name="context_anticipating_default">%1$s %2$d days, worth the wait!</string>
+
+    <!-- Default (no tag) -->
+    <string name="context_default_today">📅 Today is the day!</string>
+    <string name="context_default_tomorrow">📅 Tomorrow is the day!</string>
+    <string name="context_default_3days">📅 %1$d days to go!</string>
+    <string name="context_default_30days">📅 %1$d days to go.</string>
+    <string name="context_default_default">📅 %1$d days to go.</string>
 
     <!-- JustMySocks Editor -->
     <string name="jms_editor_title">Edit Config</string>
@@ -120,6 +154,10 @@
     <string name="jms_traffic_total">Total</string>
     <string name="jms_traffic_remaining">Remaining</string>
     <string name="jms_traffic_reset">Traffic Reset</string>
+    <string name="jms_cached">Cached</string>
+    <string name="jms_history_title">History</string>
+    <string name="jms_history_count">%d records</string>
+    <string name="jms_history_detail">%1$s / %2$s</string>
 
     <!-- Settings -->
     <string name="settings_data_management">Data Management</string>
@@ -242,15 +280,6 @@
     <string name="tag_type_nostalgic">Nostalgic</string>
     <string name="tag_type_anticipating">Anticipating</string>
 
-    <!-- Tag Category (Semantic) -->
-    <string name="tag_category_birthday">Birthday</string>
-    <string name="tag_category_festival">Festival</string>
-    <string name="tag_category_memorial">Memorial</string>
-    <string name="tag_category_death_anniversary">Death Anniversary</string>
-    <string name="tag_category_solar_term">Solar Term</string>
-    <string name="tag_category_subscription">Subscription</string>
-    <string name="tag_category_marketing">Marketing</string>
-
     <!-- Tag System -->
     <string name="tag_filter_untagged">Untagged</string>
     <string name="holiday_editor_tags">Tags</string>
@@ -269,7 +298,6 @@
     <string name="tag_create_hint">Tag name</string>
     <string name="tag_edit_title">Edit Tag</string>
     <string name="tag_type_label">Emotional Type</string>
-    <string name="tag_category_label">Category</string>
 
     <string name="tag_delete_title">Delete Tag</string>
     <string name="tag_delete_message">Are you sure you want to delete the tag \"%1$s\"? It is associated with %2$d holidays.</string>

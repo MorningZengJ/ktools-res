@@ -25,7 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.RepeatType
-import com.morningzeng.ktools.enums.TagCategory
+import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.theme.*
@@ -172,27 +172,26 @@ fun HolidayCardContent(
 }
 
 /**
- * 根据标签语义分类获取图标
+ * 根据标签情绪类型获取图标
  */
 private fun getTagIcon(tags: List<HolidayTag>): ImageVector {
-    val primaryCategory = tags.firstOrNull()?.category
-    return when (primaryCategory) {
-        TagCategory.BIRTHDAY -> Icons.Outlined.Star
-        TagCategory.DEATH_ANNIVERSARY -> Icons.Outlined.FavoriteBorder
-        TagCategory.SUBSCRIPTION -> Icons.Outlined.Refresh
-        TagCategory.MARKETING -> Icons.Outlined.ShoppingCart
-        TagCategory.FESTIVAL -> Icons.Outlined.Star
-        TagCategory.SOLAR_TERM -> Icons.Outlined.DateRange
-        TagCategory.MEMORIAL -> Icons.Outlined.FavoriteBorder
+    val primaryType = tags.firstOrNull()?.type
+    return when (primaryType) {
+        TagType.JOYFUL, TagType.WARM, TagType.GRATEFUL -> Icons.Outlined.Star
+        TagType.SOLEMN, TagType.SORROWFUL -> Icons.Outlined.FavoriteBorder
+        TagType.ROMANTIC -> Icons.Outlined.FavoriteBorder
+        TagType.DIGNIFIED, TagType.NOSTALGIC -> Icons.Outlined.DateRange
+        TagType.RELAXED -> Icons.Outlined.Refresh
+        TagType.ANTICIPATING -> Icons.Outlined.Star
         null -> Icons.Outlined.DateRange
     }
 }
 
 /**
- * 根据标签获取描述（使用语义分类 emoji，不使用名称）
+ * 根据标签获取描述（使用情绪类型 emoji，不使用名称）
  */
 private fun getTagDescription(tags: List<HolidayTag>): String {
-    return tags.firstOrNull()?.category?.emoji ?: "📅"
+    return tags.firstOrNull()?.type?.emoji ?: "📅"
 }
 
 /**

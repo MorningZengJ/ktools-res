@@ -5,7 +5,6 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.enums.TagCategory
 import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.seal.UiMessage
@@ -127,7 +126,7 @@ class TagViewModel @Inject constructor(
      *
      * @return 创建的标签，如果名称已存在或为空则返回 null
      */
-    suspend fun createTag(name: String, type: TagType, category: TagCategory): HolidayTag? {
+    suspend fun createTag(name: String, type: TagType): HolidayTag? {
         val trimmedName = name.trim()
         if (trimmedName.isBlank()) {
             _error.emit(UiMessage.Resource(R.string.error_tag_empty_name))
@@ -140,7 +139,7 @@ class TagViewModel @Inject constructor(
         }
 
         return try {
-            val tag = tagRepository.createTag(trimmedName, type, category)
+            val tag = tagRepository.createTag(trimmedName, type)
             loadHolidayCounts()
             _success.emit(UiMessage.Resource(R.string.success_tag_created))
             tag
@@ -156,7 +155,7 @@ class TagViewModel @Inject constructor(
      *
      * @return 是否更新成功
      */
-    suspend fun updateTag(tag: HolidayTag, newName: String, newType: TagType, newCategory: TagCategory): Boolean {
+    suspend fun updateTag(tag: HolidayTag, newName: String, newType: TagType): Boolean {
         val trimmedName = newName.trim()
         if (trimmedName.isBlank()) {
             _error.emit(UiMessage.Resource(R.string.error_tag_empty_name))
@@ -169,7 +168,7 @@ class TagViewModel @Inject constructor(
         }
 
         return try {
-            tagRepository.updateTag(tag.copy(name = trimmedName, type = newType, category = newCategory))
+            tagRepository.updateTag(tag.copy(name = trimmedName, type = newType))
             loadHolidayCounts()
             _success.emit(UiMessage.Resource(R.string.success_tag_updated))
             true
