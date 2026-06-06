@@ -1,5 +1,6 @@
 package com.morningzeng.ktools.service
 
+import android.app.usage.UsageStats
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -29,7 +30,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class AppScannerService @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val usageStatsService: AppUsageStatsService
 ) {
     companion object {
         private const val ICON_SIZE = 48
@@ -58,12 +60,16 @@ class AppScannerService @Inject constructor(
         @Suppress("DEPRECATION")
         val packages = pm.getInstalledApplications(PackageManager.GET_META_DATA)
 
+        // 预先获取使用统计数据（避免重复查询）
+        val todayStats = usageStatsService.getTodayUsageStats()
+        val weeklyStats = usageStatsService.getWeeklyUsageStats()
+
         val total = packages.size
         val apps = mutableListOf<AppInfo>()
         var scannedCount = 0
 
         for (appInfo in packages) {
-            val app = buildAppInfo(pm, appInfo)
+            val app = buildAppInfo(pm, appInfo, todayStats, weeklyStats)
             if (app != null) {
                 apps.add(app)
             }
@@ -90,21 +96,36 @@ class AppScannerService @Inject constructor(
         @Suppress("DEPRECATION")
         val packages = pm.getInstalledApplications(PackageManager.GET_META_DATA)
 
+        // 获取使用统计数据
+        val todayStats = usageStatsService.getTodayUsageStats()
+        val weeklyStats = usageStatsService.getWeeklyUsageStats()
+
         return packages
-            .mapNotNull { appInfo -> buildAppInfo(pm, appInfo) }
+            .mapNotNull { appInfo -> buildAppInfo(pm, appInfo, todayStats, weeklyStats) }
             .sortedBy { it.appName.lowercase() }
     }
 
     /**
-     * 构建 AppInfo 对象
+     * 构建 AppInfo 对象（包含使用时长数据）
+     *
+     * @param pm PackageManager
+     * @param appInfo 应用信息
+     * @param todayStats 今日使用统计
+     * @param weeklyStats 本周使用统计
      */
-    private fun buildAppInfo(pm: PackageManager, appInfo: ApplicationInfo): AppInfo? {
+    private fun buildAppInfo(
+        pm: PackageManager,
+        appInfo: ApplicationInfo,
+        todayStats: Map<String, android.app.usage.UsageStats>,
+        weeklyStats: Map<String, android.app.usage.UsageStats>
+    ): AppInfo? {
         return try {
             val packageInfo = pm.getPackageInfo(appInfo.packageName, 0)
             val apkFile = java.io.File(appInfo.sourceDir)
+            val packageName = appInfo.packageName
 
             AppInfo(
-                packageName = appInfo.packageName,
+                packageName = packageName,
                 appName = pm.getApplicationLabel(appInfo).toString(),
                 versionName = packageInfo.versionName ?: "",
                 versionCode = PackageInfoCompat.getLongVersionCode(packageInfo),
@@ -112,7 +133,10 @@ class AppScannerService @Inject constructor(
                 apkPath = appInfo.sourceDir,
                 iconBase64 = encodeIcon(pm.getApplicationIcon(appInfo)),
                 isSystemApp = isSystemApp(appInfo),
-                firstInstallTime = packageInfo.firstInstallTime
+                firstInstallTime = packageInfo.firstInstallTime,
+                todayUsageTime = todayStats[packageName]?.totalTimeInForeground ?: 0L,
+                weeklyUsageTime = weeklyStats[packageName]?.totalTimeInForeground ?: 0L,
+                lastUsedTime = weeklyStats[packageName]?.lastTimeUsed ?: 0L
             )
         } catch (e: Exception) {
             null

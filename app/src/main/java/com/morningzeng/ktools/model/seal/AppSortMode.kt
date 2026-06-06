@@ -14,7 +14,13 @@ enum class SortDimension(val displayName: String) {
     SIZE("大小"),
 
     /** 按安装时间排序 */
-    INSTALL_TIME("安装时间")
+    INSTALL_TIME("安装时间"),
+
+    /** 按今日使用时长排序 */
+    USAGE_TODAY("今日使用"),
+
+    /** 按本周使用时长排序 */
+    USAGE_WEEKLY("本周使用")
 }
 
 /**

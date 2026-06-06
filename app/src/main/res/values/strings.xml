@@ -450,4 +450,11 @@
     <string name="app_share_scanning">正在扫描应用…</string>
     <string name="app_share_scanning_count">已加载 %d 个应用</string>
     <string name="app_share_scan_complete">扫描完成</string>
+
+    <!-- App Usage Stats -->
+    <string name="app_share_usage_permission_title">使用时长统计</string>
+    <string name="app_share_usage_permission_description">授予使用情况访问权限后，可查看每个应用的使用时长统计</string>
+    <string name="app_share_usage_permission_button">前往设置授予权限</string>
+    <string name="app_share_usage_today">今日: %s</string>
+    <string name="app_share_usage_weekly">本周: %s</string>
 </resources>

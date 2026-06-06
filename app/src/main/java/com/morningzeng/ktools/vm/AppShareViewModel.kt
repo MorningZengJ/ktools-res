@@ -13,7 +13,9 @@ import com.morningzeng.ktools.model.seal.AppTransferState
 import com.morningzeng.ktools.service.AppInstallerService
 import com.morningzeng.ktools.service.AppScannerService
 import com.morningzeng.ktools.service.AppTransferManager
+import com.morningzeng.ktools.service.AppUsageStatsService
 import com.morningzeng.ktools.service.sync.bluetooth.BtHelper
+import com.morningzeng.ktools.utils.UsageStatsPermissionHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -39,7 +41,8 @@ class AppShareViewModel @Inject constructor(
     private val appScannerService: AppScannerService,
     private val appTransferManager: AppTransferManager,
     private val appInstallerService: AppInstallerService,
-    private val btHelper: BtHelper
+    private val btHelper: BtHelper,
+    private val usageStatsService: AppUsageStatsService
 ) : AndroidViewModel(application) {
 
     // ==================== 应用列表 ====================
@@ -48,6 +51,9 @@ class AppShareViewModel @Inject constructor(
 
     private val _scanState = MutableStateFlow<ScanState>(ScanState.Idle)
     val scanState: StateFlow<ScanState> = _scanState.asStateFlow()
+
+    private val _hasUsagePermission = MutableStateFlow(false)
+    val hasUsagePermission: StateFlow<Boolean> = _hasUsagePermission.asStateFlow()
 
     val searchQuery = MutableStateFlow("")
     val includeSystemApps = MutableStateFlow(false)
@@ -79,6 +85,16 @@ class AppShareViewModel @Inject constructor(
                     filtered.sortedBy { it.firstInstallTime }
                 } else {
                     filtered.sortedByDescending { it.firstInstallTime }
+                }
+                SortDimension.USAGE_TODAY -> if (sort.ascending) {
+                    filtered.sortedBy { it.todayUsageTime }
+                } else {
+                    filtered.sortedByDescending { it.todayUsageTime }
+                }
+                SortDimension.USAGE_WEEKLY -> if (sort.ascending) {
+                    filtered.sortedBy { it.weeklyUsageTime }
+                } else {
+                    filtered.sortedByDescending { it.weeklyUsageTime }
                 }
             }
         }
@@ -119,6 +135,7 @@ class AppShareViewModel @Inject constructor(
     fun scanApps() {
         viewModelScope.launch {
             _scanState.value = ScanState.Scanning(0)
+            _hasUsagePermission.value = usageStatsService.hasPermission()
             try {
                 appScannerService.scanInstalledAppsWithProgress().collect { event ->
                     when (event) {
@@ -135,6 +152,28 @@ class AppShareViewModel @Inject constructor(
                 _scanState.value = ScanState.Error(e.message ?: "扫描失败")
             }
         }
+    }
+
+    /**
+     * 检查使用情况访问权限
+     */
+    fun checkUsagePermission() {
+        _hasUsagePermission.value = usageStatsService.hasPermission()
+    }
+
+    /**
+     * 创建跳转到使用情况访问设置页面的 Intent
+     */
+    fun createUsagePermissionIntent(): Intent {
+        return UsageStatsPermissionHelper.createSettingsIntent()
+    }
+
+    /**
+     * 从设置页面返回后刷新权限状态并重新扫描
+     */
+    fun onReturnFromSettings() {
+        checkUsagePermission()
+        scanApps()
     }
 
     // ==================== 排序操作 ====================

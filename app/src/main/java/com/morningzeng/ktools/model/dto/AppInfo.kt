@@ -29,5 +29,11 @@ data class AppInfo(
     /** 是否为系统应用 */
     val isSystemApp: Boolean = false,
     /** 首次安装时间 */
-    val firstInstallTime: Long = 0L
+    val firstInstallTime: Long = 0L,
+    /** 今日使用时长（毫秒） */
+    val todayUsageTime: Long = 0L,
+    /** 本周使用时长（毫秒） */
+    val weeklyUsageTime: Long = 0L,
+    /** 最后使用时间戳（毫秒） */
+    val lastUsedTime: Long = 0L
 )

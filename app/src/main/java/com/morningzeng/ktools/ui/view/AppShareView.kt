@@ -77,6 +77,7 @@ import com.morningzeng.ktools.enums.DrawerNavigationEnum
 import com.morningzeng.ktools.model.dto.AppInfo
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
+import com.morningzeng.ktools.utils.formatDuration
 import com.morningzeng.ktools.model.seal.AppSortConfig
 import com.morningzeng.ktools.model.seal.SortDimension
 import com.morningzeng.ktools.model.seal.AppTransferState
@@ -113,6 +114,7 @@ fun AppShareView(
     val includeSystemApps by appShareViewModel.includeSystemApps.collectAsState()
     val sortConfig by appShareViewModel.sortConfig.collectAsState()
     val scanState by appShareViewModel.scanState.collectAsState()
+    val hasUsagePermission by appShareViewModel.hasUsagePermission.collectAsState()
 
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -169,6 +171,14 @@ fun AppShareView(
             }
         }
         pendingAction = null
+    }
+
+    // 使用情况访问权限请求 launcher
+    val usagePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        // 从设置页面返回后刷新权限状态
+        appShareViewModel.onReturnFromSettings()
     }
 
     LaunchedEffect(Unit) {
@@ -230,6 +240,7 @@ fun AppShareView(
                     includeSystemApps = includeSystemApps,
                     sortConfig = sortConfig,
                     scanState = scanState,
+                    hasUsagePermission = hasUsagePermission,
                     onSearchQueryChange = { appShareViewModel.searchQuery.value = it },
                     onIncludeSystemChange = {
                         appShareViewModel.includeSystemApps.value = it
@@ -245,6 +256,10 @@ fun AppShareView(
                         } else {
                             appShareViewModel.switchTab(AppShareTab.TRANSFER)
                         }
+                    },
+                    onRequestUsagePermission = {
+                        val intent = appShareViewModel.createUsagePermissionIntent()
+                        usagePermissionLauncher.launch(intent)
                     }
                 )
 
@@ -322,13 +337,15 @@ private fun AppListContent(
     includeSystemApps: Boolean,
     sortConfig: AppSortConfig,
     scanState: ScanState,
+    hasUsagePermission: Boolean,
     onSearchQueryChange: (String) -> Unit,
     onIncludeSystemChange: (Boolean) -> Unit,
     onSortDimensionToggle: (SortDimension) -> Unit,
     onToggleSelection: (String) -> Unit,
     onSelectAll: () -> Unit,
     onClearSelection: () -> Unit,
-    onSendClick: () -> Unit
+    onSendClick: () -> Unit,
+    onRequestUsagePermission: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         // 搜索和过滤栏
@@ -372,10 +389,15 @@ private fun AppListContent(
                     horizontalArrangement = Arrangement.spacedBy(Dimens.spacingXs)
                 ) {
                     SortDimension.entries.forEach { dimension ->
+                        // 使用时长排序需要权限，未授权时显示为禁用
+                        val isEnabled = when (dimension) {
+                            SortDimension.USAGE_TODAY, SortDimension.USAGE_WEEKLY -> hasUsagePermission
+                            else -> true
+                        }
                         val isSelected = sortConfig.dimension == dimension
                         FilterChip(
                             selected = isSelected,
-                            onClick = { onSortDimensionToggle(dimension) },
+                            onClick = { if (isEnabled) onSortDimensionToggle(dimension) },
                             label = {
                                 Text(
                                     text = if (isSelected) {
@@ -383,11 +405,54 @@ private fun AppListContent(
                                     } else {
                                         dimension.displayName
                                     },
-                                    style = MaterialTheme.typography.labelSmall
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isEnabled) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                                    }
                                 )
                             },
-                            shape = RoundedCornerShape(Dimens.radiusSm)
+                            shape = RoundedCornerShape(Dimens.radiusSm),
+                            enabled = isEnabled
                         )
+                    }
+                }
+            }
+        }
+
+        // 使用时长权限提示
+        if (!hasUsagePermission) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.3f)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Dimens.spacingMd),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.tertiary
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.app_share_usage_permission_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = stringResource(R.string.app_share_usage_permission_description),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    TextButton(onClick = onRequestUsagePermission) {
+                        Text(stringResource(R.string.app_share_usage_permission_button))
                     }
                 }
             }
@@ -600,6 +665,28 @@ private fun AppItem(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+                // 显示使用时长
+                if (app.todayUsageTime > 0 || app.weeklyUsageTime > 0) {
+                    Row {
+                        if (app.todayUsageTime > 0) {
+                            Text(
+                                text = stringResource(R.string.app_share_usage_today, app.todayUsageTime.formatDuration()),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        if (app.todayUsageTime > 0 && app.weeklyUsageTime > 0) {
+                            Spacer(modifier = Modifier.width(Dimens.spacingSm))
+                        }
+                        if (app.weeklyUsageTime > 0) {
+                            Text(
+                                text = stringResource(R.string.app_share_usage_weekly, app.weeklyUsageTime.formatDuration()),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.tertiary
+                            )
+                        }
+                    }
                 }
             }
 
