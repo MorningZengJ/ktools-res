@@ -14,6 +14,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import com.morningzeng.ktools.ui.theme.Dimens
 
 /**
@@ -396,6 +397,84 @@ fun ActionCardButton(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+    }
+}
+
+/**
+ * 数据操作卡片按钮
+ *
+ * 竖向布局的卡片按钮，图标在上、标签在下，支持加载状态。
+ * 用于数据管理的导出/导入并排展示。
+ *
+ * @param label 按钮标签
+ * @param icon 图标
+ * @param onClick 点击回调
+ * @param modifier Modifier
+ * @param isLoading 是否显示加载指示器
+ *
+ * @author Morning Zeng
+ * @since 2026-06-06
+ */
+@Composable
+fun DataActionCard(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isLoading: Boolean = false
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier
+            .shadow(
+                elevation = Dimens.cardElevationLow,
+                shape = RoundedCornerShape(Dimens.radiusMd),
+                ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f),
+                spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f)
+            ),
+        enabled = !isLoading,
+        shape = RoundedCornerShape(Dimens.radiusMd),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Dimens.spacingLg),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(Dimens.iconLg),
+                    strokeWidth = Dimens.progressIndicatorStrokeWidthSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(Dimens.cardIconContainerSize)
+                        .clip(RoundedCornerShape(Dimens.radiusMd))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(Dimens.iconMd)
+                    )
+                }
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

@@ -139,6 +139,10 @@
     <string name="settings_developer_name">Morning Zeng</string>
     <string name="settings_tech_stack">技术栈</string>
     <string name="settings_tech_stack_value">Jetpack Compose + Material3</string>
+    <string name="settings_header_subtitle">个性化你的 KTools</string>
+    <string name="settings_export_short">导出</string>
+    <string name="settings_import_short">导入</string>
+    <string name="settings_about_made_with">使用 Jetpack Compose 精心打造</string>
 
     <!-- Settings Messages -->
     <string name="settings_export_success">导出成功：%s</string>

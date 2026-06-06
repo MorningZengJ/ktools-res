@@ -61,4 +61,7 @@ object Dimens {
 
     // 下拉菜单最大高度（项数）
     const val dropdownMaxItems = 5
+
+    // 设置页面头部
+    val settingsHeaderHeight = 120.dp
 }

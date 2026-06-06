@@ -127,7 +127,11 @@
     <string name="settings_export_description">Save holidays and JustMySocks config as JSON file</string>
     <string name="settings_import_data">Import Data</string>
     <string name="settings_import_description">Restore data from JSON file (will overwrite existing data)</string>
+    <string name="settings_header_subtitle">Personalize your KTools</string>
+    <string name="settings_export_short">Export</string>
+    <string name="settings_import_short">Import</string>
     <string name="settings_about">About</string>
+    <string name="settings_about_made_with">Crafted with Jetpack Compose</string>
     <string name="settings_version">Version</string>
     <string name="settings_version_value">1.0.0</string>
     <string name="settings_developer">Developer</string>

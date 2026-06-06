@@ -2,12 +2,16 @@ package com.morningzeng.ktools.ui.view
 
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -20,11 +24,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
@@ -32,13 +40,18 @@ import com.morningzeng.ktools.enums.DrawerNavigationEnum
 import com.morningzeng.ktools.enums.ThemeMode
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.compose.AppCard
+import com.morningzeng.ktools.ui.compose.DataActionCard
 import com.morningzeng.ktools.ui.compose.TagChip
 import com.morningzeng.ktools.ui.compose.TagSelectionDialog
-import com.morningzeng.ktools.ui.theme.*
+import com.morningzeng.ktools.ui.theme.DarkColorScheme
+import com.morningzeng.ktools.ui.theme.Dimens
+import com.morningzeng.ktools.ui.theme.LightColorScheme
 import com.morningzeng.ktools.vm.ExportState
 import com.morningzeng.ktools.vm.ImportState
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.SettingsViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * 设置页面
@@ -123,6 +136,15 @@ fun SettingsView(
         }
     }
 
+    // 瀑布入场动画控制
+    var visibleSectionCount by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        repeat(6) { index ->
+            delay(60L)
+            visibleSectionCount = index + 1
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -135,188 +157,171 @@ fun SettingsView(
                 .padding(Dimens.spacingMd),
             verticalArrangement = Arrangement.spacedBy(Dimens.spacingLg)
         ) {
-            // 外观设置卡片
-            AppCard(
-                title = stringResource(R.string.settings_theme),
-                icon = Icons.Outlined.Settings
-            ) {
-                Column(
-                    modifier = Modifier.padding(Dimens.spacingMd),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
-                ) {
-                    ThemeSelector(
-                        currentMode = themeMode,
-                        onModeSelected = { settingsViewModel.setThemeMode(it) }
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsSwitchRow(
-                        label = stringResource(R.string.settings_dynamic_color),
-                        description = stringResource(R.string.settings_dynamic_color_description),
-                        checked = dynamicColor,
-                        onCheckedChange = { settingsViewModel.setDynamicColor(it) }
-                    )
-                }
-            }
-
-            // 节日设置卡片
-            AppCard(
-                title = stringResource(R.string.settings_holiday),
-                icon = Icons.Outlined.Star
-            ) {
-                Column(
-                    modifier = Modifier.padding(Dimens.spacingMd),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
-                ) {
-                    // 24节气开关
-                    Column {
-                        SettingsSwitchRow(
-                            label = stringResource(R.string.settings_show_solar_terms),
-                            description = stringResource(R.string.settings_show_solar_terms_description),
-                            checked = showSolarTerms,
-                            onCheckedChange = { settingsViewModel.setShowSolarTerms(it) }
-                        )
-                        AnimatedVisibility(visible = showSolarTerms) {
-                            VirtualHolidayTagSelector(
-                                selectedTags = solarTermTags,
-                                allTags = allTags,
-                                onTagsChanged = { settingsViewModel.setSolarTermTags(it) },
-                                onCreateTag = { name ->
-                                    coroutineScope.launch {
-                                        settingsViewModel.createTag(name)
-                                    }
-                                },
-                                dialogTitle = stringResource(R.string.settings_tag_dialog_title_solar_term),
-                                modifier = Modifier.padding(top = Dimens.spacingSm)
+                // 外观设置卡片
+                SettingsSection(visible = visibleSectionCount > 0, index = 0) {
+                    AppCard(
+                        title = stringResource(R.string.settings_theme),
+                        icon = Icons.Outlined.Settings
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(Dimens.spacingMd),
+                            verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+                        ) {
+                            ThemePreviewSelector(
+                                currentMode = themeMode,
+                                onModeSelected = { settingsViewModel.setThemeMode(it) }
                             )
-                        }
-                    }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                    // 中国节日开关
-                    Column {
-                        SettingsSwitchRow(
-                            label = stringResource(R.string.settings_show_chinese_festivals),
-                            description = stringResource(R.string.settings_show_chinese_festivals_description),
-                            checked = showChineseFestivals,
-                            onCheckedChange = { settingsViewModel.setShowChineseFestivals(it) }
-                        )
-                        AnimatedVisibility(visible = showChineseFestivals) {
-                            VirtualHolidayTagSelector(
-                                selectedTags = chineseFestivalTags,
-                                allTags = allTags,
-                                onTagsChanged = { settingsViewModel.setChineseFestivalTags(it) },
-                                onCreateTag = { name ->
-                                    coroutineScope.launch {
-                                        settingsViewModel.createTag(name)
-                                    }
-                                },
-                                dialogTitle = stringResource(R.string.settings_tag_dialog_title_chinese_festival),
-                                modifier = Modifier.padding(top = Dimens.spacingSm)
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            SettingsSwitchRow(
+                                label = stringResource(R.string.settings_dynamic_color),
+                                description = stringResource(R.string.settings_dynamic_color_description),
+                                checked = dynamicColor,
+                                onCheckedChange = { settingsViewModel.setDynamicColor(it) }
                             )
                         }
                     }
                 }
-            }
 
-            // 通知设置卡片
-            AppCard(
-                title = stringResource(R.string.settings_notification),
-                icon = Icons.Outlined.Notifications
-            ) {
-                Column(
-                    modifier = Modifier.padding(Dimens.spacingMd),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
-                ) {
-                    ReminderTimeSelector(
-                        currentHour = reminderHour,
-                        onHourSelected = { settingsViewModel.setReminderHour(it) }
-                    )
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                    AdvanceDaysSelector(
-                        currentDays = advanceDays,
-                        onDaysChanged = { settingsViewModel.setAdvanceDays(it) }
-                    )
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                    SettingsButton(
-                        label = stringResource(R.string.settings_clear_notification),
-                        description = stringResource(R.string.settings_clear_notification_description),
-                        icon = Icons.Outlined.Refresh,
-                        isLoading = false,
-                        onClick = { settingsViewModel.clearAndResendNotification() }
-                    )
-                }
-            }
-
-            // 数据管理卡片
-            AppCard(
-                title = stringResource(R.string.settings_data_management),
-                icon = Icons.Outlined.Share
-            ) {
-                Column(
-                    modifier = Modifier.padding(Dimens.spacingMd),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
-                ) {
-                    // 导出按钮
-                    SettingsButton(
-                        label = stringResource(R.string.settings_export_data),
-                        description = stringResource(R.string.settings_export_description),
-                        icon = Icons.Outlined.Create,
-                        isLoading = exportState is ExportState.Loading,
-                        onClick = { settingsViewModel.exportData() }
-                    )
-
-                    // 导入按钮
-                    SettingsButton(
-                        label = stringResource(R.string.settings_import_data),
-                        description = stringResource(R.string.settings_import_description),
-                        icon = Icons.Outlined.Add,
-                        isLoading = importState is ImportState.Loading,
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                                addCategory(Intent.CATEGORY_OPENABLE)
-                                type = "application/json"
+                // 节日设置卡片
+                SettingsSection(visible = visibleSectionCount > 1, index = 1) {
+                    AppCard(
+                        title = stringResource(R.string.settings_holiday),
+                        icon = Icons.Outlined.Star
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(Dimens.spacingMd),
+                            verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+                        ) {
+                            Column {
+                                SettingsSwitchRow(
+                                    label = stringResource(R.string.settings_show_solar_terms),
+                                    description = stringResource(R.string.settings_show_solar_terms_description),
+                                    checked = showSolarTerms,
+                                    onCheckedChange = { settingsViewModel.setShowSolarTerms(it) }
+                                )
+                                AnimatedVisibility(visible = showSolarTerms) {
+                                    VirtualHolidayTagSelector(
+                                        selectedTags = solarTermTags,
+                                        allTags = allTags,
+                                        onTagsChanged = { settingsViewModel.setSolarTermTags(it) },
+                                        onCreateTag = { name ->
+                                            coroutineScope.launch {
+                                                settingsViewModel.createTag(name)
+                                            }
+                                        },
+                                        dialogTitle = stringResource(R.string.settings_tag_dialog_title_solar_term),
+                                        modifier = Modifier.padding(top = Dimens.spacingSm)
+                                    )
+                                }
                             }
-                            filePickerLauncher.launch(intent)
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                            Column {
+                                SettingsSwitchRow(
+                                    label = stringResource(R.string.settings_show_chinese_festivals),
+                                    description = stringResource(R.string.settings_show_chinese_festivals_description),
+                                    checked = showChineseFestivals,
+                                    onCheckedChange = { settingsViewModel.setShowChineseFestivals(it) }
+                                )
+                                AnimatedVisibility(visible = showChineseFestivals) {
+                                    VirtualHolidayTagSelector(
+                                        selectedTags = chineseFestivalTags,
+                                        allTags = allTags,
+                                        onTagsChanged = { settingsViewModel.setChineseFestivalTags(it) },
+                                        onCreateTag = { name ->
+                                            coroutineScope.launch {
+                                                settingsViewModel.createTag(name)
+                                            }
+                                        },
+                                        dialogTitle = stringResource(R.string.settings_tag_dialog_title_chinese_festival),
+                                        modifier = Modifier.padding(top = Dimens.spacingSm)
+                                    )
+                                }
+                            }
                         }
-                    )
+                    }
                 }
-            }
 
-            // 关于卡片
-            AppCard(
-                title = stringResource(R.string.settings_about),
-                icon = Icons.Outlined.Info
-            ) {
-                Column(
-                    modifier = Modifier.padding(Dimens.spacingMd),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
-                ) {
-                    InfoRow(
-                        label = stringResource(R.string.settings_version),
-                        value = stringResource(R.string.settings_version_value),
-                        icon = Icons.Outlined.Star
-                    )
-                    InfoRow(
-                        label = stringResource(R.string.settings_developer),
-                        value = stringResource(R.string.settings_developer_name),
-                        icon = Icons.Outlined.Person
-                    )
-                    InfoRow(
-                        label = stringResource(R.string.settings_tech_stack),
-                        value = stringResource(R.string.settings_tech_stack_value),
-                        icon = Icons.Outlined.Star
-                    )
+                // 通知设置卡片
+                SettingsSection(visible = visibleSectionCount > 2, index = 2) {
+                    AppCard(
+                        title = stringResource(R.string.settings_notification),
+                        icon = Icons.Outlined.Notifications
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(Dimens.spacingMd),
+                            verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+                        ) {
+                            ReminderTimeSelector(
+                                currentHour = reminderHour,
+                                onHourSelected = { settingsViewModel.setReminderHour(it) }
+                            )
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                            AdvanceDaysSelector(
+                                currentDays = advanceDays,
+                                onDaysChanged = { settingsViewModel.setAdvanceDays(it) }
+                            )
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                            SettingsButton(
+                                label = stringResource(R.string.settings_clear_notification),
+                                description = stringResource(R.string.settings_clear_notification_description),
+                                icon = Icons.Outlined.Refresh,
+                                isLoading = false,
+                                onClick = { settingsViewModel.clearAndResendNotification() }
+                            )
+                        }
+                    }
                 }
-            }
 
-            // 底部间距
-            Spacer(modifier = Modifier.height(80.dp))
-        }
+                // 数据管理卡片
+                SettingsSection(visible = visibleSectionCount > 3, index = 3) {
+                    AppCard(
+                        title = stringResource(R.string.settings_data_management),
+                        icon = Icons.Outlined.Share
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(Dimens.spacingMd),
+                            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+                        ) {
+                            DataActionCard(
+                                label = stringResource(R.string.settings_export_short),
+                                icon = Icons.Outlined.Create,
+                                isLoading = exportState is ExportState.Loading,
+                                onClick = { settingsViewModel.exportData() },
+                                modifier = Modifier.weight(1f)
+                            )
+                            DataActionCard(
+                                label = stringResource(R.string.settings_import_short),
+                                icon = Icons.Outlined.Add,
+                                isLoading = importState is ImportState.Loading,
+                                onClick = {
+                                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                        addCategory(Intent.CATEGORY_OPENABLE)
+                                        type = "application/json"
+                                    }
+                                    filePickerLauncher.launch(intent)
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                // 关于卡片
+                SettingsSection(visible = visibleSectionCount > 4, index = 4) {
+                    AboutCard()
+                }
+
+                // 底部间距
+                Spacer(modifier = Modifier.height(80.dp))
+            }
 
         // Snackbar
         SnackbarHost(
@@ -329,10 +334,34 @@ fun SettingsView(
 }
 
 /**
- * 主题选择器组件
+ * 设置分区入场动画包装
  */
 @Composable
-private fun ThemeSelector(
+private fun SettingsSection(
+    visible: Boolean,
+    index: Int,
+    content: @Composable () -> Unit
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInVertically(
+            initialOffsetY = { it / 4 },
+            animationSpec = tween(durationMillis = 350, delayMillis = 0)
+        ) + fadeIn(
+            animationSpec = tween(durationMillis = 350, delayMillis = 0)
+        )
+    ) {
+        content()
+    }
+}
+
+/**
+ * 主题预览选择器
+ *
+ * 三列卡片布局，每个卡片通过色块示意该主题的配色方案。
+ */
+@Composable
+private fun ThemePreviewSelector(
     currentMode: ThemeMode,
     onModeSelected: (ThemeMode) -> Unit
 ) {
@@ -351,19 +380,101 @@ private fun ThemeSelector(
             horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
         ) {
             ThemeMode.entries.forEach { mode ->
-                FilterChip(
-                    selected = currentMode == mode,
+                ThemePreviewCard(
+                    mode = mode,
+                    isSelected = currentMode == mode,
                     onClick = { onModeSelected(mode) },
-                    label = {
-                        Text(
-                            text = stringResource(mode.labelResId),
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(Dimens.radiusMd)
+                    modifier = Modifier.weight(1f)
                 )
             }
+        }
+    }
+}
+
+/**
+ * 主题预览卡片
+ *
+ * 展示主题的 primary / secondary / surface 色块预览，选中态有边框高亮和缩放。
+ */
+@Composable
+private fun ThemePreviewCard(
+    mode: ThemeMode,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scale by animateFloatAsState(
+        targetValue = if (isSelected) 1.03f else 1f,
+        animationSpec = tween(durationMillis = 200),
+        label = "themeCardScale"
+    )
+
+    val borderStroke = if (isSelected) {
+        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    }
+
+    // 根据模式选择预览色板
+    val previewColors = when (mode) {
+        ThemeMode.SYSTEM -> listOf(
+            MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.secondary,
+            MaterialTheme.colorScheme.surface
+        )
+        ThemeMode.LIGHT -> listOf(
+            LightColorScheme.primary,
+            LightColorScheme.secondary,
+            LightColorScheme.surface
+        )
+        ThemeMode.DARK -> listOf(
+            DarkColorScheme.primary,
+            DarkColorScheme.secondary,
+            DarkColorScheme.surface
+        )
+    }
+
+    Card(
+        onClick = onClick,
+        modifier = modifier.scale(scale),
+        shape = RoundedCornerShape(Dimens.radiusMd),
+        border = borderStroke,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Dimens.spacingSm),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+        ) {
+            // 色块预览行
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Dimens.spacingXs)
+            ) {
+                previewColors.forEach { color ->
+                    Box(
+                        modifier = Modifier
+                            .size(16.dp)
+                            .clip(RoundedCornerShape(Dimens.radiusXs))
+                            .background(color)
+                    )
+                }
+            }
+
+            Text(
+                text = stringResource(mode.labelResId),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
@@ -463,6 +574,88 @@ private fun SettingsSwitchRow(
             checked = checked,
             onCheckedChange = onCheckedChange
         )
+    }
+}
+
+/**
+ * 关于卡片
+ *
+ * 居中展示 App Logo + 版本号，下方 InfoRow 列表。
+ */
+@Composable
+private fun AboutCard() {
+    AppCard(
+        title = stringResource(R.string.settings_about),
+        icon = Icons.Outlined.Info,
+        showDivider = false
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Dimens.spacingLg),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // App Logo
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .shadow(
+                        elevation = Dimens.cardElevationLow,
+                        shape = RoundedCornerShape(Dimens.radiusLg),
+                        ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
+                        spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
+                    )
+                    .clip(RoundedCornerShape(Dimens.radiusLg))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(R.mipmap.ic_launcher_foreground),
+                    contentDescription = null,
+                    modifier = Modifier.size(56.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(Dimens.spacingMd))
+
+            Text(
+                text = stringResource(R.string.settings_version) + " " +
+                        stringResource(R.string.settings_version_value),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(Dimens.spacingLg))
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            Spacer(modifier = Modifier.height(Dimens.spacingMd))
+
+            // InfoRow 列表
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+            ) {
+                InfoRow(
+                    label = stringResource(R.string.settings_developer),
+                    value = stringResource(R.string.settings_developer_name),
+                    icon = Icons.Outlined.Person
+                )
+                InfoRow(
+                    label = stringResource(R.string.settings_tech_stack),
+                    value = stringResource(R.string.settings_tech_stack_value),
+                    icon = Icons.Outlined.Star
+                )
+            }
+
+            Spacer(modifier = Modifier.height(Dimens.spacingLg))
+
+            Text(
+                text = stringResource(R.string.settings_about_made_with),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            )
+        }
     }
 }
 
@@ -614,12 +807,22 @@ private fun ReminderTimeSelector(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Text(
-            text = stringResource(R.string.settings_reminder_time_value, currentHour),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.primary
-        )
+
+        Surface(
+            shape = RoundedCornerShape(Dimens.radiusSm),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_reminder_time_value, currentHour),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(
+                    horizontal = Dimens.spacingMd,
+                    vertical = Dimens.spacingXs
+                )
+            )
+        }
     }
 
     if (showDialog) {
@@ -714,13 +917,23 @@ private fun AdvanceDaysSelector(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Text(
-            text = if (currentDays == 0) stringResource(R.string.settings_advance_days_today)
-            else stringResource(R.string.settings_advance_days_value, currentDays),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.primary
-        )
+
+        Surface(
+            shape = RoundedCornerShape(Dimens.radiusSm),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+        ) {
+            Text(
+                text = if (currentDays == 0) stringResource(R.string.settings_advance_days_today)
+                else stringResource(R.string.settings_advance_days_value, currentDays),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(
+                    horizontal = Dimens.spacingMd,
+                    vertical = Dimens.spacingXs
+                )
+            )
+        }
     }
 
     if (showDialog) {

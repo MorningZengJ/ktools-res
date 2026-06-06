@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.morningzeng.ktools.enums.ThemeMode
 
 // 有机极简主义配色方案
-private val LightColorScheme = lightColorScheme(
+internal val LightColorScheme = lightColorScheme(
     primary = Terracotta,
     onPrimary = Color.White,
     primaryContainer = Terracotta.copy(alpha = 0.12f),
@@ -43,7 +43,7 @@ private val LightColorScheme = lightColorScheme(
     inversePrimary = LightTerracotta
 )
 
-private val DarkColorScheme = darkColorScheme(
+internal val DarkColorScheme = darkColorScheme(
     primary = LightTerracotta,
     onPrimary = Color.White,
     primaryContainer = LightTerracotta.copy(alpha = 0.15f),
