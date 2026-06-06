@@ -187,7 +187,7 @@ fun TagSelectionDialog(
                                     tagName = searchQuery.trim(),
                                     onClick = {
                                         onCreateTag(searchQuery.trim())
-                                        searchQuery = ""
+                                        onDismiss()
                                     }
                                 )
                             }

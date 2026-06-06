@@ -473,8 +473,17 @@ class HolidayViewModel @Inject constructor(
      * @return 创建的标签，如果名称已存在或为空则返回 null
      */
     suspend fun createTag(name: String, type: TagType, category: TagCategory): HolidayTag? {
+        val trimmedName = name.trim()
+        if (trimmedName.isBlank()) {
+            _error.emit(UiMessage.Resource(R.string.error_tag_empty_name))
+            return null
+        }
+        if (tagRepository.isTagNameExists(trimmedName)) {
+            _error.emit(UiMessage.Resource(R.string.error_tag_name_exists))
+            return null
+        }
         return try {
-            tagRepository.createTag(name, type, category)
+            tagRepository.createTag(trimmedName, type, category)
         } catch (e: Exception) {
             Log.e(TAG, "createTag failed", e)
             _error.emit(UiMessage.Resource(R.string.error_tag_create_failed))

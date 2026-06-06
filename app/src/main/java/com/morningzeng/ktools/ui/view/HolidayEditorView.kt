@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -25,6 +26,7 @@ import com.morningzeng.ktools.enums.DayOfWeek
 import com.morningzeng.ktools.enums.RepeatType
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.ui.compose.AppTextField
 import com.morningzeng.ktools.ui.compose.EditorCard
 import com.morningzeng.ktools.ui.compose.EditorSaveButton
@@ -55,6 +57,19 @@ fun HolidayEditorView(
     val titleEdit = stringResource(R.string.holiday_editor_title_edit)
     val titleNew = stringResource(R.string.holiday_editor_title_new)
     val coroutineScope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+
+    // 监听错误事件
+    LaunchedEffect(Unit) {
+        viewModel.error.collect { message ->
+            val text = when (message) {
+                is UiMessage.Resource -> context.getString(message.resId, *message.args.toTypedArray())
+                is UiMessage.Raw -> message.text
+            }
+            snackbarHostState.showSnackbar(text)
+        }
+    }
 
     LaunchedEffect(Unit) {
         mainViewModel.modifyTopBarTitle(
@@ -78,10 +93,14 @@ fun HolidayEditorView(
             selectedTags = holidayTags
         }
 
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbarHostState) }
+        ) { paddingValues ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
+                .padding(paddingValues)
         ) {
             Column(
                 modifier = Modifier
@@ -267,9 +286,9 @@ fun HolidayEditorView(
                                             val newTag = viewModel.createTag(tagName, type, category)
                                             if (newTag != null) {
                                                 selectedTags = selectedTags + newTag
+                                                pendingTagName = null
                                             }
                                         }
-                                        pendingTagName = null
                                     }
                                 },
                                 enabled = selectedType != null && selectedCategory != null
@@ -337,6 +356,7 @@ fun HolidayEditorView(
                 // 底部间距
                 Spacer(modifier = Modifier.height(32.dp))
             }
+        }
         }
     }
 }

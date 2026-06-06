@@ -48,6 +48,7 @@ class TagRepository @Inject constructor(
      */
     suspend fun createTag(name: String, type: TagType, category: TagCategory): HolidayTag {
         val trimmedName = name.trim()
+        require(trimmedName.isNotBlank()) { "Tag name cannot be blank" }
         val existing = tagDAO.getByName(trimmedName)
         if (existing != null) return existing
 

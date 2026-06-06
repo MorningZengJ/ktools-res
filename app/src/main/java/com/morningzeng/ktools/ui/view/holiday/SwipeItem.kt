@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.DragAnchors
 import com.morningzeng.ktools.ui.navigation.LocalNavController
+import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.HolidayViewModel
@@ -106,7 +107,7 @@ fun SwipeItem(
             ) {
                 IconButton(
                     modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
-                    onClick = { navController.navigate("holiday_editor?${holiday.id}") }
+                    onClick = { navController.navigate(Route.HolidayEditor.createRoute(holiday.id)) }
                 ) {
                     Icon(
                         Icons.Outlined.Edit,
