@@ -97,6 +97,23 @@ class ProfileViewModel @Inject constructor(
     }
 
     /**
+     * 保存头像 Bitmap 到内部存储，更新 DataStore
+     */
+    fun saveAvatarBitmap(bitmap: Bitmap, context: Context) {
+        viewModelScope.launch {
+            try {
+                val targetFile = getAvatarFile(context)
+                targetFile.outputStream().use { output ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output)
+                }
+                preferencesRepository.updateAvatarUri(targetFile.absolutePath)
+            } catch (e: Exception) {
+                _saveResult.emit(SaveResult.Error(e.message ?: "保存头像失败"))
+            }
+        }
+    }
+
+    /**
      * 保存个人信息到 DataStore
      */
     fun saveProfile() {

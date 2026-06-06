@@ -108,8 +108,13 @@ fun ProfileView(
         contract = CropImageContract()
     ) { result ->
         if (result.isSuccessful) {
-            result.uriContent?.let { croppedUri ->
-                viewModel.saveAvatar(croppedUri, context)
+            val bitmap = result.bitmap
+            if (bitmap != null) {
+                viewModel.saveAvatarBitmap(bitmap, context)
+            } else {
+                result.uriContent?.let { croppedUri ->
+                    viewModel.saveAvatar(croppedUri, context)
+                }
             }
         }
     }
