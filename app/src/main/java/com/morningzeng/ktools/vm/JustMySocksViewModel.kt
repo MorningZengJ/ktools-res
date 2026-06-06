@@ -7,13 +7,16 @@ import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.model.entity.JustMySocksHistory
 import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
 import com.morningzeng.ktools.model.seal.OperationResult
+import com.morningzeng.ktools.service.repository.JustMySocksHistoryRepository
 import com.morningzeng.ktools.service.repository.JustMySocksRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -21,7 +24,7 @@ import javax.inject.Inject
 /**
  * JustMySocks ViewModel
  *
- * 监听 DataStore 配置变更，自动触发带宽查询。
+ * 监听 DataStore 配置变更，优先展示缓存数据，再请求 API 更新。
  *
  * @author Morning Zeng
  * @since 2025-03-12
@@ -30,7 +33,8 @@ import javax.inject.Inject
 class JustMySocksViewModel @Inject constructor(
     application: Application,
     private val preferencesRepository: PreferencesRepository,
-    private val repository: JustMySocksRepository
+    private val repository: JustMySocksRepository,
+    private val historyRepository: JustMySocksHistoryRepository
 ) : AndroidViewModel(application) {
 
     private val _data = MutableStateFlow(JustMySocksDTO())
@@ -45,8 +49,17 @@ class JustMySocksViewModel @Inject constructor(
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing
 
+    private val _history = MutableStateFlow<List<JustMySocksHistory>>(emptyList())
+    val history: StateFlow<List<JustMySocksHistory>> = _history
+
+    private val _isFromCache = MutableStateFlow(false)
+    val isFromCache: StateFlow<Boolean> = _isFromCache
+
     private val _error = MutableSharedFlow<UiMessage>()
     val error: SharedFlow<UiMessage> = _error
+
+    /** 历史记录收集 Job，配置变更时取消重建 */
+    private var historyJob: Job? = null
 
     init {
         monitorConfigAndExecute()
@@ -70,8 +83,36 @@ class JustMySocksViewModel @Inject constructor(
                 .distinctUntilChanged()
                 .collect { config ->
                     _config.value = config
+                    loadFromCache(config)
                     execute()
                 }
+        }
+    }
+
+    /**
+     * 从 Room 加载最新缓存数据，立即展示
+     */
+    private fun loadFromCache(config: JustMySocksConfigDTO) {
+        if (config.serviceId.isBlank() || config.subscriptionId.isBlank()) return
+
+        // 取消上一次的历史记录收集
+        historyJob?.cancel()
+        historyJob = viewModelScope.launch {
+            try {
+                val latest = historyRepository.getLatest(config.serviceId, config.subscriptionId)
+                if (latest != null) {
+                    _data.value = historyRepository.toDTO(latest)
+                    _isFromCache.value = true
+                    _loadState.value = LoadState.FINISH
+                }
+                // 持续收集历史记录列表
+                historyRepository.getHistory(config.serviceId, config.subscriptionId)
+                    .collect { list ->
+                        _history.value = list
+                    }
+            } catch (e: Exception) {
+                Log.e("JustMySocksVM", "loadFromCache: ", e)
+            }
         }
     }
 
@@ -79,7 +120,9 @@ class JustMySocksViewModel @Inject constructor(
      * 执行带宽查询
      */
     fun execute() {
-        _loadState.value = LoadState.LOADING
+        if (!_isFromCache.value) {
+            _loadState.value = LoadState.LOADING
+        }
         viewModelScope.launch {
             try {
                 val currentConfig = _config.value
@@ -92,11 +135,17 @@ class JustMySocksViewModel @Inject constructor(
                 when (val result = repository.getBandwidth(currentConfig.serviceId, currentConfig.subscriptionId)) {
                     is OperationResult.Success -> {
                         _data.value = result.data
+                        _isFromCache.value = false
                         _loadState.value = LoadState.FINISH
+                        // 持久化到 Room
+                        historyRepository.save(result.data, currentConfig.serviceId, currentConfig.subscriptionId)
                     }
                     is OperationResult.Error -> {
                         Log.e("JustMySocksVM", "execute failed: ${result.message}")
-                        _loadState.value = LoadState.FAILED
+                        // 如果已有缓存数据，不覆盖为 FAILED
+                        if (!_isFromCache.value) {
+                            _loadState.value = LoadState.FAILED
+                        }
                         val msg = if (result.errorRes != null) {
                             UiMessage.Resource(result.errorRes)
                         } else {
@@ -110,7 +159,9 @@ class JustMySocksViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 Log.e("JustMySocksVM", "execute: ", e)
-                _loadState.value = LoadState.FAILED
+                if (!_isFromCache.value) {
+                    _loadState.value = LoadState.FAILED
+                }
                 e.message?.let { _error.emit(UiMessage.Raw(it)) }
             } finally {
                 _refreshing.value = false

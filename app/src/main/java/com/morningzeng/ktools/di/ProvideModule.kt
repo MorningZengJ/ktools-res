@@ -6,6 +6,7 @@ import com.morningzeng.ktools.config.DatabaseConfig
 import com.morningzeng.ktools.config.KeyStoreManager
 import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.dao.HolidayTagRelationDAO
+import com.morningzeng.ktools.dao.JustMySocksHistoryDAO
 import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.di.annotations.JustMySocksRetrofit
 import com.morningzeng.ktools.model.Constants
@@ -53,6 +54,12 @@ object ProvideModule {
     @Singleton
     fun provideHolidayTagRelationDAO(databaseConfig: DatabaseConfig): HolidayTagRelationDAO {
         return databaseConfig.holidayTagRelationDAO()
+    }
+
+    @Provides
+    @Singleton
+    fun provideJustMySocksHistoryDAO(databaseConfig: DatabaseConfig): JustMySocksHistoryDAO {
+        return databaseConfig.justMySocksHistoryDAO()
     }
 
     @Provides
