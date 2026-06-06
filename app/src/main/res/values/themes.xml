@@ -2,4 +2,9 @@
 <resources>
 
     <style name="Theme.KTools" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- 头像裁切页面专用主题（CropImageActivity 要求 AppCompat 主题） -->
+    <style name="Theme.KTools.CropImage" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
 </resources>
