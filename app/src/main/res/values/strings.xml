@@ -453,6 +453,18 @@
     <string name="cd_select_all">全选</string>
     <string name="cd_close_selection">退出选择模式</string>
     <string name="cd_delete_selected">删除选中项</string>
+    <string name="cd_tag_associate_selected">关联标签到选中项</string>
+
+    <!-- 批量标签关联 -->
+    <string name="batch_tag_title">为 %d 个节假日关联标签</string>
+    <string name="batch_tag_search_hint">搜索标签…</string>
+    <string name="batch_tag_state_all">已全部关联</string>
+    <string name="batch_tag_state_partial">部分关联</string>
+    <string name="batch_tag_state_none">未关联</string>
+    <string name="batch_tag_associate_success">标签关联成功</string>
+    <string name="batch_tag_dissociate_success">标签取消关联成功</string>
+    <string name="batch_tag_empty">暂无标签，请先创建标签</string>
+    <string name="tag_type_selector_label">选择标签类型</string>
 
     <!-- Repeat Type -->
     <string name="repeat_type_yearly">年</string>

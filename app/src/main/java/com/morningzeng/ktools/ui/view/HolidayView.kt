@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.ui.compose.BatchTagSheet
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.ui.compose.SelectableItem
 import com.morningzeng.ktools.ui.compose.SelectionToolbar
@@ -70,6 +71,10 @@ fun HolidayView(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
     var showDeleteConfirm by remember { mutableStateOf(false) }
+
+    // 批量标签关联状态
+    val batchTagItems by viewModel.batchTagItems.collectAsState()
+    var showBatchTagSheet by remember { mutableStateOf(false) }
 
     // 选择模式下按返回键退出选择模式
     BackHandler(enabled = isSelectionMode) {
@@ -121,7 +126,13 @@ fun HolidayView(
                 viewModel.selectAll(holidays.filter { it.id > 0 }.map { it.id })
             },
             onDeselectAll = { viewModel.clearSelection() },
-            onDelete = { showDeleteConfirm = true }
+            onDelete = { showDeleteConfirm = true },
+            onTagAssociate = {
+                coroutineScope.launch {
+                    viewModel.loadBatchTagItems()
+                    showBatchTagSheet = true
+                }
+            }
         )
 
         PullToRefreshBox(
@@ -287,6 +298,26 @@ fun HolidayView(
                     Text(stringResource(R.string.action_cancel))
                 }
             }
+        )
+    }
+
+    // 批量标签关联底部面板
+    if (showBatchTagSheet) {
+        BatchTagSheet(
+            batchTagItems = batchTagItems,
+            onTagToggle = { tagId, newState ->
+                coroutineScope.launch {
+                    viewModel.applyBatchTagChange(tagId, newState)
+                }
+            },
+            onCreateTag = { name, type ->
+                coroutineScope.launch {
+                    viewModel.createTag(name, type)
+                    viewModel.loadBatchTagItems()
+                }
+            },
+            onDismiss = { showBatchTagSheet = false },
+            selectedCount = selectedIds.size
         )
     }
 }

@@ -8,6 +8,8 @@ import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.model.seal.BatchTagState
+import com.morningzeng.ktools.model.seal.BatchTagItem
 import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
@@ -119,6 +121,10 @@ class HolidayViewModel @Inject constructor(
 
     val isSelectionMode: StateFlow<Boolean> = _selectedIds.map { it.isNotEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), false)
+
+    // 批量标签关联状态
+    private val _batchTagItems = MutableStateFlow<List<BatchTagItem>>(emptyList())
+    val batchTagItems: StateFlow<List<BatchTagItem>> = _batchTagItems.asStateFlow()
 
     val displayHolidays: StateFlow<List<Holiday>> = combine(
         _searchQuery,
@@ -397,6 +403,70 @@ class HolidayViewModel @Inject constructor(
             Log.e(TAG, "deleteSelected failed", e)
             _error.emit(UiMessage.Resource(R.string.error_holiday_delete_failed))
             0
+        }
+    }
+
+    /**
+     * 加载批量标签关联状态
+     *
+     * 计算当前选中节假日的标签关联状态，用于批量标签面板展示。
+     */
+    suspend fun loadBatchTagItems() {
+        val ids = _selectedIds.value.filter { it > 0 } // 排除虚拟节假日
+        if (ids.isEmpty()) {
+            _batchTagItems.value = emptyList()
+            return
+        }
+        try {
+            val allTagsList = _allTags.value
+            // 获取每个选中节假日的标签 ID 集合
+            val holidayTagIdSets = ids.map { holidayId ->
+                tagRepository.getTagIdsForHoliday(holidayId).toSet()
+            }
+            val totalCount = ids.size
+            _batchTagItems.value = allTagsList.map { tag ->
+                val matchCount = holidayTagIdSets.count { tag.id in it }
+                val state = when (matchCount) {
+                    0 -> BatchTagState.None
+                    totalCount -> BatchTagState.All
+                    else -> BatchTagState.Partial
+                }
+                BatchTagItem(tag = tag, state = state)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "loadBatchTagItems failed", e)
+            _error.emit(UiMessage.Resource(R.string.error_holiday_load_failed))
+        }
+    }
+
+    /**
+     * 应用批量标签变更
+     *
+     * 根据目标状态，批量关联或取消关联标签到选中的节假日。
+     *
+     * @param tagId 标签 ID
+     * @param newState 目标状态
+     */
+    suspend fun applyBatchTagChange(tagId: Long, newState: BatchTagState) {
+        val ids = _selectedIds.value.filter { it > 0 } // 排除虚拟节假日
+        if (ids.isEmpty()) return
+        try {
+            when (newState) {
+                BatchTagState.All, BatchTagState.Partial -> {
+                    tagRepository.addTagToHolidays(ids, tagId)
+                    _error.emit(UiMessage.Resource(R.string.batch_tag_associate_success))
+                }
+                BatchTagState.None -> {
+                    tagRepository.removeTagFromHolidays(ids, tagId)
+                    _error.emit(UiMessage.Resource(R.string.batch_tag_dissociate_success))
+                }
+            }
+            // 刷新标签映射和批量标签状态
+            loadHolidayTagsMap(_allHolidays.value)
+            loadBatchTagItems()
+        } catch (e: Exception) {
+            Log.e(TAG, "applyBatchTagChange failed", e)
+            _error.emit(UiMessage.Resource(R.string.error_holiday_update_failed))
         }
     }
 
