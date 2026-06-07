@@ -102,6 +102,9 @@ dependencies {
 
     implementation(libs.vanniktech.android.image.cropper)
 
+    implementation(libs.coil.core)
+    implementation(libs.coil.compose)
+
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.hilt.work)
 

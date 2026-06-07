@@ -685,6 +685,8 @@
     <string name="profile_signature_hint">输入你的个性签名…</string>
     <string name="profile_avatar_from_gallery">从相册选择</string>
     <string name="profile_avatar_take_photo">拍照</string>
+    <string name="profile_avatar_delete">删除头像</string>
+    <string name="profile_avatar_deleted">头像已删除</string>
     <string name="profile_save_success">保存成功</string>
     <string name="profile_nickname_empty">昵称不能为空</string>
 </resources>

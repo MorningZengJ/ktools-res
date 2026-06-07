@@ -1,7 +1,5 @@
 package com.morningzeng.ktools.ui.navigation
 
-import android.graphics.BitmapFactory
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,14 +15,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.ProfileData
 import com.morningzeng.ktools.ui.theme.Dimens
@@ -47,12 +48,13 @@ fun AvatarMenu(
     onNavigate: (String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
-    // 头像 Bitmap
-    val avatarBitmap = remember(profileData.avatarUri) {
+    // 头像 Coil 数据源（文件路径 → File，null 时回退默认头像）
+    val avatarModel = remember(profileData.avatarUri) {
         profileData.avatarUri?.let { path ->
             val file = File(path)
-            if (file.exists()) BitmapFactory.decodeFile(path) else null
+            if (file.exists()) file else null
         }
     }
 
@@ -77,21 +79,19 @@ fun AvatarMenu(
                 )
                 .clickable { expanded = true }
         ) {
-            if (avatarBitmap != null) {
-                Image(
-                    bitmap = avatarBitmap.asImageBitmap(),
-                    contentDescription = stringResource(R.string.cd_head_image),
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Image(
-                    painter = painterResource(id = R.drawable.head_image),
-                    contentDescription = stringResource(R.string.cd_head_image),
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            }
+            AsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(avatarModel)
+                    .size(96) // 40dp @ 2.4x density
+                    .crossfade(true)
+                    .build(),
+                contentDescription = stringResource(R.string.cd_head_image),
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                placeholder = painterResource(R.drawable.head_image),
+                error = painterResource(R.drawable.head_image),
+                fallback = painterResource(R.drawable.head_image),
+            )
         }
 
         // DropdownMenu
@@ -119,21 +119,19 @@ fun AvatarMenu(
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primaryContainer)
                     ) {
-                        if (avatarBitmap != null) {
-                            Image(
-                                bitmap = avatarBitmap.asImageBitmap(),
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Image(
-                                painter = painterResource(id = R.drawable.head_image),
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(avatarModel)
+                                .size(128) // 48dp @ ~2.7x
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                            placeholder = painterResource(R.drawable.head_image),
+                            error = painterResource(R.drawable.head_image),
+                            fallback = painterResource(R.drawable.head_image),
+                        )
                     }
                     Spacer(modifier = Modifier.width(Dimens.spacingSm))
                     Column {

@@ -1,6 +1,7 @@
 package com.morningzeng.ktools.ui.view
 
-import android.graphics.Bitmap
+import android.Manifest
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -10,12 +11,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.canhub.cropper.CropImageContract
@@ -23,6 +26,7 @@ import com.canhub.cropper.CropImageContractOptions
 import com.canhub.cropper.CropImageOptions
 import com.canhub.cropper.CropImageView
 import com.morningzeng.ktools.R
+import com.morningzeng.ktools.model.seal.AvatarSource
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.ui.view.profile.ProfileHeaderSection
 import com.morningzeng.ktools.ui.view.profile.ProfileInfoSection
@@ -50,12 +54,6 @@ fun ProfileView(
     val editingEmail by viewModel.editingEmail.collectAsState()
     val editingSignature by viewModel.editingSignature.collectAsState()
 
-    // 头像 Bitmap（响应式加载）
-    var avatarBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(profileData.avatarUri) {
-        avatarBitmap = profileData.avatarUri?.let { viewModel.loadAvatarBitmap(it) }
-    }
-
     // 编辑状态初始化
     LaunchedEffect(profileData) {
         viewModel.initEditing(profileData)
@@ -73,17 +71,20 @@ fun ProfileView(
         onDispose { mainViewModel.setTopBarSaveCallback(null) }
     }
 
-    // 保存结果监听
+    // 操作结果监听
     val saveSuccessMsg = stringResource(R.string.profile_save_success)
     val nicknameEmptyMsg = stringResource(R.string.profile_nickname_empty)
+    val avatarDeletedMsg = stringResource(R.string.profile_avatar_deleted)
     LaunchedEffect(Unit) {
         viewModel.saveResult.collect { result ->
             val message = when (result) {
                 is ProfileViewModel.SaveResult.Success -> saveSuccessMsg
                 is ProfileViewModel.SaveResult.NicknameEmpty -> nicknameEmptyMsg
+                is ProfileViewModel.SaveResult.AvatarSaved -> null // 头像保存成功，无需额外提示
+                is ProfileViewModel.SaveResult.AvatarDeleted -> avatarDeletedMsg
                 is ProfileViewModel.SaveResult.Error -> result.message
             }
-            snackbarHostState.showSnackbar(message)
+            message?.let { snackbarHostState.showSnackbar(it) }
         }
     }
 
@@ -92,9 +93,7 @@ fun ProfileView(
     var showAvatarDialog by remember { mutableStateOf(false) }
 
     // 拍照临时文件
-    val tempPhotoFile = remember {
-        File(context.cacheDir, "temp_avatar.jpg")
-    }
+    val tempPhotoFile = remember { File(context.cacheDir, ProfileViewModel.TEMP_PHOTO_FILE_NAME) }
     val tempPhotoUri = remember {
         FileProvider.getUriForFile(
             context,
@@ -110,13 +109,15 @@ fun ProfileView(
         if (result.isSuccessful) {
             val bitmap = result.bitmap
             if (bitmap != null) {
-                viewModel.saveAvatarBitmap(bitmap, context)
+                viewModel.processAndSaveAvatar(AvatarSource.FromBitmap(bitmap), context)
             } else {
                 result.uriContent?.let { croppedUri ->
-                    viewModel.saveAvatar(croppedUri, context)
+                    viewModel.processAndSaveAvatar(AvatarSource.FromUri(croppedUri), context)
                 }
             }
         }
+        // 清理临时拍照文件
+        viewModel.cleanupTempPhoto(context)
     }
 
     /**
@@ -159,11 +160,34 @@ fun ProfileView(
     ) { success: Boolean ->
         if (success) {
             launchCrop(tempPhotoUri)
+        } else {
+            viewModel.cleanupTempPhoto(context)
         }
     }
 
-    // 头像来源对话框
+    // 相机权限请求
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted: Boolean ->
+        if (granted) {
+            cameraLauncher.launch(tempPhotoUri)
+        }
+    }
+
+    /**
+     * 启动相机拍照，先检查权限
+     */
+    fun launchCamera() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            cameraLauncher.launch(tempPhotoUri)
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    // 头像操作对话框
     if (showAvatarDialog) {
+        val hasAvatar = profileData.avatarUri != null
         AlertDialog(
             onDismissRequest = { showAvatarDialog = false },
             icon = {
@@ -184,11 +208,25 @@ fun ProfileView(
                 }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    showAvatarDialog = false
-                    cameraLauncher.launch(tempPhotoUri)
-                }) {
-                    Text(stringResource(R.string.profile_avatar_take_photo))
+                Row {
+                    if (hasAvatar) {
+                        TextButton(onClick = {
+                            showAvatarDialog = false
+                            viewModel.deleteAvatar(context)
+                        }) {
+                            Text(
+                                text = stringResource(R.string.profile_avatar_delete),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(Dimens.spacingXs))
+                    }
+                    TextButton(onClick = {
+                        showAvatarDialog = false
+                        launchCamera()
+                    }) {
+                        Text(stringResource(R.string.profile_avatar_take_photo))
+                    }
                 }
             }
         )
@@ -212,7 +250,7 @@ fun ProfileView(
             ) {
                 // 头像区域
                 ProfileHeaderSection(
-                    avatarBitmap = avatarBitmap,
+                    avatarUri = profileData.avatarUri,
                     onAvatarClick = { showAvatarDialog = true }
                 )
 

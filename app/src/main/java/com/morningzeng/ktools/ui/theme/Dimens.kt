@@ -44,9 +44,6 @@ object Dimens {
     val cardElevation = 4.dp
     val cardElevationLow = 2.dp
 
-    // 头像尺寸
-    val avatarSize = 72.dp
-
     // 进度指示器
     val progressIndicatorSize = 160.dp
     val progressIndicatorInnerSize = 140.dp

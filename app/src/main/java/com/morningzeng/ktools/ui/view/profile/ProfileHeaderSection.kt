@@ -1,7 +1,5 @@
 package com.morningzeng.ktools.ui.view.profile
 
-import android.graphics.Bitmap
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,20 +17,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.ui.theme.LocalGlassEffect
 import com.morningzeng.ktools.ui.theme.cardGlass
+import java.io.File
 
 /**
  * 个人信息头像区域
  *
- * @param avatarBitmap 头像 Bitmap，null 时显示默认头像
+ * @param avatarUri 头像文件路径，null 时显示默认头像
  * @param onAvatarClick 点击头像回调
  *
  * @author Morning Zeng
@@ -40,11 +42,20 @@ import com.morningzeng.ktools.ui.theme.cardGlass
  */
 @Composable
 fun ProfileHeaderSection(
-    avatarBitmap: Bitmap?,
+    avatarUri: String?,
     onAvatarClick: () -> Unit
 ) {
     val useGlass = LocalGlassEffect.current
+    val context = LocalContext.current
     val shape = RoundedCornerShape(Dimens.radiusXl)
+
+    val avatarModel = remember(avatarUri) {
+        avatarUri?.let { path ->
+            val file = File(path)
+            if (file.exists()) file else null
+        }
+    }
+
     val containerModifier = if (useGlass) {
         Modifier.cardGlass(
             backgroundColor = MaterialTheme.colorScheme.surface,
@@ -65,11 +76,7 @@ fun ProfileHeaderSection(
             .then(containerModifier),
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (useGlass) {
-                MaterialTheme.colorScheme.surface
-            } else {
-                MaterialTheme.colorScheme.surface
-            }
+            containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
         Column(
@@ -114,25 +121,21 @@ fun ProfileHeaderSection(
                             .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (avatarBitmap != null) {
-                            Image(
-                                bitmap = avatarBitmap.asImageBitmap(),
-                                contentDescription = stringResource(R.string.cd_head_image),
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(CircleShape),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Image(
-                                painter = painterResource(id = R.drawable.head_image),
-                                contentDescription = stringResource(R.string.cd_head_image),
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(CircleShape),
-                                contentScale = ContentScale.Crop
-                            )
-                        }
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(avatarModel)
+                                .size(384) // 128dp @ 3x
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = stringResource(R.string.cd_head_image),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape),
+                            contentScale = ContentScale.Crop,
+                            placeholder = painterResource(R.drawable.head_image),
+                            error = painterResource(R.drawable.head_image),
+                            fallback = painterResource(R.drawable.head_image),
+                        )
                     }
                 }
 
