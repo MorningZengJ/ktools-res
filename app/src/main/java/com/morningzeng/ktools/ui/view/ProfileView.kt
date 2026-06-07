@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -80,7 +79,7 @@ fun ProfileView(
             val message = when (result) {
                 is ProfileViewModel.SaveResult.Success -> saveSuccessMsg
                 is ProfileViewModel.SaveResult.NicknameEmpty -> nicknameEmptyMsg
-                is ProfileViewModel.SaveResult.AvatarSaved -> null // 头像保存成功，无需额外提示
+                is ProfileViewModel.SaveResult.AvatarSaved -> null
                 is ProfileViewModel.SaveResult.AvatarDeleted -> avatarDeletedMsg
                 is ProfileViewModel.SaveResult.Error -> result.message
             }
@@ -90,7 +89,7 @@ fun ProfileView(
 
     // ==================== 头像选择与裁切 ====================
 
-    var showAvatarDialog by remember { mutableStateOf(false) }
+    var showSourceDialog by remember { mutableStateOf(false) }
 
     // 拍照临时文件
     val tempPhotoFile = remember { File(context.cacheDir, ProfileViewModel.TEMP_PHOTO_FILE_NAME) }
@@ -102,21 +101,41 @@ fun ProfileView(
         )
     }
 
-    // 裁切启动器
+    /**
+     * 裁切选项（共享配置）
+     *
+     * isAutoZoomEnabled = false  → 跳过自动缩放计算，加速初始化
+     * outputRequestWidth/Height  → 输出 256px，减少内存占用
+     */
+    val cropOptions = remember {
+        CropImageOptions(
+            cropShape = CropImageView.CropShape.OVAL,
+            fixAspectRatio = true,
+            aspectRatioX = 1,
+            aspectRatioY = 1,
+            outputRequestWidth = 256,
+            outputRequestHeight = 256,
+            outputCompressFormat = android.graphics.Bitmap.CompressFormat.JPEG,
+            outputCompressQuality = 90,
+            allowFlipping = true,
+            allowRotation = true,
+            showCropOverlay = true,
+            autoZoomEnabled = false,
+            guidelines = CropImageView.Guidelines.ON,
+            activityTitle = context.getString(R.string.profile_change_avatar),
+            activityMenuIconColor = android.graphics.Color.WHITE
+        )
+    }
+
+    // 裁切启动器（CropImageContract — 库推荐的 Activity 方案）
     val cropLauncher = rememberLauncherForActivityResult(
         contract = CropImageContract()
     ) { result ->
         if (result.isSuccessful) {
-            val bitmap = result.bitmap
-            if (bitmap != null) {
-                viewModel.processAndSaveAvatar(AvatarSource.FromBitmap(bitmap), context)
-            } else {
-                result.uriContent?.let { croppedUri ->
-                    viewModel.processAndSaveAvatar(AvatarSource.FromUri(croppedUri), context)
-                }
+            result.uriContent?.let { croppedUri ->
+                viewModel.processAndSaveAvatar(AvatarSource.FromUri(croppedUri), context)
             }
         }
-        // 清理临时拍照文件
         viewModel.cleanupTempPhoto(context)
     }
 
@@ -124,37 +143,17 @@ fun ProfileView(
      * 启动裁切流程
      */
     fun launchCrop(sourceUri: Uri) {
-        cropLauncher.launch(
-            CropImageContractOptions(
-                uri = sourceUri,
-                CropImageOptions(
-                    cropShape = CropImageView.CropShape.OVAL,
-                    fixAspectRatio = true,
-                    aspectRatioX = 1,
-                    aspectRatioY = 1,
-                    outputRequestWidth = 256,
-                    outputRequestHeight = 256,
-                    outputCompressFormat = android.graphics.Bitmap.CompressFormat.JPEG,
-                    outputCompressQuality = 90,
-                    allowFlipping = true,
-                    allowRotation = true,
-                    showCropOverlay = true,
-                    guidelines = CropImageView.Guidelines.ON,
-                    activityTitle = context.getString(R.string.profile_change_avatar),
-                    activityMenuIconColor = android.graphics.Color.WHITE
-                )
-            )
-        )
+        cropLauncher.launch(CropImageContractOptions(sourceUri, cropOptions))
     }
 
-    // 相册选择器（选中后进入裁切）
+    // 相册选择器（选中后直接跳转裁切 Activity）
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         uri?.let { launchCrop(it) }
     }
 
-    // 拍照（完成后进入裁切）
+    // 拍照（完成后直接跳转裁切 Activity）
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success: Boolean ->
@@ -185,11 +184,11 @@ fun ProfileView(
         }
     }
 
-    // 头像操作对话框
-    if (showAvatarDialog) {
+    // 来源选择对话框（相册 / 拍照 / 删除）
+    if (showSourceDialog) {
         val hasAvatar = profileData.avatarUri != null
         AlertDialog(
-            onDismissRequest = { showAvatarDialog = false },
+            onDismissRequest = { showSourceDialog = false },
             icon = {
                 Icon(
                     imageVector = Icons.Outlined.Person,
@@ -199,7 +198,7 @@ fun ProfileView(
             title = { Text(stringResource(R.string.profile_change_avatar)) },
             confirmButton = {
                 TextButton(onClick = {
-                    showAvatarDialog = false
+                    showSourceDialog = false
                     galleryLauncher.launch(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     )
@@ -211,7 +210,7 @@ fun ProfileView(
                 Row {
                     if (hasAvatar) {
                         TextButton(onClick = {
-                            showAvatarDialog = false
+                            showSourceDialog = false
                             viewModel.deleteAvatar(context)
                         }) {
                             Text(
@@ -222,7 +221,7 @@ fun ProfileView(
                         Spacer(modifier = Modifier.width(Dimens.spacingXs))
                     }
                     TextButton(onClick = {
-                        showAvatarDialog = false
+                        showSourceDialog = false
                         launchCamera()
                     }) {
                         Text(stringResource(R.string.profile_avatar_take_photo))
@@ -251,7 +250,7 @@ fun ProfileView(
                 // 头像区域
                 ProfileHeaderSection(
                     avatarUri = profileData.avatarUri,
-                    onAvatarClick = { showAvatarDialog = true }
+                    onAvatarClick = { showSourceDialog = true }
                 )
 
                 // 信息编辑区域
