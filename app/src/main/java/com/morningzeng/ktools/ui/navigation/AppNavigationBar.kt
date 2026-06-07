@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.morningzeng.ktools.enums.DrawerNavigationEnum
 import com.morningzeng.ktools.ui.theme.LocalGlassEffect
 import com.morningzeng.ktools.ui.theme.navigationBarGlass
 
@@ -25,7 +24,7 @@ import com.morningzeng.ktools.ui.theme.navigationBarGlass
  * @since 2026-06-05
  */
 data class BottomNavItem(
-    val nav: DrawerNavigationEnum,
+    val route: Route,
     val icon: ImageVector,
     val selectedIcon: ImageVector,
 )
@@ -36,9 +35,9 @@ fun AppNavigationBar(
     onNavigate: (String) -> Unit
 ) {
     val items = listOf(
-        BottomNavItem(DrawerNavigationEnum.Holiday, Icons.Outlined.DateRange, Icons.Filled.DateRange),
-        BottomNavItem(DrawerNavigationEnum.AppShare, Icons.AutoMirrored.Outlined.Send, Icons.AutoMirrored.Filled.Send),
-        BottomNavItem(DrawerNavigationEnum.JustMySocks, Icons.Outlined.Info, Icons.Filled.Info),
+        BottomNavItem(Route.Holiday, Icons.Outlined.DateRange, Icons.Filled.DateRange),
+        BottomNavItem(Route.AppShare, Icons.AutoMirrored.Outlined.Send, Icons.AutoMirrored.Filled.Send),
+        BottomNavItem(Route.JustMySocks, Icons.Outlined.Info, Icons.Filled.Info),
     )
 
     val useGlass = LocalGlassEffect.current
@@ -53,19 +52,19 @@ fun AppNavigationBar(
         tonalElevation = 0.dp
     ) {
         items.forEach { item ->
-            val selected = currentRoute == item.nav.route
+            val selected = currentRoute == item.route.pattern
             NavigationBarItem(
                 selected = selected,
-                onClick = { onNavigate(item.nav.route) },
+                onClick = { onNavigate(item.route.pattern) },
                 icon = {
                     Icon(
                         imageVector = if (selected) item.selectedIcon else item.icon,
-                        contentDescription = stringResource(item.nav.titleRes)
+                        contentDescription = stringResource(item.route.titleRes)
                     )
                 },
                 label = {
                     Text(
-                        text = stringResource(item.nav.titleRes),
+                        text = stringResource(item.route.titleRes),
                         style = MaterialTheme.typography.labelMedium
                     )
                 },

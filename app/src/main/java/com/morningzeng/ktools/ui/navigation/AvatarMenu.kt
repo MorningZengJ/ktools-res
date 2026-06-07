@@ -26,7 +26,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.enums.DrawerNavigationEnum
 import com.morningzeng.ktools.model.ProfileData
 import com.morningzeng.ktools.ui.theme.Dimens
 import java.io.File
@@ -171,18 +170,18 @@ fun AvatarMenu(
             // 菜单项
             AvatarMenuItem(
                 icon = Icons.Outlined.Refresh,
-                label = stringResource(DrawerNavigationEnum.Sync.titleRes),
+                label = stringResource(Route.Sync.titleRes),
                 onClick = {
                     expanded = false
-                    onNavigate(DrawerNavigationEnum.Sync.route)
+                    onNavigate(Route.Sync.pattern)
                 }
             )
             AvatarMenuItem(
                 icon = Icons.Outlined.Settings,
-                label = stringResource(DrawerNavigationEnum.Settings.titleRes),
+                label = stringResource(Route.Settings.titleRes),
                 onClick = {
                     expanded = false
-                    onNavigate(DrawerNavigationEnum.Settings.route)
+                    onNavigate(Route.Settings.pattern)
                 }
             )
 

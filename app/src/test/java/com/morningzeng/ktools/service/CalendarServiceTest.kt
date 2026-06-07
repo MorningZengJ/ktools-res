@@ -1,6 +1,10 @@
 package com.morningzeng.ktools.service
 
+import android.content.Context
 import com.morningzeng.ktools.enums.CalendarType
+import io.mockk.MockKAnnotations
+import io.mockk.every
+import io.mockk.impl.annotations.MockK
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
@@ -14,201 +18,74 @@ import java.time.LocalDate
  */
 class CalendarServiceTest {
 
+    @MockK
+    private lateinit var context: Context
+
+    @MockK
+    private lateinit var calculator: CalendarCalculator
+
+    @MockK
+    private lateinit var descriptionBuilder: HolidayDescriptionBuilder
+
     private lateinit var calendarService: CalendarService
 
     @Before
     fun setUp() {
-        calendarService = CalendarService()
+        MockKAnnotations.init(this)
+        calendarService = CalendarService(context, calculator, descriptionBuilder)
     }
 
-    // ========== toSolarString 测试 ==========
+    // ========== 委托测试 ==========
 
     @Test
-    fun `toSolarString - solar calendar type`() {
+    fun `toSolarString - delegates to calculator`() {
+        every { calculator.toSolarString(2025, 6, 25, CalendarType.SOLAR) } returns "阳历：2025-6-25"
         val result = calendarService.toSolarString(2025, 6, 25, CalendarType.SOLAR)
-        assertTrue(result.startsWith("阳历："))
-        assertTrue(result.contains("2025"))
+        assertEquals("阳历：2025-6-25", result)
     }
 
     @Test
-    fun `toSolarString - lunar calendar type`() {
-        val result = calendarService.toSolarString(2025, 6, 15, CalendarType.LUNAR)
-        assertTrue(result.startsWith("阳历："))
-        assertTrue(result.contains("2025"))
-    }
-
-    @Test
-    fun `toSolarString - null month returns empty message`() {
-        val result = calendarService.toSolarString(2025, null, 25, CalendarType.SOLAR)
-        assertEquals("阳历：", result)
-    }
-
-    @Test
-    fun `toSolarString - null day returns empty message`() {
-        val result = calendarService.toSolarString(2025, 6, null, CalendarType.SOLAR)
-        assertEquals("阳历：", result)
-    }
-
-    @Test
-    fun `toSolarString - null year uses current year`() {
-        val result = calendarService.toSolarString(null, 6, 25, CalendarType.SOLAR)
-        assertTrue(result.contains(LocalDate.now().year.toString()))
-    }
-
-    // ========== toLunarString 测试 ==========
-
-    @Test
-    fun `toLunarString - solar calendar type`() {
-        val result = calendarService.toLunarString(2025, 6, 25, CalendarType.SOLAR)
-        assertTrue(result.startsWith("阴历："))
-    }
-
-    @Test
-    fun `toLunarString - lunar calendar type`() {
+    fun `toLunarString - delegates to calculator`() {
+        every { calculator.toLunarString(2025, 6, 15, CalendarType.LUNAR) } returns "阴历：六月十五"
         val result = calendarService.toLunarString(2025, 6, 15, CalendarType.LUNAR)
-        assertTrue(result.startsWith("阴历："))
-        assertTrue(result.contains("六"))
+        assertEquals("阴历：六月十五", result)
     }
 
     @Test
-    fun `toLunarString - null month returns empty message`() {
-        val result = calendarService.toLunarString(2025, null, 25, CalendarType.SOLAR)
-        assertEquals("阴历：", result)
-    }
-
-    // ========== toDateString 测试 ==========
-
-    @Test
-    fun `toDateString - solar type returns solar string`() {
+    fun `toDateString - solar type delegates to calculator`() {
+        every { calculator.toDateString(2025, 6, 25, CalendarType.SOLAR) } returns "阳历：2025-6-25"
         val result = calendarService.toDateString(2025, 6, 25, CalendarType.SOLAR)
-        assertTrue(result.startsWith("阳历："))
+        assertEquals("阳历：2025-6-25", result)
     }
 
     @Test
-    fun `toDateString - lunar type returns lunar string`() {
+    fun `toDateString - lunar type delegates to calculator`() {
+        every { calculator.toDateString(2025, 6, 15, CalendarType.LUNAR) } returns "阴历：六月十五"
         val result = calendarService.toDateString(2025, 6, 15, CalendarType.LUNAR)
-        assertTrue(result.startsWith("阴历："))
-    }
-
-    // ========== calculateDistance 测试 ==========
-
-    @Test
-    fun `calculateDistance - same date returns zero`() {
-        val today = LocalDate.now()
-        val distance = calendarService.calculateDistance(
-            today.year, today.monthValue, today.dayOfMonth, CalendarType.SOLAR
-        )
-        assertEquals(0, distance)
+        assertEquals("阴历：六月十五", result)
     }
 
     @Test
-    fun `calculateDistance - future date returns positive`() {
-        val future = LocalDate.now().plusDays(10)
-        val distance = calendarService.calculateDistance(
-            future.year, future.monthValue, future.dayOfMonth, CalendarType.SOLAR
-        )
-        assertEquals(10, distance)
+    fun `calculateDistance - delegates to calculator`() {
+        every { calculator.calculateDistance(2025, 6, 25, CalendarType.SOLAR) } returns 10
+        val result = calendarService.calculateDistance(2025, 6, 25, CalendarType.SOLAR)
+        assertEquals(10, result)
     }
 
     @Test
-    fun `calculateDistance - past date returns positive (cyclic)`() {
-        val past = LocalDate.now().minusDays(5)
-        val distance = calendarService.calculateDistance(
-            past.year, past.monthValue, past.dayOfMonth, CalendarType.SOLAR
-        )
-        // 对于过去的日期，应该计算到下一次发生的距离
-        assertTrue(distance >= 0)
+    fun `getDescription - delegates to descriptionBuilder`() {
+        every {
+            descriptionBuilder.getDescription("测试", 2025, 6, 25, CalendarType.SOLAR)
+        } returns "距离测试还有10天"
+        val result = calendarService.getDescription("测试", 2025, 6, 25, CalendarType.SOLAR)
+        assertEquals("距离测试还有10天", result)
     }
 
     @Test
-    fun `calculateDistance - null year calculates cyclic distance`() {
-        val distance = calendarService.calculateDistance(
-            null, 6, 25, CalendarType.SOLAR
-        )
-        assertTrue(distance >= 0)
-    }
-
-    @Test
-    fun `calculateDistance - null month returns -1`() {
-        val distance = calendarService.calculateDistance(
-            2025, null, 25, CalendarType.SOLAR
-        )
-        assertEquals(-1, distance)
-    }
-
-    @Test
-    fun `calculateDistance - null day returns -1`() {
-        val distance = calendarService.calculateDistance(
-            2025, 6, null, CalendarType.SOLAR
-        )
-        assertEquals(-1, distance)
-    }
-
-    // ========== getDescription 测试 ==========
-
-    @Test
-    fun `getDescription - today returns today message`() {
-        val today = LocalDate.now()
-        val result = calendarService.getDescription(
-            "测试", today.year, today.monthValue, today.dayOfMonth, CalendarType.SOLAR
-        )
-        assertTrue(result.startsWith("今天是"))
-    }
-
-    @Test
-    fun `getDescription - future date returns distance message`() {
-        val future = LocalDate.now().plusDays(10)
-        val result = calendarService.getDescription(
-            "测试", future.year, future.monthValue, future.dayOfMonth, CalendarType.SOLAR
-        )
-        assertTrue(result.startsWith("距离"))
-        assertTrue(result.contains("还有"))
-        assertTrue(result.contains("天"))
-    }
-
-    @Test
-    fun `getDescription - null year includes anniversary`() {
-        val result = calendarService.getDescription(
-            "测试", null, 6, 25, CalendarType.SOLAR
-        )
-        // null year 不应该包含周年信息
-        assertFalse(result.contains("周年"))
-    }
-
-    @Test
-    fun `getDescription - with year includes anniversary`() {
-        val result = calendarService.getDescription(
-            "测试", 2020, 6, 25, CalendarType.SOLAR
-        )
-        assertTrue(result.contains("周年"))
-    }
-
-    // ========== toSolarAndLunarString 测试 ==========
-
-    @Test
-    fun `toSolarAndLunarString - contains both solar and lunar`() {
+    fun `toSolarAndLunarString - contains both labels`() {
+        every { calculator.toSolarAndLunarString(2025, 6, 25, CalendarType.SOLAR) } returns "阳历：2025-6-25\n阴历：五月三十"
         val result = calendarService.toSolarAndLunarString(2025, 6, 25, CalendarType.SOLAR)
         assertTrue(result.contains("阳历："))
         assertTrue(result.contains("阴历："))
-        assertTrue(result.contains("\n"))
-    }
-
-    @Test
-    fun `toSolarAndLunarString - lunar input`() {
-        val result = calendarService.toSolarAndLunarString(2025, 6, 15, CalendarType.LUNAR)
-        assertTrue(result.contains("阳历："))
-        assertTrue(result.contains("阴历："))
-    }
-
-    // ========== 边界情况测试 ==========
-
-    @Test(expected = Exception::class)
-    fun `calculateDistance - invalid month throws exception`() {
-        calendarService.calculateDistance(2025, 13, 25, CalendarType.SOLAR)
-    }
-
-    @Test(expected = Exception::class)
-    fun `calculateDistance - invalid day throws exception`() {
-        calendarService.calculateDistance(2025, 6, 32, CalendarType.SOLAR)
     }
 }

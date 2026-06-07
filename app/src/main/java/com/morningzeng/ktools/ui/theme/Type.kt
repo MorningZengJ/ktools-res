@@ -2,51 +2,54 @@ package com.morningzeng.ktools.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.morningzeng.ktools.R
 
-// 优雅的字体组合
-// 使用系统字体但有精心设计的层次
-val DisplayFontFamily = FontFamily.Default  // 用于标题 - 可以替换为自定义字体
-val BodyFontFamily = FontFamily.Default     // 用于正文
+/**
+ * 字体系统
+ *
+ * Display 字体与 Body 字体使用同一 FontFamily，通过字重和字间距差异营造层次。
+ * Display 使用更轻的字重和更紧凑的字间距，Body 使用标准字重和宽松字间距。
+ *
+ * @author Morning Zeng
+ * @since 2025-07-21
+ */
+val DisplayFontFamily = FontFamily.Default
+val BodyFontFamily = FontFamily.Default
 
-// 精心设计的字体系统
 val Typography = Typography(
-    // 大标题 - 用于页面标题
+    // 大标题 - 极轻字重，紧凑字间距，编辑风格
     displayLarge = TextStyle(
         fontFamily = DisplayFontFamily,
-        fontWeight = FontWeight.Light,
+        fontWeight = FontWeight.Thin,
         fontSize = 40.sp,
         lineHeight = 48.sp,
-        letterSpacing = (-0.5).sp
+        letterSpacing = (-1).sp
     ),
     // 中标题
     displayMedium = TextStyle(
         fontFamily = DisplayFontFamily,
-        fontWeight = FontWeight.Light,
+        fontWeight = FontWeight.Thin,
         fontSize = 32.sp,
         lineHeight = 40.sp,
-        letterSpacing = (-0.25).sp
+        letterSpacing = (-0.75).sp
     ),
     // 小标题
     displaySmall = TextStyle(
         fontFamily = DisplayFontFamily,
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.ExtraLight,
         fontSize = 28.sp,
         lineHeight = 36.sp,
-        letterSpacing = 0.sp
+        letterSpacing = (-0.5).sp
     ),
     // 标题大
     headlineLarge = TextStyle(
         fontFamily = DisplayFontFamily,
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.Light,
         fontSize = 24.sp,
         lineHeight = 32.sp,
-        letterSpacing = 0.sp
+        letterSpacing = (-0.25).sp
     ),
     // 标题中
     headlineMedium = TextStyle(
@@ -88,7 +91,7 @@ val Typography = Typography(
         lineHeight = 20.sp,
         letterSpacing = 0.1.sp
     ),
-    // 正文大
+    // 正文大 - 宽松字间距，易读
     bodyLarge = TextStyle(
         fontFamily = BodyFontFamily,
         fontWeight = FontWeight.Normal,

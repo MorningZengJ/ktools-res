@@ -1,5 +1,7 @@
 package com.morningzeng.ktools.ui.navigation
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -7,6 +9,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.view.AppShareView
 import com.morningzeng.ktools.ui.view.HolidayEditorView
 import com.morningzeng.ktools.ui.view.HolidayView
@@ -34,7 +37,21 @@ fun AppNavGraph(
     NavHost(
         navController = navController,
         startDestination = Route.Holiday.pattern,
-        modifier = modifier
+        modifier = modifier,
+        enterTransition = {
+            fadeIn(tween(AnimationDurations.normal)) +
+                    slideInHorizontally(tween(AnimationDurations.normal)) { it / 4 }
+        },
+        exitTransition = {
+            fadeOut(tween(AnimationDurations.fast))
+        },
+        popEnterTransition = {
+            fadeIn(tween(AnimationDurations.normal)) +
+                    slideInHorizontally(tween(AnimationDurations.normal)) { -it / 4 }
+        },
+        popExitTransition = {
+            fadeOut(tween(AnimationDurations.fast))
+        }
     ) {
         // === Drawer 页面 ===
         composable(Route.Holiday.pattern) { HolidayView() }

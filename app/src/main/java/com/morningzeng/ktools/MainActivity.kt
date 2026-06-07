@@ -69,6 +69,19 @@ class MainActivity : ComponentActivity() {
                     viewModel.updateCurrentRoute(navBackStackEntry?.destination?.route)
                 }
 
+                // 统一的顶级导航回调
+                val topLevelNavigate: (String) -> Unit = remember(navController) {
+                    { route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                }
+
                 CompositionLocalProvider(LocalNavController provides navController) {
                     Scaffold(
                         topBar = {
@@ -77,30 +90,14 @@ class MainActivity : ComponentActivity() {
                                 titleData = topBarTitleData,
                                 currentRoute = currentRoute,
                                 profileData = profileData,
-                                onNavigate = { route ->
-                                    navController.navigate(route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
+                                onNavigate = topLevelNavigate,
                                 onSaveClick = topBarSaveCallback
                             )
                         },
                         bottomBar = {
                             AppNavigationBar(
                                 currentRoute = currentRoute,
-                                onNavigate = { route ->
-                                    navController.navigate(route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }
+                                onNavigate = topLevelNavigate
                             )
                         },
                         containerColor = MaterialTheme.colorScheme.background

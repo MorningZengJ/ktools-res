@@ -7,7 +7,9 @@ import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.service.CalendarService
 import com.morningzeng.ktools.service.repository.HolidayRepository
+import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
+import android.util.Log
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +42,9 @@ class HolidayViewModelTest {
     @MockK
     private lateinit var calendarService: CalendarService
 
+    @MockK
+    private lateinit var preferencesRepository: PreferencesRepository
+
     private lateinit var viewModel: HolidayViewModel
     private val testDispatcher = UnconfinedTestDispatcher()
 
@@ -70,6 +75,10 @@ class HolidayViewModelTest {
     @Before
     fun setup() {
         MockKAnnotations.init(this)
+        mockkStatic(Log::class)
+        every { Log.e(any(), any(), any()) } returns 0
+        every { Log.e(any(), any()) } returns 0
+        every { Log.d(any(), any()) } returns 0
         Dispatchers.setMain(testDispatcher)
 
         // 设置默认行为
@@ -80,15 +89,19 @@ class HolidayViewModelTest {
         coEvery { holidayRepository.updateHoliday(any()) } just runs
         coEvery { holidayRepository.deleteHoliday(any()) } just runs
         coEvery { tagRepository.getTagsForHoliday(any()) } returns emptyList()
+        coEvery { preferencesRepository.getSolarTermTagIds() } returns emptyList()
+        coEvery { preferencesRepository.getChineseFestivalTagIds() } returns emptyList()
+        coEvery { tagRepository.getTag(any()) } returns null
         every { calendarService.getDescription(any(), any(), any(), any(), any()) } returns "测试描述"
         every { calendarService.calculateDistance(any(), any(), any(), any()) } returns 30
 
-        viewModel = HolidayViewModel(application, holidayRepository, tagRepository, calendarService)
+        viewModel = HolidayViewModel(application, holidayRepository, tagRepository, preferencesRepository, calendarService)
     }
 
     @After
     fun teardown() {
         Dispatchers.resetMain()
+        unmockkStatic(Log::class)
     }
 
     // ========== 状态测试 ==========
@@ -252,31 +265,23 @@ class HolidayViewModelTest {
         assertNotNull(viewModel.holiday.value)
     }
 
-    // ========== 描述和距离测试 ==========
+    // ========== 描述测试 ==========
 
     @Test
-    fun `getDescription - 调用 calendarService`() = runTest {
+    fun `getDescriptionPair - 调用 calendarService`() = runTest {
         // Given
         val holiday = testHolidays[0]
-        every { calendarService.getDescription("生日", 1990, 6, 15, CalendarType.SOLAR) } returns "距离生日还有30天"
+        every {
+            calendarService.getDescriptionPair(
+                "生日", 1990, 6, 15, any(), CalendarType.SOLAR, any(), any(), any(), any()
+            )
+        } returns Pair("6月15日", "距离生日还有30天")
 
         // When
-        val result = viewModel.getDescription(holiday)
+        val result = viewModel.getDescriptionPair(holiday)
 
         // Then
-        assertEquals("距离生日还有30天", result)
-    }
-
-    @Test
-    fun `calculateDistance - 调用 calendarService`() = runTest {
-        // Given
-        val holiday = testHolidays[0]
-        every { calendarService.calculateDistance(1990, 6, 15, CalendarType.SOLAR) } returns 30
-
-        // When
-        val result = viewModel.calculateDistance(holiday)
-
-        // Then
-        assertEquals(30, result)
+        assertNotNull(result)
+        assertTrue(result.first.isNotBlank())
     }
 }

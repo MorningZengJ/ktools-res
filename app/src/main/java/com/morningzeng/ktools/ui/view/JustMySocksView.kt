@@ -24,7 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.enums.DrawerNavigationEnum
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
 import com.morningzeng.ktools.model.entity.JustMySocksHistory
@@ -73,7 +72,7 @@ fun JustMySocksView(
     val isFromCache by viewModel.isFromCache.collectAsState()
     val pullRefreshState = rememberPullToRefreshState()
 
-    val jmsTitle = stringResource(DrawerNavigationEnum.JustMySocks.titleRes)
+    val jmsTitle = stringResource(Route.JustMySocks.titleRes)
     LaunchedEffect(Unit) {
         mainViewModel.modifyTopBarTitle(jmsTitle)
     }
@@ -292,17 +291,17 @@ fun ProgressCompose(
                 InfoRow(
                     label = stringResource(R.string.jms_traffic_total),
                     value = data.total(),
-                    icon = "↑"
+                    icon = "▲"
                 )
                 InfoRow(
                     label = stringResource(R.string.jms_traffic_used),
                     value = data.used(),
-                    icon = "↓"
+                    icon = "▼"
                 )
                 InfoRow(
                     label = stringResource(R.string.jms_traffic_remaining),
                     value = data.remaining(),
-                    icon = "→"
+                    icon = "▶"
                 )
             }
 

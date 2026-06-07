@@ -1,35 +1,33 @@
 package com.morningzeng.ktools.enums
 
-import androidx.annotation.StringRes
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Star
-import com.morningzeng.ktools.R
-import com.morningzeng.ktools.model.seal.IconType
 import com.morningzeng.ktools.ui.navigation.Route
 
 /**
- * 抽屉导航枚举，仅承载 drawer UI 元数据（标题、图标、路由）
+ * 抽屉导航枚举，委托 [Route] 获取 UI 元数据。
+ *
+ * 仅用于需要枚举遍历抽屉项的场景（如 Drawer 组件），
+ * 其他场景应直接使用 [Route] 及其 [Route.drawerRoutes] 列表。
  *
  * @author Morning Zeng
  * @since 2025-02-26
  */
-enum class DrawerNavigationEnum(
-    @StringRes val titleRes: Int,
-    val icon: IconType,
-    val route: String,
-) {
+enum class DrawerNavigationEnum(val routeObj: Route) {
 
-    Holiday(R.string.nav_holiday, IconType.VI(Icons.Outlined.DateRange), Route.Holiday.pattern),
-    TagManager(R.string.nav_tag_manager, IconType.VI(Icons.Outlined.Star), Route.TagManager.pattern),
-    JustMySocks(R.string.nav_just_my_socks, IconType.PI(R.drawable.outline_vpn_key_24), Route.JustMySocks.pattern),
-    Sync(R.string.nav_sync, IconType.VI(Icons.Outlined.Refresh), Route.Sync.pattern),
-    AppShare(R.string.nav_app_share, IconType.VI(Icons.AutoMirrored.Outlined.Send), Route.AppShare.pattern),
-    Settings(R.string.nav_settings, IconType.VI(Icons.Outlined.Settings), Route.Settings.pattern),
+    Holiday(Route.Holiday),
+    TagManager(Route.TagManager),
+    JustMySocks(Route.JustMySocks),
+    Sync(Route.Sync),
+    AppShare(Route.AppShare),
+    Settings(Route.Settings),
 
     ;
 
+    /** @see Route.titleRes */
+    val titleRes: Int get() = routeObj.titleRes
+
+    /** @see Route.icon */
+    val icon get() = routeObj.icon
+
+    /** 路由模式字符串，兼容旧代码 */
+    val route: String get() = routeObj.pattern
 }

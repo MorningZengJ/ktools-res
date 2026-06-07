@@ -73,7 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.enums.DrawerNavigationEnum
+import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.model.dto.AppInfo
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
@@ -181,7 +181,7 @@ fun AppShareView(
         appShareViewModel.onReturnFromSettings()
     }
 
-    val appShareTitle = stringResource(DrawerNavigationEnum.AppShare.titleRes)
+    val appShareTitle = stringResource(Route.AppShare.titleRes)
     LaunchedEffect(Unit) {
         mainViewModel.modifyTopBarTitle(appShareTitle)
         appShareViewModel.scanApps()

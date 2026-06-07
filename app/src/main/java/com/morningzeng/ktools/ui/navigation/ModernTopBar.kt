@@ -11,8 +11,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.ProfileData
 import com.morningzeng.ktools.model.TopBarTitleData
 import com.morningzeng.ktools.ui.theme.AnimationDurations
@@ -90,7 +92,7 @@ fun ModernTopBar(
             if (onSaveClick != null) {
                 TextButton(onClick = onSaveClick) {
                     Text(
-                        text = "保存",
+                        text = stringResource(R.string.action_save),
                         color = MaterialTheme.colorScheme.primary
                     )
                 }

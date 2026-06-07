@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.enums.DrawerNavigationEnum
+import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
 import com.morningzeng.ktools.model.seal.SyncState
@@ -118,7 +118,7 @@ fun SyncView(
         pendingAction = null
     }
 
-    val syncTitle = stringResource(DrawerNavigationEnum.Sync.titleRes)
+    val syncTitle = stringResource(Route.Sync.titleRes)
     LaunchedEffect(Unit) {
         mainViewModel.modifyTopBarTitle(syncTitle)
     }
