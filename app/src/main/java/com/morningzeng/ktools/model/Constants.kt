@@ -2,6 +2,7 @@ package com.morningzeng.ktools.model
 
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 
 /**
@@ -59,6 +60,29 @@ object Constants {
         val emailKey = stringPreferencesKey("profile_email")
         val signatureKey = stringPreferencesKey("profile_signature")
         val avatarUriKey = stringPreferencesKey("profile_avatar_uri")
+    }
+
+    /**
+     * AI 服务配置相关常量
+     */
+    object AI {
+        /** EncryptedSharedPreferences 文件名 */
+        const val PREF_NAME = "k_tools_ai_keys"
+
+        /** AI 功能启用状态 */
+        val enabledKey = booleanPreferencesKey("ai_enabled")
+
+        /** 自动选择最优服务 */
+        val autoSelectKey = booleanPreferencesKey("ai_auto_select")
+
+        /** 测试间隔（小时） */
+        val testIntervalKey = longPreferencesKey("ai_test_interval_hours")
+
+        /** 已配置的服务列表（JSON 序列化） */
+        val configsKey = stringPreferencesKey("ai_configs")
+
+        /** 已缓存的模型列表（JSON 序列化，Map<ProviderName, List<ModelId>>） */
+        val cachedModelsKey = stringPreferencesKey("ai_cached_models")
     }
 
     /**

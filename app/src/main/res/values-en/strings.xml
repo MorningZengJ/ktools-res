@@ -668,4 +668,51 @@
     <string name="profile_avatar_deleted">Avatar deleted</string>
     <string name="profile_save_success">Saved successfully</string>
     <string name="profile_nickname_empty">Nickname cannot be empty</string>
+
+    <!-- AI Settings -->
+    <string name="settings_ai_service">AI Service Config</string>
+    <string name="settings_ai_enabled">Enable AI</string>
+    <string name="settings_ai_enabled_description">Enable AI-powered features like holiday reminder copywriting</string>
+    <string name="settings_ai_auto_select">Auto-select Best Service</string>
+    <string name="settings_ai_auto_select_description">Automatically select the best available AI service by priority</string>
+    <string name="settings_ai_configured_services">Configured Services</string>
+    <string name="settings_ai_add_service">Add Service</string>
+    <string name="settings_ai_test_all">Test All</string>
+    <string name="settings_ai_test_connection">Test Connection</string>
+    <string name="settings_ai_testing">Testing…</string>
+    <string name="settings_ai_test_success">Available (%1$dms)</string>
+    <string name="settings_ai_test_failed">Unavailable</string>
+    <string name="settings_ai_not_tested">Not tested</string>
+    <string name="settings_ai_edit_service">Edit AI Service</string>
+    <string name="settings_ai_provider">Provider</string>
+    <string name="settings_ai_api_key">API Key</string>
+    <string name="settings_ai_base_url">Base URL</string>
+    <string name="settings_ai_model">Model</string>
+    <string name="settings_ai_no_services">No AI services configured</string>
+    <string name="settings_ai_international_providers">International</string>
+    <string name="settings_ai_domestic_providers">Domestic</string>
+    <string name="settings_ai_drag_handle">Drag to reorder</string>
+    <string name="settings_ai_edit">Edit</string>
+    <string name="settings_ai_delete">Delete</string>
+    <string name="settings_ai_close">Close</string>
+    <string name="settings_ai_cancel">Cancel</string>
+    <string name="settings_ai_save">Save</string>
+    <string name="settings_ai_add">Add</string>
+    <string name="settings_ai_show_key">Show Key</string>
+    <string name="settings_ai_hide_key">Hide Key</string>
+    <string name="settings_ai_fetch_models">Fetch Models</string>
+    <string name="settings_ai_fetching_models">Fetching…</string>
+    <string name="settings_ai_fetch_models_failed">Fetch failed: %s</string>
+    <string name="settings_ai_no_models">No models available</string>
+    <string name="settings_ai_select_model">Select Model</string>
+
+    <!-- AI Provider Names -->
+    <string name="ai_provider_openai">OpenAI</string>
+    <string name="ai_provider_anthropic">Anthropic</string>
+    <string name="ai_provider_gemini">Google Gemini</string>
+    <string name="ai_provider_deepseek">DeepSeek</string>
+    <string name="ai_provider_qwen">Qwen</string>
+    <string name="ai_provider_wenxin">Wenxin</string>
+    <string name="ai_provider_kimi">Kimi</string>
+    <string name="ai_provider_custom">Custom</string>
 </resources>

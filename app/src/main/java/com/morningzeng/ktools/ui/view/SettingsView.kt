@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
+import com.morningzeng.ktools.enums.AIProvider
 import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.compose.AppCard
@@ -34,9 +35,12 @@ import com.morningzeng.ktools.ui.compose.TagChip
 import com.morningzeng.ktools.ui.compose.TagSelectionDialog
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.ui.view.settings.AboutCard
+import com.morningzeng.ktools.ui.view.settings.AISettingsCard
+import com.morningzeng.ktools.ui.view.settings.AIServiceEditDialog
 import com.morningzeng.ktools.ui.view.settings.NotificationSettingsCard
 import com.morningzeng.ktools.ui.view.settings.SettingsSwitchRow
 import com.morningzeng.ktools.ui.view.settings.ThemeSettingsCard
+import com.morningzeng.ktools.vm.AISettingsViewModel
 import com.morningzeng.ktools.vm.ExportState
 import com.morningzeng.ktools.vm.ImportState
 import com.morningzeng.ktools.vm.MainViewModel
@@ -52,7 +56,8 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun SettingsView(
-    settingsViewModel: SettingsViewModel = hiltViewModel()
+    settingsViewModel: SettingsViewModel = hiltViewModel(),
+    aiSettingsViewModel: AISettingsViewModel = hiltViewModel()
 ) {
     val mainViewModel: MainViewModel = hiltViewModel()
     val context = LocalContext.current
@@ -71,6 +76,20 @@ fun SettingsView(
     val chineseFestivalTags by settingsViewModel.chineseFestivalTags.collectAsState()
     val reminderHour by settingsViewModel.reminderHour.collectAsState()
     val advanceDays by settingsViewModel.advanceDays.collectAsState()
+
+    // AI 设置状态
+    val aiIsEnabled by aiSettingsViewModel.isEnabled.collectAsState()
+    val aiConfigs by aiSettingsViewModel.configs.collectAsState()
+    val aiTestStates by aiSettingsViewModel.testStates.collectAsState()
+    val aiAutoSelect by aiSettingsViewModel.autoSelect.collectAsState()
+    val aiShowEditDialog by aiSettingsViewModel.showEditDialog.collectAsState()
+    val aiIsNewService by aiSettingsViewModel.isNewService.collectAsState()
+    val aiEditingProvider by aiSettingsViewModel.editingProvider.collectAsState()
+    val aiEditingKey by aiSettingsViewModel.editingKey.collectAsState()
+    val aiEditingBaseUrl by aiSettingsViewModel.editingBaseUrl.collectAsState()
+    val aiEditingModel by aiSettingsViewModel.editingModel.collectAsState()
+    val aiEditingTestState by aiSettingsViewModel.editingTestState.collectAsState()
+    val aiModelLoadState by aiSettingsViewModel.modelLoadState.collectAsState()
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -132,7 +151,7 @@ fun SettingsView(
     // 瀑布入场动画控制
     var visibleSectionCount by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
-        repeat(5) { index ->
+        repeat(6) { index ->
             delay(60L)
             visibleSectionCount = index + 1
         }
@@ -201,8 +220,26 @@ fun SettingsView(
                 )
             }
 
-            // 数据管理卡片
+            // AI 设置卡片
             SettingsSection(visible = visibleSectionCount > 3) {
+                AISettingsCard(
+                    isEnabled = aiIsEnabled,
+                    onEnabledChanged = { aiSettingsViewModel.setEnabled(it) },
+                    configs = aiConfigs,
+                    testStates = aiTestStates,
+                    onReorder = { aiSettingsViewModel.reorderConfigs(it) },
+                    onAddService = { aiSettingsViewModel.addService(it) },
+                    onRemoveService = { aiSettingsViewModel.removeService(it) },
+                    onEditService = { aiSettingsViewModel.startEditService(it) },
+                    onTestService = { aiSettingsViewModel.testConnection(it) },
+                    onTestAll = { aiSettingsViewModel.testAllConnections() },
+                    autoSelect = aiAutoSelect,
+                    onAutoSelectChanged = { aiSettingsViewModel.setAutoSelect(it) }
+                )
+            }
+
+            // 数据管理卡片
+            SettingsSection(visible = visibleSectionCount > 4) {
                 DataManagementCard(
                     exportState = exportState,
                     importState = importState,
@@ -218,7 +255,7 @@ fun SettingsView(
             }
 
             // 关于卡片
-            SettingsSection(visible = visibleSectionCount > 4) {
+            SettingsSection(visible = visibleSectionCount > 5) {
                 AboutCard()
             }
 
@@ -231,6 +268,31 @@ fun SettingsView(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(16.dp)
+        )
+    }
+
+    // AI 服务编辑对话框
+    if (aiShowEditDialog) {
+        val availableProviders = AIProvider.entries.filter { provider ->
+            aiConfigs.none { it.provider == provider }
+        }
+        AIServiceEditDialog(
+            isNewService = aiIsNewService,
+            availableProviders = availableProviders,
+            selectedProvider = aiEditingProvider,
+            onProviderSelected = { aiSettingsViewModel.updateEditingProvider(it) },
+            apiKey = aiEditingKey,
+            onApiKeyChanged = { aiSettingsViewModel.updateEditingKey(it) },
+            baseUrl = aiEditingBaseUrl,
+            onBaseUrlChanged = { aiSettingsViewModel.updateEditingBaseUrl(it) },
+            model = aiEditingModel,
+            onModelChanged = { aiSettingsViewModel.updateEditingModel(it) },
+            modelLoadState = aiModelLoadState,
+            onFetchModels = { aiSettingsViewModel.fetchModels() },
+            testState = aiEditingTestState,
+            onTestConnection = { aiSettingsViewModel.testEditingConnection() },
+            onSave = { aiSettingsViewModel.saveEditingConfig() },
+            onDismiss = { aiSettingsViewModel.dismissEditDialog() }
         )
     }
 }

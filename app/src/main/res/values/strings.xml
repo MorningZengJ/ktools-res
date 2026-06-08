@@ -689,4 +689,51 @@
     <string name="profile_avatar_deleted">头像已删除</string>
     <string name="profile_save_success">保存成功</string>
     <string name="profile_nickname_empty">昵称不能为空</string>
+
+    <!-- AI Settings -->
+    <string name="settings_ai_service">AI 服务配置</string>
+    <string name="settings_ai_enabled">启用 AI 功能</string>
+    <string name="settings_ai_enabled_description">开启后可使用 AI 生成节假日提醒文案等功能</string>
+    <string name="settings_ai_auto_select">自动选择最优服务</string>
+    <string name="settings_ai_auto_select_description">按优先级自动选择可用的 AI 服务</string>
+    <string name="settings_ai_configured_services">已配置的服务</string>
+    <string name="settings_ai_add_service">添加服务</string>
+    <string name="settings_ai_test_all">测试全部</string>
+    <string name="settings_ai_test_connection">测试连接</string>
+    <string name="settings_ai_testing">测试中…</string>
+    <string name="settings_ai_test_success">可用 (%1$dms)</string>
+    <string name="settings_ai_test_failed">不可用</string>
+    <string name="settings_ai_not_tested">未测试</string>
+    <string name="settings_ai_edit_service">编辑 AI 服务</string>
+    <string name="settings_ai_provider">服务商</string>
+    <string name="settings_ai_api_key">API Key</string>
+    <string name="settings_ai_base_url">Base URL</string>
+    <string name="settings_ai_model">模型</string>
+    <string name="settings_ai_no_services">未配置 AI 服务</string>
+    <string name="settings_ai_international_providers">国际服务商</string>
+    <string name="settings_ai_domestic_providers">国内服务商</string>
+    <string name="settings_ai_drag_handle">拖拽排序</string>
+    <string name="settings_ai_edit">编辑</string>
+    <string name="settings_ai_delete">删除</string>
+    <string name="settings_ai_close">关闭</string>
+    <string name="settings_ai_cancel">取消</string>
+    <string name="settings_ai_save">保存</string>
+    <string name="settings_ai_add">添加</string>
+    <string name="settings_ai_show_key">显示 Key</string>
+    <string name="settings_ai_hide_key">隐藏 Key</string>
+    <string name="settings_ai_fetch_models">获取模型列表</string>
+    <string name="settings_ai_fetching_models">获取中…</string>
+    <string name="settings_ai_fetch_models_failed">获取失败：%s</string>
+    <string name="settings_ai_no_models">无可用模型</string>
+    <string name="settings_ai_select_model">选择模型</string>
+
+    <!-- AI Provider Names -->
+    <string name="ai_provider_openai">OpenAI</string>
+    <string name="ai_provider_anthropic">Anthropic</string>
+    <string name="ai_provider_gemini">Google Gemini</string>
+    <string name="ai_provider_deepseek">DeepSeek</string>
+    <string name="ai_provider_qwen">通义千问</string>
+    <string name="ai_provider_wenxin">文心一言</string>
+    <string name="ai_provider_kimi">Kimi</string>
+    <string name="ai_provider_custom">自定义</string>
 </resources>
