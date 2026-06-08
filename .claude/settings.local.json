@@ -36,7 +36,17 @@
       "WebSearch",
       "WebFetch(domain:github.com)",
       "WebFetch(domain:central.sonatype.com)",
-      "WebFetch(domain:mvnrepository.com)"
+      "WebFetch(domain:mvnrepository.com)",
+      "Bash(./gradlew testDebugUnitTest)",
+      "Bash(./gradlew :app:compileDebugKotlin)",
+      "Bash(adb -s QV780EEW9H install -r app/build/outputs/apk/debug/app-debug.apk)",
+      "Bash(adb -s QV780EEW9H shell am start -n com.morningzeng.ktools/.MainActivity)",
+      "Bash(adb -s QV780EEW9H logcat -c)",
+      "Bash(adb -s RFGYB3E19AX install -r app/build/outputs/apk/debug/app-debug.apk)",
+      "Bash(adb -s RFGYB3E19AX shell am start -n com.morningzeng.ktools/.MainActivity)",
+      "Bash(./gradlew compileDebugKotlin)",
+      "mcp__codegraph__codegraph_files",
+      "mcp__codegraph__codegraph_explore"
     ]
   }
 }
