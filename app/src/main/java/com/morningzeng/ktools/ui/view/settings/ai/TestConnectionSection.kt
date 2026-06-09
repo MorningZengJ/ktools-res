@@ -51,7 +51,7 @@ fun TestConnectionSection(
         shape = RoundedCornerShape(Dimens.radiusMd),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
         border = androidx.compose.foundation.BorderStroke(
-            0.5.dp,
+            Dimens.spacingHairline,
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
         )
     ) {
@@ -80,8 +80,8 @@ fun TestConnectionSection(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(14.dp),
-                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(Dimens.iconTiny),
+                                strokeWidth = Dimens.progressIndicatorStrokeWidthSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
@@ -97,7 +97,7 @@ fun TestConnectionSection(
                             Icon(
                                 Icons.Outlined.PlayArrow,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(Dimens.iconXs)
                             )
                             Text(
                                 text = stringResource(R.string.settings_ai_test_connection),
@@ -141,7 +141,7 @@ fun TestConnectionSection(
                             Icon(
                                 Icons.Outlined.CheckCircle,
                                 contentDescription = null,
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(Dimens.iconTiny),
                                 tint = MaterialTheme.colorScheme.tertiary
                             )
                             Text(
@@ -163,11 +163,11 @@ fun TestConnectionSection(
                             Icon(
                                 Icons.Outlined.Info,
                                 contentDescription = null,
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(Dimens.iconTiny),
                                 tint = MaterialTheme.colorScheme.error
                             )
                             Text(
-                                text = state.message,
+                                text = stringResource(state.messageRes, *state.args.toTypedArray()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
                                 maxLines = 1

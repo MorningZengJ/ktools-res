@@ -114,7 +114,7 @@ fun TagHolidayListView(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = if (isSelectionMode) 56.dp else 0.dp)
+                    .padding(top = if (isSelectionMode) Dimens.spacing3xl else 0.dp)
             ) {
                 // 顶部标签信息栏
                 TagInfoHeader(
@@ -143,7 +143,7 @@ fun TagHolidayListView(
                             start = Dimens.spacingMd,
                             end = Dimens.spacingMd,
                             top = Dimens.spacingSm,
-                            bottom = 100.dp
+                            bottom = Dimens.spacingFabBottom
                         ),
                         verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
                     ) {
@@ -173,12 +173,7 @@ fun TagHolidayListView(
                                     onToggle = { viewModel.toggleSelection(holiday.id) }
                                 ) {
                                     val tags = holidayTagsMap[holiday.id] ?: emptyList()
-                                    val distance = viewModel.calendarService.calculateDistance(
-                                        holiday.year, holiday.month, holiday.day,
-                                        holiday.calendarType, holiday.repeatType,
-                                        holiday.repeatInterval, holiday.dayOfWeek,
-                                        holiday.repeatCount
-                                    )
+                                    val distance = viewModel.calculateDistance(holiday)
                                     val (dateLine, contextLine) = viewModel.getDescriptionPair(holiday)
                                     TagHolidayCardContent(
                                         holiday = holiday,

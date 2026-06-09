@@ -19,16 +19,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.seal.AppTransferState
 import com.morningzeng.ktools.ui.theme.Dimens
 
 /**
- * 传输结果 BottomSheet
+ * 传输结果 BottomSheet 内容
  *
+ * @param transferState 传输状态
+ * @param lastReceivedFiles 最后接收的文件列表
+ * @param onInstallAll 安装全部回调
+ * @param onInstallSingle 安装单个回调
+ * @param onDone 完成回调
  * @author Morning Zeng
- * @since 2026-06-05
+ * @since 2026-06-09
  */
 @Composable
 fun TransferResultSheet(

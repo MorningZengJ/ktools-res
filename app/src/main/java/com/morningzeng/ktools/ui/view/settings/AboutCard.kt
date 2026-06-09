@@ -45,7 +45,7 @@ fun AboutCard() {
         ) {
             Box(
                 modifier = Modifier
-                    .size(72.dp)
+                    .size(Dimens.iconXxxl)
                     .shadow(
                         elevation = Dimens.cardElevationLow,
                         shape = RoundedCornerShape(Dimens.radiusLg),
@@ -59,7 +59,7 @@ fun AboutCard() {
                 Image(
                     painter = painterResource(R.mipmap.ic_launcher_foreground),
                     contentDescription = null,
-                    modifier = Modifier.size(56.dp)
+                    modifier = Modifier.size(Dimens.iconXxl)
                 )
             }
 

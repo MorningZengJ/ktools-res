@@ -112,7 +112,7 @@ fun SwipeItem(
                     .align(Alignment.CenterEnd)
                     .requiredWidth(endActionWidth)
                     .requiredHeight(height.value)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(Dimens.radiusLg))
                     .background(MaterialTheme.colorScheme.error),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
@@ -125,7 +125,7 @@ fun SwipeItem(
                         Icons.Outlined.Edit,
                         contentDescription = stringResource(R.string.cd_edit),
                         tint = Color.White,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(Dimens.iconMd)
                     )
                 }
                 IconButton(
@@ -136,7 +136,7 @@ fun SwipeItem(
                         Icons.Outlined.Delete,
                         contentDescription = stringResource(R.string.cd_delete),
                         tint = Color.White,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(Dimens.iconMd)
                     )
                 }
             }

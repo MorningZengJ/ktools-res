@@ -44,7 +44,7 @@ fun HolidaySearchBar(
     var isFocused by remember { mutableStateOf(false) }
 
     val elevation by animateDpAsState(
-        targetValue = if (isFocused) 2.dp else 0.dp,
+        targetValue = if (isFocused) Dimens.cardElevationLow else 0.dp,
         animationSpec = tween(200),
         label = "search_elevation"
     )

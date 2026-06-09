@@ -70,10 +70,10 @@ fun AvatarMenu(
         // 头像按钮
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(Dimens.cardIconContainerSize)
                 .clip(CircleShape)
                 .border(
-                    width = 1.5.dp,
+                    width = Dimens.dividerThick,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
                     shape = CircleShape
                 )
@@ -99,7 +99,7 @@ fun AvatarMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             modifier = Modifier
-                .width(220.dp)
+                .width(Dimens.settingsHeaderHeight)
                 .clip(RoundedCornerShape(Dimens.radiusLg))
         ) {
             // 菜单头部：用户信息（可点击跳转个人信息）
@@ -115,7 +115,7 @@ fun AvatarMenu(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
+                            .size(Dimens.avatarSize)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primaryContainer)
                     ) {

@@ -112,10 +112,10 @@ internal fun AIServiceEditDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
-                .heightIn(max = 600.dp),
+                .heightIn(max = Dimens.dialogMaxHeight),
             shape = RoundedCornerShape(Dimens.radiusXl),
             color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
+            tonalElevation = Dimens.cardElevationDialog
         ) {
             Column(
                 modifier = Modifier
@@ -273,7 +273,7 @@ private fun ProviderSelector(
             onDismissRequest = { expanded = false },
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 360.dp)
+                .heightIn(max = Dimens.dropdownMaxHeight)
         ) {
             // 国际服务商
             val international = providers.filter { !it.isDomestic }
@@ -299,7 +299,7 @@ private fun ProviderSelector(
                 Spacer(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(1.dp)
+                        .height(Dimens.dividerHeight)
                         .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                 )
             }
@@ -481,7 +481,10 @@ private fun ModelField(
         (modelLoadState as? AIModelLoadState.Success)?.models ?: emptyList()
     }
     val isLoading = modelLoadState is AIModelLoadState.Loading
-    val errorMessage = (modelLoadState as? AIModelLoadState.Error)?.message
+    val errorState = modelLoadState as? AIModelLoadState.Error
+    val errorMessage = errorState?.let {
+        stringResource(it.messageRes, *it.args.toTypedArray())
+    }
 
     // 区分"用户正在输入"和"已选择/初始值"
     var userInput by remember { mutableStateOf("") }
@@ -545,7 +548,7 @@ private fun ModelField(
                     onDismissRequest = { expanded = false },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 360.dp)
+                        .heightIn(max = Dimens.dropdownMaxHeight)
                 ) {
                     filteredModels.forEach { modelId ->
                         DropdownMenuItem(
@@ -627,7 +630,7 @@ private fun TestConnectionSection(
         shape = RoundedCornerShape(Dimens.radiusMd),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
         border = androidx.compose.foundation.BorderStroke(
-            0.5.dp,
+            Dimens.spacingHairline,
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
         )
     ) {
@@ -656,7 +659,7 @@ private fun TestConnectionSection(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(Dimens.iconTiny),
                                 strokeWidth = Dimens.spacingXxs,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -717,7 +720,7 @@ private fun TestConnectionSection(
                             Icon(
                                 Icons.Outlined.CheckCircle,
                                 contentDescription = null,
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(Dimens.iconTiny),
                                 tint = MaterialTheme.colorScheme.tertiary
                             )
                             Text(
@@ -739,11 +742,11 @@ private fun TestConnectionSection(
                             Icon(
                                 Icons.Outlined.Info,
                                 contentDescription = null,
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(Dimens.iconTiny),
                                 tint = MaterialTheme.colorScheme.error
                             )
                             Text(
-                                text = state.message,
+                                text = stringResource(state.messageRes, *state.args.toTypedArray()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
                                 maxLines = 1

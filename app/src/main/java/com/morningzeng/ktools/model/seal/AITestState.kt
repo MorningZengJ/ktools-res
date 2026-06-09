@@ -1,5 +1,7 @@
 package com.morningzeng.ktools.model.seal
 
+import androidx.annotation.StringRes
+
 /**
  * AI 连接测试状态
  *
@@ -17,7 +19,10 @@ sealed class AITestState {
     data class Success(val latencyMs: Long) : AITestState()
 
     /** 测试失败 */
-    data class Error(val message: String) : AITestState()
+    data class Error(
+        @StringRes val messageRes: Int,
+        val args: List<Any> = emptyList()
+    ) : AITestState()
 }
 
 /**
@@ -37,5 +42,8 @@ sealed class AIModelLoadState {
     data class Success(val models: List<String>) : AIModelLoadState()
 
     /** 加载失败 */
-    data class Error(val message: String) : AIModelLoadState()
+    data class Error(
+        @StringRes val messageRes: Int,
+        val args: List<Any> = emptyList()
+    ) : AIModelLoadState()
 }

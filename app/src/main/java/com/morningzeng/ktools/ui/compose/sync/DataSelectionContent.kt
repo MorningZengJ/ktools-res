@@ -518,10 +518,11 @@ fun SyncConfirmButton(
 /**
  * 格式化节假日副标题
  */
+@Composable
 private fun formatHolidaySubtitle(holiday: Holiday, tagNames: List<String>): String {
     val dateStr = buildString {
         if (holiday.calendarType == com.morningzeng.ktools.enums.CalendarType.LUNAR) {
-            append("农历")
+            append(stringResource(R.string.sync_lunar_prefix_short))
         }
         val parts = mutableListOf<String>()
         holiday.year?.let { parts.add("%04d".format(it)) }

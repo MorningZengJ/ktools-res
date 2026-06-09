@@ -139,7 +139,7 @@ fun HolidayView(
         PullToRefreshBox(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = if (isSelectionMode) 56.dp else 0.dp),
+                .padding(top = if (isSelectionMode) Dimens.spacing3xl else 0.dp),
             state = pullRefreshState,
             isRefreshing = refreshing,
             onRefresh = { viewModel.refresh() }
@@ -150,7 +150,7 @@ fun HolidayView(
                     start = Dimens.spacingMd,
                     end = Dimens.spacingMd,
                     top = Dimens.spacingSm,
-                    bottom = 100.dp
+                    bottom = Dimens.spacingFabBottom
                 ),
                 verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
             ) {
@@ -216,7 +216,7 @@ fun HolidayView(
                     ) {
                         val tags = holidayTagsMap[holiday.id] ?: emptyList()
                         val (dateLine, contextLine) = viewModel.getDescriptionPair(holiday)
-                        val distance = viewModel.calendarService.calculateDistance(
+                        val distance = viewModel.calculateDistance(
                             holiday.year, holiday.month, holiday.day,
                             holiday.calendarType, holiday.repeatType,
                             holiday.repeatInterval, holiday.dayOfWeek,
@@ -277,7 +277,7 @@ fun HolidayView(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 80.dp)
+                .padding(bottom = Dimens.spacingBottomBar)
         )
     }
 

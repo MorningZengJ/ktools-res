@@ -38,7 +38,7 @@ class TagHolidayListViewModel @Inject constructor(
     private val holidayRepository: HolidayRepository,
     private val tagRepository: TagRepository,
     private val preferencesRepository: PreferencesRepository,
-    val calendarService: CalendarService
+    private val calendarService: CalendarService
 ) : AndroidViewModel(application) {
 
     companion object {

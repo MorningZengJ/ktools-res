@@ -728,6 +728,17 @@
     <string name="settings_ai_no_models">无可用模型</string>
     <string name="settings_ai_select_model">选择模型</string>
 
+    <!-- AI Error Messages -->
+    <string name="ai_error_invalid_key">API Key 无效</string>
+    <string name="ai_error_rate_limited">请求过于频繁</string>
+    <string name="ai_error_connection_timeout">连接超时</string>
+    <string name="ai_error_unknown_host">无法解析主机</string>
+    <string name="ai_error_connection_refused">连接被拒绝</string>
+    <string name="ai_error_unknown">未知错误</string>
+    <string name="ai_error_no_model">无可用模型</string>
+    <string name="ai_error_response_empty">响应体为空</string>
+    <string name="ai_error_service_return">服务返回 %d</string>
+
     <!-- AI Provider Names -->
     <string name="ai_provider_openai">OpenAI</string>
     <string name="ai_provider_anthropic">Anthropic</string>

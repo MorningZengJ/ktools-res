@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import com.morningzeng.ktools.ui.theme.PresetColors
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,12 +53,7 @@ fun ColorPickerDialog(
     onConfirm: (Color) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val presetColors = listOf(
-        Color(0xFFC4704B), Color(0xFF4A7FB5), Color(0xFF5E8C6A), Color(0xFF8B7EC8),
-        Color(0xFFD4726A), Color(0xFF6B7B8D), Color(0xFFE57373), Color(0xFFFF8A65),
-        Color(0xFFFFD54F), Color(0xFF81C784), Color(0xFF4FC3F7), Color(0xFF7986CB),
-        Color(0xFFBA68C8), Color(0xFFF06292), Color(0xFFA1887F), Color(0xFF90A4AE),
-    )
+    val presetColors = PresetColors
 
     var selectedColor by remember { mutableStateOf(currentColor) }
 
@@ -82,13 +78,13 @@ fun ColorPickerDialog(
                         val isSelected = selectedColor == color
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(Dimens.cardIconContainerSize)
                                 .clip(CircleShape)
                                 .background(color)
                                 .then(
                                     if (isSelected) {
                                         Modifier.border(
-                                            width = 3.dp,
+                                            width = Dimens.borderThick,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             shape = CircleShape
                                         )
@@ -104,7 +100,7 @@ fun ColorPickerDialog(
                                     imageVector = Icons.Filled.Done,
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(Dimens.iconSm)
                                 )
                             }
                         }

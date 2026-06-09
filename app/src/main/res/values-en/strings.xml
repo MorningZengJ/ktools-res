@@ -707,6 +707,17 @@
     <string name="settings_ai_no_models">No models available</string>
     <string name="settings_ai_select_model">Select Model</string>
 
+    <!-- AI Error Messages -->
+    <string name="ai_error_invalid_key">Invalid API Key</string>
+    <string name="ai_error_rate_limited">Rate limited</string>
+    <string name="ai_error_connection_timeout">Connection timeout</string>
+    <string name="ai_error_unknown_host">Unknown host</string>
+    <string name="ai_error_connection_refused">Connection refused</string>
+    <string name="ai_error_unknown">Unknown error</string>
+    <string name="ai_error_no_model">No available model</string>
+    <string name="ai_error_response_empty">Empty response body</string>
+    <string name="ai_error_service_return">Service returned %d</string>
+
     <!-- AI Provider Names -->
     <string name="ai_provider_openai">OpenAI</string>
     <string name="ai_provider_anthropic">Anthropic</string>

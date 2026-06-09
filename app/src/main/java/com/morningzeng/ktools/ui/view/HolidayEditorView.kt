@@ -171,16 +171,16 @@ fun HolidayEditorView(
                             // 年周期：显示日期选择器
                             CalendarPickerDialog(
                                 holiday = holiday,
-                                toDateString = viewModel.calendarService::toDateString,
-                                toSolarAndLunarString = viewModel.calendarService::toSolarAndLunarString
+                                toDateString = viewModel::toDateString,
+                                toSolarAndLunarString = viewModel::toSolarAndLunarString
                             ) { }
                         }
                         RepeatType.MONTHLY -> {
                             // 月周期：显示日期选择器（只需要 day）
                             CalendarPickerDialog(
                                 holiday = holiday,
-                                toDateString = viewModel.calendarService::toDateString,
-                                toSolarAndLunarString = viewModel.calendarService::toSolarAndLunarString
+                                toDateString = viewModel::toDateString,
+                                toSolarAndLunarString = viewModel::toSolarAndLunarString
                             ) { }
                         }
                         RepeatType.WEEKLY -> {
@@ -202,8 +202,8 @@ fun HolidayEditorView(
                             // 自定义周期：显示日期选择器 + 天数输入
                             CalendarPickerDialog(
                                 holiday = holiday,
-                                toDateString = viewModel.calendarService::toDateString,
-                                toSolarAndLunarString = viewModel.calendarService::toSolarAndLunarString
+                                toDateString = viewModel::toDateString,
+                                toSolarAndLunarString = viewModel::toSolarAndLunarString
                             ) { }
 
                             Spacer(modifier = Modifier.height(Dimens.spacingMd))
@@ -244,7 +244,7 @@ fun HolidayEditorView(
                         onDismissRequest = { pendingTagName = null },
                         title = { Text(stringResource(R.string.tag_create_title)) },
                         text = {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Dimens.spacingSmMd)) {
                                 Text(
                                     text = stringResource(R.string.tag_create_hint) + ": $tagName",
                                     style = MaterialTheme.typography.bodyMedium
@@ -255,7 +255,7 @@ fun HolidayEditorView(
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(Dimens.spacingXs))
                                     com.morningzeng.ktools.ui.compose.TagTypeSelector(
                                         selectedType = selectedType,
                                         onTypeSelected = { selectedType = it }
@@ -340,7 +340,7 @@ fun HolidayEditorView(
                 )
 
                 // 底部间距
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(Dimens.spacingXl))
             }
         }
         }

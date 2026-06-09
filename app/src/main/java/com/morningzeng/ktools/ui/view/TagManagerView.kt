@@ -123,7 +123,7 @@ fun TagManagerView(
             PullToRefreshBox(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = if (isSelectionMode) 56.dp else 0.dp),
+                    .padding(top = if (isSelectionMode) Dimens.spacing3xl else 0.dp),
                 state = pullRefreshState,
                 isRefreshing = refreshing,
                 onRefresh = { viewModel.refresh() }
@@ -134,7 +134,7 @@ fun TagManagerView(
                         start = Dimens.spacingMd,
                         end = Dimens.spacingMd,
                         top = Dimens.spacingSm,
-                        bottom = 100.dp
+                        bottom = Dimens.spacingFabBottom
                     ),
                     verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
                 ) {
@@ -413,7 +413,7 @@ private fun TagEditDialog(
         title = { Text(title) },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(Dimens.spacingSmMd)
             ) {
                 OutlinedTextField(
                     value = name,
@@ -431,7 +431,7 @@ private fun TagEditDialog(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(Dimens.spacingXs))
                     TagTypeSelector(
                         selectedType = selectedType,
                         onTypeSelected = { selectedType = it }

@@ -2,6 +2,7 @@ package com.morningzeng.ktools.vm
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.AIProvider
 import com.morningzeng.ktools.model.dto.AIServiceConfigDTO
 import com.morningzeng.ktools.model.seal.AIModelLoadState
@@ -214,14 +215,14 @@ class AISettingsViewModel @Inject constructor(
             _modelLoadState.value = try {
                 val models = aiService.fetchModels(provider, key, baseUrl)
                 if (models.isEmpty()) {
-                    AIModelLoadState.Error("无可用模型")
+                    AIModelLoadState.Error(R.string.ai_error_no_model)
                 } else {
                     // 持久化缓存
                     aiServiceRepository.saveCachedModels(provider, models)
                     AIModelLoadState.Success(models)
                 }
             } catch (e: Exception) {
-                AIModelLoadState.Error(e.message ?: "未知错误")
+                AIModelLoadState.Error(R.string.ai_error_unknown)
             }
         }
     }

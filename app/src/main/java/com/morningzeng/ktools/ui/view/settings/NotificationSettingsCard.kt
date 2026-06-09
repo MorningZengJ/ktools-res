@@ -89,7 +89,7 @@ private fun ReminderTimeSelector(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Medium
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(Dimens.spacingXxs))
             Text(
                 text = stringResource(R.string.settings_reminder_time_description),
                 style = MaterialTheme.typography.bodySmall,
@@ -193,7 +193,7 @@ private fun AdvanceDaysSelector(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Medium
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(Dimens.spacingXxs))
             Text(
                 text = stringResource(R.string.settings_advance_days_description),
                 style = MaterialTheme.typography.bodySmall,

@@ -1,5 +1,7 @@
 package com.morningzeng.ktools.service
 
+import com.morningzeng.ktools.R
+import com.morningzeng.ktools.di.annotations.TestOkHttpClient
 import com.morningzeng.ktools.enums.AIProvider
 import com.morningzeng.ktools.model.dto.AIServiceConfigDTO
 import com.morningzeng.ktools.model.seal.AITestState
@@ -23,20 +25,9 @@ import javax.inject.Singleton
 @Singleton
 class AIService @Inject constructor(
     private val okHttpClient: OkHttpClient,
+    @TestOkHttpClient private val testClient: OkHttpClient,
     private val aiServiceRepository: AIServiceRepository
 ) {
-    companion object {
-        /** 测试超时时间（秒） */
-        private const val TEST_TIMEOUT_SECONDS = 10L
-
-        /** 测试超时客户端 */
-        private val testClient by lazy {
-            OkHttpClient.Builder()
-                .connectTimeout(TEST_TIMEOUT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
-                .readTimeout(TEST_TIMEOUT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
-                .build()
-        }
-    }
 
     /**
      * 测试指定服务商的连接
@@ -60,19 +51,19 @@ class AIService @Inject constructor(
             response.use { resp ->
                 when (resp.code) {
                     200 -> AITestState.Success(latencyMs)
-                    401, 403 -> AITestState.Error("API Key 无效")
-                    429 -> AITestState.Error("请求过于频繁")
-                    else -> AITestState.Error("服务返回 ${resp.code}")
+                    401, 403 -> AITestState.Error(R.string.ai_error_invalid_key)
+                    429 -> AITestState.Error(R.string.ai_error_rate_limited)
+                    else -> AITestState.Error(R.string.ai_error_service_return, listOf(resp.code))
                 }
             }
         } catch (e: java.net.SocketTimeoutException) {
-            AITestState.Error("连接超时")
+            AITestState.Error(R.string.ai_error_connection_timeout)
         } catch (e: java.net.UnknownHostException) {
-            AITestState.Error("无法解析主机")
+            AITestState.Error(R.string.ai_error_unknown_host)
         } catch (e: java.net.ConnectException) {
-            AITestState.Error("连接被拒绝")
+            AITestState.Error(R.string.ai_error_connection_refused)
         } catch (e: Exception) {
-            AITestState.Error(e.message ?: "未知错误")
+            AITestState.Error(R.string.ai_error_unknown)
         }
     }
 
@@ -99,7 +90,7 @@ class AIService @Inject constructor(
         return configs.map { config ->
             val key = aiServiceRepository.getKey(config.provider)
             if (key.isNullOrBlank()) {
-                config.provider to AITestState.Error("未配置 API Key")
+                config.provider to AITestState.Error(R.string.ai_error_invalid_key)
             } else {
                 config.provider to testAndUpdateConfig(config.provider, key, config.baseUrl)
             }

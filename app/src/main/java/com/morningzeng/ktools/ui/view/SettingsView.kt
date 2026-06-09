@@ -260,14 +260,14 @@ fun SettingsView(
             }
 
             // 底部间距
-            Spacer(modifier = Modifier.height(80.dp))
+            Spacer(modifier = Modifier.height(Dimens.spacingBottomBar))
         }
 
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(16.dp)
+                .padding(Dimens.spacingMd)
         )
     }
 

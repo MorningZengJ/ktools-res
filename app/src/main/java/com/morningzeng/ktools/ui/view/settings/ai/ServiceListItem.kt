@@ -95,12 +95,12 @@ fun ServiceListItem(
             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         border = if (isDragged)
             androidx.compose.foundation.BorderStroke(
-                1.5.dp,
+                Dimens.dividerThick,
                 MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
             )
         else
             androidx.compose.foundation.BorderStroke(
-                0.5.dp,
+                Dimens.spacingHairline,
                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
             )
     ) {
@@ -124,7 +124,7 @@ fun ServiceListItem(
             Box(
                 modifier = Modifier
                     .padding(horizontal = Dimens.spacingSm)
-                    .size(24.dp)
+                    .size(Dimens.iconMd)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
@@ -224,7 +224,7 @@ fun TestStatusIndicator(
             is AITestState.Testing -> {
                 CircularProgressIndicator(
                     modifier = Modifier.size(Dimens.iconSm),
-                    strokeWidth = 2.dp,
+                    strokeWidth = Dimens.progressIndicatorStrokeWidthSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
@@ -243,7 +243,7 @@ fun TestStatusIndicator(
             is AITestState.Error -> {
                 Icon(
                     Icons.Default.Close,
-                    contentDescription = testState.message,
+                    contentDescription = stringResource(testState.messageRes, *testState.args.toTypedArray()),
                     modifier = Modifier.size(Dimens.iconSm),
                     tint = MaterialTheme.colorScheme.error
                 )

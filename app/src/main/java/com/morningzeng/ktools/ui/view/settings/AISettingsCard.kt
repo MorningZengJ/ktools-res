@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.morningzeng.ktools.R
+import com.morningzeng.ktools.ui.compose.ProviderDropdownItem
 import com.morningzeng.ktools.enums.AIProvider
 import com.morningzeng.ktools.model.dto.AIServiceConfigDTO
 import com.morningzeng.ktools.model.seal.AITestState
@@ -126,9 +127,9 @@ internal fun AISettingsCard(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        shape = RoundedCornerShape(1.dp)
+                        shape = RoundedCornerShape(Dimens.radiusHairline)
                     ) {
-                        Spacer(modifier = Modifier.height(1.dp))
+                        Spacer(modifier = Modifier.height(Dimens.dividerHeight))
                     }
 
                     // 服务列表标题 + 操作按钮
@@ -181,9 +182,9 @@ internal fun AISettingsCard(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        shape = RoundedCornerShape(1.dp)
+                        shape = RoundedCornerShape(Dimens.radiusHairline)
                     ) {
-                        Spacer(modifier = Modifier.height(1.dp))
+                        Spacer(modifier = Modifier.height(Dimens.dividerHeight))
                     }
 
                     // 自动选择开关
@@ -362,12 +363,12 @@ private fun ServiceListItem(
             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         border = if (isDragged)
             androidx.compose.foundation.BorderStroke(
-                1.5.dp,
+                Dimens.dividerThick,
                 MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
             )
         else
             androidx.compose.foundation.BorderStroke(
-                0.5.dp,
+                Dimens.spacingHairline,
                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
             )
     ) {
@@ -511,7 +512,7 @@ private fun TestStatusIndicator(
             is AITestState.Error -> {
                 Icon(
                     Icons.Default.Close,
-                    contentDescription = testState.message,
+                    contentDescription = stringResource(testState.messageRes, *testState.args.toTypedArray()),
                     modifier = Modifier.size(Dimens.iconSm),
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -585,9 +586,9 @@ private fun AddServiceButton(
                         .fillMaxWidth()
                         .padding(horizontal = Dimens.spacingMd, vertical = Dimens.spacingXxs),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(1.dp)
+                    shape = RoundedCornerShape(Dimens.radiusHairline)
                 ) {
-                    Spacer(modifier = Modifier.height(1.dp))
+                    Spacer(modifier = Modifier.height(Dimens.dividerHeight))
                 }
             }
 
@@ -621,54 +622,6 @@ private fun DropdownMenuGroupHeader(text: String) {
             end = Dimens.spacingMd,
             bottom = Dimens.spacingXxs
         )
-    )
-}
-
-@Composable
-private fun ProviderDropdownItem(
-    provider: AIProvider,
-    onClick: () -> Unit,
-) {
-    DropdownMenuItem(
-        text = {
-            Column {
-                Text(
-                    text = stringResource(provider.displayNameRes),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    text = provider.defaultModel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        onClick = onClick,
-        leadingIcon = {
-            Box(
-                modifier = Modifier
-                    .size(Dimens.iconXl)
-                    .clip(RoundedCornerShape(Dimens.radiusSm))
-                    .background(
-                        if (provider.isDomestic)
-                            MaterialTheme.colorScheme.tertiaryContainer
-                        else
-                            MaterialTheme.colorScheme.secondaryContainer
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(provider.displayNameRes).first().toString(),
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Bold
-                    ),
-                    color = if (provider.isDomestic)
-                        MaterialTheme.colorScheme.onTertiaryContainer
-                    else
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
-        }
     )
 }
 

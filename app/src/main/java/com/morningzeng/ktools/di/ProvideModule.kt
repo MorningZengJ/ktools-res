@@ -9,6 +9,7 @@ import com.morningzeng.ktools.dao.HolidayTagRelationDAO
 import com.morningzeng.ktools.dao.JustMySocksHistoryDAO
 import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.di.annotations.JustMySocksRetrofit
+import com.morningzeng.ktools.di.annotations.TestOkHttpClient
 import com.morningzeng.ktools.model.Constants
 import dagger.Module
 import dagger.Provides
@@ -84,6 +85,16 @@ object ProvideModule {
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    @TestOkHttpClient
+    fun provideTestOkHttpClient(): OkHttpClient {
+        return OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
             .build()
     }
 

@@ -132,7 +132,10 @@ fun ModelField(
         (modelLoadState as? AIModelLoadState.Success)?.models ?: emptyList()
     }
     val isLoading = modelLoadState is AIModelLoadState.Loading
-    val errorMessage = (modelLoadState as? AIModelLoadState.Error)?.message
+    val errorState = modelLoadState as? AIModelLoadState.Error
+    val errorMessage = errorState?.let {
+        stringResource(it.messageRes, *it.args.toTypedArray())
+    }
 
     // 区分"用户正在输入"和"已选择/初始值"
     var userInput by remember { mutableStateOf("") }
@@ -196,7 +199,7 @@ fun ModelField(
                     onDismissRequest = { expanded = false },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 360.dp)
+                        .heightIn(max = Dimens.dropdownMaxHeight)
                 ) {
                     filteredModels.forEach { modelId ->
                         DropdownMenuItem(
@@ -229,8 +232,8 @@ fun ModelField(
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(Dimens.iconXs),
+                        strokeWidth = Dimens.progressIndicatorStrokeWidthSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(Dimens.spacingSm))

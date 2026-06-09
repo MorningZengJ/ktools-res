@@ -44,6 +44,8 @@ import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
 import com.morningzeng.ktools.model.seal.AppTransferState
 import com.morningzeng.ktools.ui.compose.AppCard
+import com.morningzeng.ktools.ui.compose.DeviceItem
+import com.morningzeng.ktools.ui.compose.TransferActionButton
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.utils.sizeHumanReadable
 
@@ -197,7 +199,7 @@ fun TransferContent(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(Dimens.radiusMd)
                         ) {
-                            Icon(Icons.Outlined.Close, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Outlined.Close, contentDescription = null, modifier = Modifier.size(Dimens.iconSm))
                             Spacer(modifier = Modifier.width(Dimens.spacingSm))
                             Text(stringResource(R.string.sync_stop))
                         }
@@ -220,7 +222,7 @@ fun TransferContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                        CircularProgressIndicator(modifier = Modifier.size(Dimens.iconMd))
                         Text(
                             text = stringResource(R.string.app_share_connecting, transferState.deviceName),
                             style = MaterialTheme.typography.bodyMedium
@@ -244,7 +246,7 @@ fun TransferContent(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                        CircularProgressIndicator(modifier = Modifier.size(Dimens.iconMd))
                         Text(
                             text = stringResource(R.string.app_share_listening),
                             style = MaterialTheme.typography.bodyMedium
@@ -277,129 +279,6 @@ fun TransferContent(
         }
 
         // 底部间距
-        item { Spacer(modifier = Modifier.height(80.dp)) }
-    }
-}
-
-@Composable
-private fun TransferActionButton(
-    label: String,
-    description: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    isLoading: Boolean,
-    isRunning: Boolean,
-    onClick: () -> Unit
-) {
-    androidx.compose.material3.Button(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(Dimens.buttonHeightLarge),
-        enabled = !isRunning,
-        shape = RoundedCornerShape(Dimens.radiusMd),
-        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-            containerColor = if (isRunning) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            },
-            contentColor = if (isRunning) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            disabledContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-            disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-        ),
-        elevation = androidx.compose.material3.ButtonDefaults.buttonElevation(
-            defaultElevation = 0.dp,
-            pressedElevation = 0.dp
-        )
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    strokeWidth = 2.dp
-                )
-            } else {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.Start
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DeviceItem(
-    device: SyncDevice,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
-        shape = RoundedCornerShape(Dimens.radiusMd),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Dimens.spacingMd),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
-        ) {
-            Icon(
-                imageVector = when (device.transportType) {
-                    SyncTransportType.WIFI_LAN -> Icons.Outlined.Home
-                    SyncTransportType.BLUETOOTH -> Icons.Outlined.Share
-                },
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = device.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = device.address,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-                contentDescription = stringResource(R.string.app_share_connect),
-                tint = MaterialTheme.colorScheme.primary
-            )
-        }
+        item { Spacer(modifier = Modifier.height(Dimens.spacingBottomBar)) }
     }
 }

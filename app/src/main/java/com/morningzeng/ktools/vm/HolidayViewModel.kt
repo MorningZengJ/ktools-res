@@ -37,7 +37,7 @@ class HolidayViewModel @Inject constructor(
     private val holidayRepository: HolidayRepository,
     private val tagRepository: TagRepository,
     private val preferencesRepository: PreferencesRepository,
-    val calendarService: CalendarService
+    private val calendarService: CalendarService
 ) : AndroidViewModel(application) {
 
     companion object {
@@ -563,5 +563,35 @@ class HolidayViewModel @Inject constructor(
             _error.emit(UiMessage.Resource(R.string.error_tag_create_failed))
             null
         }
+    }
+
+    // ==================== CalendarService 包装方法 ====================
+
+    /**
+     * 计算距离节假日的天数
+     */
+    fun calculateDistance(
+        year: Int?, month: Int?, day: Int?,
+        calendarType: com.morningzeng.ktools.enums.CalendarType,
+        repeatType: com.morningzeng.ktools.enums.RepeatType = com.morningzeng.ktools.enums.RepeatType.YEARLY,
+        repeatInterval: Int? = null,
+        dayOfWeek: com.morningzeng.ktools.enums.DayOfWeek? = null,
+        repeatCount: Int? = null
+    ): Int {
+        return calendarService.calculateDistance(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount)
+    }
+
+    /**
+     * 日期转字符串
+     */
+    fun toDateString(year: Int?, month: Int?, day: Int?, calendarType: com.morningzeng.ktools.enums.CalendarType): String {
+        return calendarService.toDateString(year, month, day, calendarType)
+    }
+
+    /**
+     * 转为公历和农历字符串
+     */
+    fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: com.morningzeng.ktools.enums.CalendarType): String {
+        return calendarService.toSolarAndLunarString(year, month, day, calendarType)
     }
 }

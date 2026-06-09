@@ -125,7 +125,7 @@ fun BatchTagSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(120.dp),
+                        .height(Dimens.buttonHeightLarge),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -136,7 +136,7 @@ fun BatchTagSheet(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.heightIn(max = 400.dp),
+                    modifier = Modifier.heightIn(max = Dimens.dialogMaxHeight),
                     verticalArrangement = Arrangement.spacedBy(Dimens.spacingXs)
                 ) {
                     items(
@@ -329,7 +329,7 @@ private fun BatchTriStateCheckbox(
 
     Box(
         modifier = Modifier
-            .size(24.dp)
+            .size(Dimens.iconMd)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -349,7 +349,7 @@ private fun BatchTriStateCheckbox(
                         contentDescription = stringResource(R.string.batch_tag_state_all),
                         tint = Color.White,
                         modifier = Modifier
-                            .padding(2.dp)
+                            .padding(Dimens.spacingXxs)
                             .fillMaxSize()
                     )
                 }
@@ -366,7 +366,7 @@ private fun BatchTriStateCheckbox(
                         contentDescription = stringResource(R.string.batch_tag_state_partial),
                         tint = typeColor,
                         modifier = Modifier
-                            .padding(2.dp)
+                            .padding(Dimens.spacingXxs)
                             .fillMaxSize()
                     )
                 }
@@ -378,7 +378,7 @@ private fun BatchTriStateCheckbox(
                     shape = MaterialTheme.shapes.extraSmall,
                     color = Color.Transparent,
                     border = androidx.compose.foundation.BorderStroke(
-                        width = 2.dp,
+                        width = Dimens.borderMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     )
                 ) {}

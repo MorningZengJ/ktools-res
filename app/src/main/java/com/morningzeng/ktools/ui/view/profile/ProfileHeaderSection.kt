@@ -95,7 +95,7 @@ fun ProfileHeaderSection(
                 // 外层光环
                 Box(
                     modifier = Modifier
-                        .size(128.dp)
+                        .size(Dimens.avatarLarge)
                         .clip(CircleShape)
                         .background(
                             Brush.sweepGradient(
@@ -106,7 +106,7 @@ fun ProfileHeaderSection(
                                 )
                             )
                         )
-                        .padding(4.dp)
+                        .padding(Dimens.spacingXs)
                 ) {
                     // 内层边框
                     Box(
@@ -114,7 +114,7 @@ fun ProfileHeaderSection(
                             .fillMaxSize()
                             .clip(CircleShape)
                             .border(
-                                width = 2.dp,
+                                width = Dimens.borderMedium,
                                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
                                 shape = CircleShape
                             )
@@ -144,9 +144,9 @@ fun ProfileHeaderSection(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .offset(x = (-4).dp, y = (-4).dp)
-                        .size(32.dp)
+                        .size(Dimens.avatarSmall)
                         .shadow(
-                            elevation = 4.dp,
+                            elevation = Dimens.cardElevation,
                             shape = CircleShape,
                             ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
                             spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
@@ -158,7 +158,7 @@ fun ProfileHeaderSection(
                     Icon(
                         imageVector = Icons.Outlined.Edit,
                         contentDescription = stringResource(R.string.profile_change_avatar),
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(Dimens.iconXs),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }

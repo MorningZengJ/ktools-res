@@ -18,6 +18,7 @@ import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.ProfileData
 import com.morningzeng.ktools.model.TopBarTitleData
 import com.morningzeng.ktools.ui.theme.AnimationDurations
+import com.morningzeng.ktools.ui.theme.Dimens
 
 /**
  * 顶部应用栏组件
@@ -58,7 +59,7 @@ fun ModernTopBar(
 
                         // 节日提示行（可选）
                         data.secondaryLine?.let { line ->
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Spacer(modifier = Modifier.height(Dimens.spacingXxs))
                             Text(
                                 text = line,
                                 style = MaterialTheme.typography.bodySmall,
@@ -101,12 +102,12 @@ fun ModernTopBar(
                 profileData = profileData,
                 onNavigate = onNavigate
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(Dimens.spacingSm))
         },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
             titleContentColor = MaterialTheme.colorScheme.onBackground
         ),
-        modifier = Modifier.padding(horizontal = 8.dp)
+        modifier = Modifier.padding(horizontal = Dimens.spacingSm)
     )
 }

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.ThemeMode
 import com.morningzeng.ktools.enums.ThemePreset
+import com.morningzeng.ktools.ui.theme.PresetColors
 import com.morningzeng.ktools.ui.compose.AppCard
 import com.morningzeng.ktools.ui.theme.Dimens
 
@@ -151,7 +152,7 @@ private fun ThemePreviewCard(
     val borderStroke = if (isSelected) {
         BorderStroke(Dimens.spacingXxs, MaterialTheme.colorScheme.primary)
     } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        BorderStroke(Dimens.borderThin, MaterialTheme.colorScheme.outlineVariant)
     }
 
     val previewColors = when (mode) {
@@ -298,14 +299,14 @@ private fun ThemePresetChip(
     val borderStroke = if (isSelected) {
         BorderStroke(Dimens.spacingXxs, MaterialTheme.colorScheme.primary)
     } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        BorderStroke(Dimens.borderThin, MaterialTheme.colorScheme.outlineVariant)
     }
 
     Surface(
         onClick = onClick,
         modifier = Modifier
             .scale(scale)
-            .size(width = 72.dp, height = Dimens.buttonHeight),
+            .size(width = Dimens.buttonWidth, height = Dimens.buttonHeight),
         enabled = enabled,
         shape = RoundedCornerShape(Dimens.radiusMd),
         border = borderStroke,
@@ -323,20 +324,20 @@ private fun ThemePresetChip(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(14.dp)
-                        .clip(RoundedCornerShape(3.dp))
+                        .size(Dimens.iconTiny)
+                        .clip(RoundedCornerShape(Dimens.radiusXxs))
                         .background(preset.primaryLight)
                 )
                 Box(
                     modifier = Modifier
-                        .size(14.dp)
-                        .clip(RoundedCornerShape(3.dp))
+                        .size(Dimens.iconTiny)
+                        .clip(RoundedCornerShape(Dimens.radiusXxs))
                         .background(preset.secondaryLight)
                 )
                 Box(
                     modifier = Modifier
-                        .size(14.dp)
-                        .clip(RoundedCornerShape(3.dp))
+                        .size(Dimens.iconTiny)
+                        .clip(RoundedCornerShape(Dimens.radiusXxs))
                         .background(preset.tertiaryLight)
                 )
             }
@@ -379,14 +380,14 @@ private fun CustomColorChip(
     val borderStroke = if (isSelected) {
         BorderStroke(Dimens.spacingXxs, MaterialTheme.colorScheme.primary)
     } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        BorderStroke(Dimens.borderThin, MaterialTheme.colorScheme.outlineVariant)
     }
 
     Surface(
         onClick = onClick,
         modifier = Modifier
             .scale(scale)
-            .size(width = 72.dp, height = Dimens.buttonHeight),
+            .size(width = Dimens.buttonWidth, height = Dimens.buttonHeight),
         enabled = enabled,
         shape = RoundedCornerShape(Dimens.radiusMd),
         border = borderStroke,
@@ -419,7 +420,7 @@ private fun CustomColorChip(
                 Icon(
                     imageVector = Icons.Outlined.Add,
                     contentDescription = stringResource(R.string.settings_custom_color),
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(Dimens.iconSm),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(Dimens.spacingXxs))
@@ -445,12 +446,7 @@ private fun ColorPickerDialog(
     onConfirm: (Color) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val presetColors = listOf(
-        Color(0xFFC4704B), Color(0xFF4A7FB5), Color(0xFF5E8C6A), Color(0xFF8B7EC8),
-        Color(0xFFD4726A), Color(0xFF6B7B8D), Color(0xFFE57373), Color(0xFFFF8A65),
-        Color(0xFFFFD54F), Color(0xFF81C784), Color(0xFF4FC3F7), Color(0xFF7986CB),
-        Color(0xFFBA68C8), Color(0xFFF06292), Color(0xFFA1887F), Color(0xFF90A4AE),
-    )
+    val presetColors = PresetColors
 
     var selectedColor by remember { mutableStateOf(currentColor) }
 
@@ -481,7 +477,7 @@ private fun ColorPickerDialog(
                                 .then(
                                     if (isSelected) {
                                         Modifier.border(
-                                            width = 3.dp,
+                                            width = Dimens.borderThick,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             shape = CircleShape
                                         )

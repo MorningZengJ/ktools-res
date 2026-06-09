@@ -32,7 +32,9 @@ import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
 import com.morningzeng.ktools.model.seal.SyncState
 import com.morningzeng.ktools.ui.compose.AppCard
+import com.morningzeng.ktools.ui.compose.DeviceItem
 import com.morningzeng.ktools.ui.compose.SyncDataSheet
+import com.morningzeng.ktools.ui.compose.TransferActionButton
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.SyncViewModel
@@ -206,7 +208,7 @@ fun SyncView(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                        CircularProgressIndicator(modifier = Modifier.size(Dimens.iconMd))
                         Text(
                             text = stringResource(R.string.sync_connecting_to, (syncState as SyncState.Connecting).deviceName),
                             style = MaterialTheme.typography.bodyMedium
@@ -228,6 +230,7 @@ fun SyncView(
                         discoveredDevices.forEach { device ->
                             DeviceItem(
                                 device = device,
+                                connectDescription = stringResource(R.string.sync_connect),
                                 onClick = { syncViewModel.connectAsSender(device) }
                             )
                         }
@@ -236,14 +239,14 @@ fun SyncView(
             }
 
             // 底部间距
-            Spacer(modifier = Modifier.height(80.dp))
+            Spacer(modifier = Modifier.height(Dimens.spacingBottomBar))
         }
 
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(16.dp)
+                .padding(Dimens.spacingMd)
         )
     }
 
@@ -332,7 +335,7 @@ private fun ActionButtons(
             verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
         ) {
             // 发送数据按钮
-            ActionButton(
+            TransferActionButton(
                 label = stringResource(R.string.sync_send),
                 description = stringResource(R.string.sync_send_description),
                 icon = Icons.Outlined.Share,
@@ -342,7 +345,7 @@ private fun ActionButtons(
             )
 
             // 接收数据按钮
-            ActionButton(
+            TransferActionButton(
                 label = stringResource(R.string.sync_receive),
                 description = stringResource(R.string.sync_receive_description),
                 icon = Icons.Outlined.Search,
@@ -361,135 +364,12 @@ private fun ActionButtons(
                     Icon(
                         Icons.Outlined.Close,
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(Dimens.iconSm)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(Dimens.spacingSm))
                     Text(stringResource(R.string.sync_stop))
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ActionButton(
-    label: String,
-    description: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    isLoading: Boolean,
-    isRunning: Boolean,
-    onClick: () -> Unit
-) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(Dimens.buttonHeightLarge),
-        enabled = !isRunning,
-        shape = RoundedCornerShape(Dimens.radiusMd),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (isRunning) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            },
-            contentColor = if (isRunning) {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            disabledContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-            disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-        ),
-        elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = 0.dp,
-            pressedElevation = 0.dp
-        )
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    strokeWidth = 2.dp
-                )
-            } else {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.Start
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DeviceItem(
-    device: SyncDevice,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
-        shape = RoundedCornerShape(Dimens.radiusMd),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Dimens.spacingMd),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
-        ) {
-            Icon(
-                imageVector = when (device.transportType) {
-                    SyncTransportType.WIFI_LAN -> Icons.Outlined.Home
-                    SyncTransportType.BLUETOOTH -> Icons.Outlined.Share
-                },
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = device.name,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = device.address,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-                contentDescription = stringResource(R.string.sync_connect),
-                tint = MaterialTheme.colorScheme.primary
-            )
         }
     }
 }

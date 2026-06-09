@@ -95,3 +95,23 @@ val SlateMutedWhite = Color(0xFFB0B4BA)
 val GradientWarm = listOf(Color(0xFFF8F5F0), Color(0xFFF0EBE3))
 val GradientTerracotta = listOf(Color(0xFFC4704B), Color(0xFFD4956E))
 val GradientNight = listOf(Color(0xFF1A1816), Color(0xFF2A2520))
+
+// ==================== 预设颜色（颜色选择器） ====================
+val PresetColors = listOf(
+    Color(0xFFC4704B), // Terracotta
+    Color(0xFF4A7FB5), // Ocean Blue
+    Color(0xFF5E8C6A), // Forest Green
+    Color(0xFF8B7EC8), // Lavender
+    Color(0xFFD4726A), // Sunset Red
+    Color(0xFF6B7B8D), // Slate
+    Color(0xFFE57373), // Coral
+    Color(0xFFFF8A65), // Peach
+    Color(0xFFFFD54F), // Amber
+    Color(0xFF81C784), // Mint
+    Color(0xFF4FC3F7), // Sky Blue
+    Color(0xFF7986CB), // Indigo
+    Color(0xFFBA68C8), // Purple
+    Color(0xFFF06292), // Pink
+    Color(0xFFA1887F), // Brown
+    Color(0xFF90A4AE), // Gray
+)
