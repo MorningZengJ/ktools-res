@@ -304,7 +304,7 @@ fun AppShareView(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(16.dp)
+                .padding(Dimens.spacingMd)
         )
     }
 
@@ -478,8 +478,8 @@ private fun AppListContent(
                         horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
                     ) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp
+                            modifier = Modifier.size(Dimens.iconSm),
+                            strokeWidth = Dimens.progressIndicatorStrokeWidthSmall
                         )
                         Text(
                             text = stringResource(R.string.app_share_scanning_count, scanState.scannedCount),
@@ -605,7 +605,7 @@ private fun AppItem(
         ) {
             // 应用图标（使用首字母代替）
             Surface(
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(Dimens.cardIconContainerSize),
                 shape = RoundedCornerShape(Dimens.radiusSm),
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
             ) {
@@ -642,7 +642,7 @@ private fun AppItem(
                             Text(
                                 text = stringResource(R.string.app_share_system_app),
                                 style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                                modifier = Modifier.padding(horizontal = Dimens.spacingXs, vertical = 1.dp),
                                 color = MaterialTheme.colorScheme.tertiary
                             )
                         }
@@ -850,7 +850,7 @@ private fun TransferContent(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(Dimens.radiusMd)
                         ) {
-                            Icon(Icons.Outlined.Close, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Outlined.Close, contentDescription = null, modifier = Modifier.size(Dimens.iconSm))
                             Spacer(modifier = Modifier.width(Dimens.spacingSm))
                             Text(stringResource(R.string.sync_stop))
                         }
@@ -972,13 +972,13 @@ private fun TransferActionButton(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
         ) {
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(24.dp),
                     color = MaterialTheme.colorScheme.primary,
-                    strokeWidth = 2.dp
+                    strokeWidth = Dimens.progressIndicatorStrokeWidthSmall
                 )
             } else {
                 Icon(
@@ -997,7 +997,7 @@ private fun TransferActionButton(
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Medium
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(Dimens.spacingXxs))
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,

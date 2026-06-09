@@ -64,7 +64,7 @@ fun CalendarTypeChip(
         shape = RoundedCornerShape(Dimens.radiusSm),
         color = backgroundColor,
         border = borderStroke,
-        modifier = Modifier.height(32.dp)
+        modifier = Modifier.height(Dimens.spacingXl)
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 14.dp),
@@ -108,7 +108,7 @@ fun CalendarPreviewCard(
                 .fillMaxWidth()
                 .padding(horizontal = Dimens.spacingMd, vertical = Dimens.spacingSm),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(Dimens.spacingXxs)
         ) {
             // 左侧装饰竖线 + 文本
             lines.forEachIndexed { index, line ->
@@ -120,7 +120,7 @@ fun CalendarPreviewCard(
                     // 装饰点
                     Box(
                         modifier = Modifier
-                            .size(4.dp)
+                            .size(Dimens.spacingXs)
                             .background(
                                 if (index == 0) accentColor else accentColor.copy(alpha = 0.4f),
                                 CircleShape
@@ -176,7 +176,7 @@ fun MonthNavigationBar(
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(Dimens.iconSm)
             )
         }
 
@@ -192,7 +192,7 @@ fun MonthNavigationBar(
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 letterSpacing = 2.sp
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(Dimens.spacingXxs))
             Text(
                 text = stringResource(R.string.calendar_month_format, displayMonth),
                 style = MaterialTheme.typography.headlineSmall,
@@ -217,7 +217,7 @@ fun MonthNavigationBar(
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(Dimens.iconSm)
             )
         }
     }

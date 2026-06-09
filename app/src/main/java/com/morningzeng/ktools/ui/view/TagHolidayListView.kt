@@ -331,7 +331,7 @@ private fun BatchActionBar(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shadowElevation = 8.dp,
+        shadowElevation = Dimens.spacingSm,
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Row(
@@ -393,14 +393,14 @@ private fun TagHolidayCardContent(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = 2.dp,
-                shape = RoundedCornerShape(16.dp),
+                elevation = Dimens.cardElevationLow,
+                shape = RoundedCornerShape(Dimens.radiusLg),
                 ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
                 spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
             )
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(Dimens.radiusLg))
             .background(MaterialTheme.colorScheme.surface)
-            .padding(16.dp),
+            .padding(Dimens.spacingMd),
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -417,7 +417,7 @@ private fun TagHolidayCardContent(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(Dimens.spacingXxs))
 
             if (dateLine.isNotBlank()) {
                 Text(
@@ -429,7 +429,7 @@ private fun TagHolidayCardContent(
                 )
             }
 
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(Dimens.spacingXxs))
 
             if (contextLine.isNotBlank()) {
                 Text(
@@ -442,10 +442,10 @@ private fun TagHolidayCardContent(
             }
 
             if (tags.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(Dimens.spacingXs))
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacingXs),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingXxs)
                 ) {
                     tags.forEach { tag ->
                         TagDisplayChip(tag = tag)

@@ -222,14 +222,14 @@ private fun DraggableServiceList(
     var dragOffsetY by remember { mutableStateOf(0f) }
     val listState = rememberLazyListState()
     val density = LocalDensity.current
-    val itemHeightPx = with(density) { 72.dp.toPx() }
+    val itemHeightPx = with(density) { Dimens.buttonHeightLarge.toPx() }
 
     LazyColumn(
         state = listState,
         verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp * configs.size.coerceAtMost(3) + Dimens.spacingSm * (configs.size.coerceAtMost(3) - 1))
+            .height(Dimens.buttonHeightLarge * configs.size.coerceAtMost(3) + Dimens.spacingSm * (configs.size.coerceAtMost(3) - 1))
     ) {
         itemsIndexed(
             items = configs,
@@ -242,7 +242,7 @@ private fun DraggableServiceList(
                 label = "item_offset"
             )
             val elevation by animateDpAsState(
-                targetValue = if (isDragged) 8.dp else 0.dp,
+                targetValue = if (isDragged) Dimens.spacingSm else 0.dp,
                 label = "item_elevation"
             )
             val scale by animateFloatAsState(
@@ -304,7 +304,7 @@ private fun EmptyServiceHint() {
         Icon(
             Icons.Outlined.Star,
             contentDescription = null,
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(Dimens.cardIconContainerSize),
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
         )
         Text(
@@ -391,7 +391,7 @@ private fun ServiceListItem(
             Box(
                 modifier = Modifier
                     .padding(horizontal = Dimens.spacingSm)
-                    .size(24.dp)
+                    .size(Dimens.spacingLg)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
@@ -492,7 +492,7 @@ private fun TestStatusIndicator(
             is AITestState.Testing -> {
                 CircularProgressIndicator(
                     modifier = Modifier.size(Dimens.iconSm),
-                    strokeWidth = 2.dp,
+                    strokeWidth = Dimens.spacingXxs,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
@@ -647,7 +647,7 @@ private fun ProviderDropdownItem(
         leadingIcon = {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(Dimens.iconXl)
                     .clip(RoundedCornerShape(Dimens.radiusSm))
                     .background(
                         if (provider.isDomestic)

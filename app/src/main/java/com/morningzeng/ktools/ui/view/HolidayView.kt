@@ -55,6 +55,7 @@ fun HolidayView(
     val mainViewModel: MainViewModel = hiltViewModel()
     val navController = LocalNavController.current
     val holidays by viewModel.displayHolidays.collectAsState()
+    val holidayTagsMap by viewModel.holidayTagsMap.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val allTags by viewModel.allTags.collectAsState()
     val associatedTags by viewModel.associatedTags.collectAsState()
@@ -213,8 +214,23 @@ fun HolidayView(
                             initialOffsetY = { it / 2 }
                         )
                     ) {
+                        val tags = holidayTagsMap[holiday.id] ?: emptyList()
+                        val (dateLine, contextLine) = viewModel.getDescriptionPair(holiday)
+                        val distance = viewModel.calendarService.calculateDistance(
+                            holiday.year, holiday.month, holiday.day,
+                            holiday.calendarType, holiday.repeatType,
+                            holiday.repeatInterval, holiday.dayOfWeek,
+                            holiday.repeatCount
+                        )
+
                         if (holiday.id < 0) {
-                            VirtualHolidayItem(holiday, viewModel)
+                            VirtualHolidayItem(
+                                holiday = holiday,
+                                tags = tags,
+                                dateLine = dateLine,
+                                contextLine = contextLine,
+                                distance = distance
+                            )
                         } else {
                             SelectableItem(
                                 isSelected = selectedIds.contains(holiday.id),
@@ -224,7 +240,11 @@ fun HolidayView(
                             ) {
                                 SwipeItem(
                                     holiday = holiday,
-                                    viewModel = viewModel,
+                                    tags = tags,
+                                    dateLine = dateLine,
+                                    contextLine = contextLine,
+                                    distance = distance,
+                                    onDelete = { viewModel.deleteHoliday(it) },
                                     isSelectionMode = isSelectionMode
                                 )
                             }

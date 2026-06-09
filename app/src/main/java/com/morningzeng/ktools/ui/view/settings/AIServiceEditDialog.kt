@@ -364,7 +364,7 @@ private fun ProviderDropdownItem(
         leadingIcon = {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(Dimens.cardIconSize)
                     .clip(RoundedCornerShape(Dimens.radiusSm))
                     .background(
                         if (isSelected)
@@ -578,8 +578,8 @@ private fun ModelField(
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(Dimens.iconXs),
+                        strokeWidth = Dimens.spacingXxs,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(Dimens.spacingSm))
@@ -657,7 +657,7 @@ private fun TestConnectionSection(
                         ) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(14.dp),
-                                strokeWidth = 2.dp,
+                                strokeWidth = Dimens.spacingXxs,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Text(
@@ -673,7 +673,7 @@ private fun TestConnectionSection(
                             Icon(
                                 Icons.Outlined.PlayArrow,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(Dimens.iconXs)
                             )
                             Text(
                                 text = stringResource(R.string.settings_ai_test_connection),

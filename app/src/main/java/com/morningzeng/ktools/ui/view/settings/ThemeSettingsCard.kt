@@ -149,7 +149,7 @@ private fun ThemePreviewCard(
     )
 
     val borderStroke = if (isSelected) {
-        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        BorderStroke(Dimens.spacingXxs, MaterialTheme.colorScheme.primary)
     } else {
         BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     }
@@ -194,7 +194,7 @@ private fun ThemePreviewCard(
                 previewColors.forEach { color ->
                     Box(
                         modifier = Modifier
-                            .size(16.dp)
+                            .size(Dimens.iconXs)
                             .clip(RoundedCornerShape(Dimens.radiusXs))
                             .background(color)
                     )
@@ -296,7 +296,7 @@ private fun ThemePresetChip(
     )
 
     val borderStroke = if (isSelected) {
-        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        BorderStroke(Dimens.spacingXxs, MaterialTheme.colorScheme.primary)
     } else {
         BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     }
@@ -305,7 +305,7 @@ private fun ThemePresetChip(
         onClick = onClick,
         modifier = Modifier
             .scale(scale)
-            .size(width = 72.dp, height = 56.dp),
+            .size(width = 72.dp, height = Dimens.buttonHeight),
         enabled = enabled,
         shape = RoundedCornerShape(Dimens.radiusMd),
         border = borderStroke,
@@ -319,7 +319,7 @@ private fun ThemePresetChip(
             verticalArrangement = Arrangement.Center
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                horizontalArrangement = Arrangement.spacedBy(Dimens.spacingXxs)
             ) {
                 Box(
                     modifier = Modifier
@@ -341,7 +341,7 @@ private fun ThemePresetChip(
                 )
             }
 
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(Dimens.spacingXxs))
 
             Text(
                 text = stringResource(preset.labelResId),
@@ -377,7 +377,7 @@ private fun CustomColorChip(
     )
 
     val borderStroke = if (isSelected) {
-        BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        BorderStroke(Dimens.spacingXxs, MaterialTheme.colorScheme.primary)
     } else {
         BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     }
@@ -386,7 +386,7 @@ private fun CustomColorChip(
         onClick = onClick,
         modifier = Modifier
             .scale(scale)
-            .size(width = 72.dp, height = 56.dp),
+            .size(width = 72.dp, height = Dimens.buttonHeight),
         enabled = enabled,
         shape = RoundedCornerShape(Dimens.radiusMd),
         border = borderStroke,
@@ -402,11 +402,11 @@ private fun CustomColorChip(
             if (customColor != null) {
                 Box(
                     modifier = Modifier
-                        .size(22.dp)
+                        .size(Dimens.iconMd)
                         .clip(CircleShape)
                         .background(customColor)
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(Dimens.spacingXxs))
                 Text(
                     text = stringResource(R.string.settings_custom_color),
                     style = MaterialTheme.typography.labelSmall,
@@ -422,7 +422,7 @@ private fun CustomColorChip(
                     modifier = Modifier.size(18.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(Dimens.spacingXxs))
                 Text(
                     text = stringResource(R.string.settings_custom_color),
                     style = MaterialTheme.typography.labelSmall,
@@ -475,7 +475,7 @@ private fun ColorPickerDialog(
                         val isSelected = selectedColor == color
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(Dimens.cardIconContainerSize)
                                 .clip(CircleShape)
                                 .background(color)
                                 .then(
@@ -497,7 +497,7 @@ private fun ColorPickerDialog(
                                     imageVector = Icons.Filled.Done,
                                     contentDescription = null,
                                     tint = Color.White,
-                                    modifier = Modifier.size(20.dp)
+                                    modifier = Modifier.size(Dimens.iconSm)
                                 )
                             }
                         }
@@ -554,7 +554,7 @@ internal fun SettingsSwitchRow(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Medium
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(Dimens.spacingXxs))
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,

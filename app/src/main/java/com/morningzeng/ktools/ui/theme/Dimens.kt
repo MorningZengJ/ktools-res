@@ -13,6 +13,7 @@ object Dimens {
     val spacingXxs = 2.dp
     val spacingXs = 4.dp
     val spacingSm = 8.dp
+    val spacingSmMd = 12.dp
     val spacingMd = 16.dp
     val spacingLg = 24.dp
     val spacingXl = 32.dp
@@ -32,6 +33,9 @@ object Dimens {
     val iconMd = 22.dp
     val iconLg = 28.dp
     val iconXl = 32.dp
+
+    // 头像/大图标
+    val avatarSize = 48.dp
 
     // 按钮尺寸
     val buttonHeight = 56.dp

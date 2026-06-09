@@ -6,14 +6,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,19 +18,23 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.enums.RepeatType
 import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.theme.*
-import com.morningzeng.ktools.vm.HolidayViewModel
 
 /**
  * 节假日卡片内容组件
  *
  * 双行情境化布局：标题 + 日期行 + 情境行。
+ *
+ * @param holiday 节假日实体
+ * @param tags 关联标签列表
+ * @param dateLine 日期行文案
+ * @param contextLine 情境行文案
+ * @param distance 距离天数（-1 表示已用尽）
+ * @param modifier Modifier
  *
  * @author Morning Zeng
  * @since 2025-07-22
@@ -42,39 +42,32 @@ import com.morningzeng.ktools.vm.HolidayViewModel
 @Composable
 fun HolidayCardContent(
     holiday: Holiday,
-    viewModel: HolidayViewModel,
+    tags: List<HolidayTag>,
+    dateLine: String,
+    contextLine: String,
+    distance: Int,
     modifier: Modifier = Modifier
 ) {
-    val holidayTagsMap by viewModel.holidayTagsMap.collectAsState()
-    val tags = holidayTagsMap[holiday.id] ?: emptyList()
-    val (dateLine, contextLine) = viewModel.getDescriptionPair(holiday)
-    val distance = viewModel.calendarService.calculateDistance(
-        holiday.year, holiday.month, holiday.day,
-        holiday.calendarType, holiday.repeatType,
-        holiday.repeatInterval, holiday.dayOfWeek,
-        holiday.repeatCount
-    )
-
     Row(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = 2.dp,
-                shape = RoundedCornerShape(16.dp),
+                elevation = Dimens.cardElevationLow,
+                shape = RoundedCornerShape(Dimens.radiusLg),
                 ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
                 spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
             )
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(Dimens.radiusLg))
             .background(MaterialTheme.colorScheme.surface)
-            .padding(16.dp),
+            .padding(Dimens.spacingMd),
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
         // 标签图标
         Box(
             modifier = Modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .size(Dimens.avatarSize)
+                .clip(RoundedCornerShape(Dimens.radiusMd))
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
@@ -82,11 +75,11 @@ fun HolidayCardContent(
                 imageVector = getTagIcon(tags),
                 contentDescription = getTagDescription(tags),
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(Dimens.iconLg)
             )
         }
 
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(Dimens.spacingMd))
 
         // 文字内容（双行）
         Column(
@@ -102,7 +95,7 @@ fun HolidayCardContent(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(Dimens.spacingXxs))
 
             // 第一行：日期
             if (dateLine.isNotBlank()) {
@@ -115,7 +108,7 @@ fun HolidayCardContent(
                 )
             }
 
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(Dimens.spacingXxs))
 
             // 第二行：情境文案
             if (contextLine.isNotBlank()) {
@@ -130,10 +123,10 @@ fun HolidayCardContent(
 
             // 第三行：关联标签
             if (tags.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(Dimens.spacingXs))
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacingXs),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingXxs)
                 ) {
                     tags.forEach { tag ->
                         TagDisplayChip(tag = tag)
@@ -204,14 +197,14 @@ internal fun TagDisplayChip(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(Dimens.radiusXs),
         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
     ) {
         Text(
             text = tag.name,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+            modifier = Modifier.padding(horizontal = Dimens.spacingSm, vertical = Dimens.spacingXxs)
         )
     }
 }

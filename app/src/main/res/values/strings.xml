@@ -587,6 +587,7 @@
     <!-- Sync Groups -->
     <string name="sync_group_holidays">节假日（%d 项）</string>
     <string name="sync_group_config">JustMySocks 配置</string>
+    <string name="sync_config_host">主机：%s</string>
     <string name="sync_group_tags">标签关联</string>
     <string name="sync_config_service">服务：%s</string>
 

@@ -27,14 +27,22 @@ import com.morningzeng.ktools.enums.DragAnchors
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.theme.*
-import com.morningzeng.ktools.vm.HolidayViewModel
 import kotlin.math.roundToInt
 
 /**
  * 可滑动操作的节假日条目组件
  *
  * 支持左滑显示编辑/删除操作按钮。选择模式下滑动功能禁用。
+ *
+ * @param holiday 节假日实体
+ * @param tags 关联标签列表
+ * @param dateLine 日期行文案
+ * @param contextLine 情境行文案
+ * @param distance 距离天数
+ * @param onDelete 删除回调
+ * @param isSelectionMode 是否为选择模式
  *
  * @author Morning Zeng
  * @since 2025-02-26
@@ -44,7 +52,11 @@ import kotlin.math.roundToInt
 @Composable
 fun SwipeItem(
     holiday: Holiday,
-    viewModel: HolidayViewModel,
+    tags: List<HolidayTag>,
+    dateLine: String,
+    contextLine: String,
+    distance: Int,
+    onDelete: (Holiday) -> Unit,
     isSelectionMode: Boolean = false
 ) {
     val navController = LocalNavController.current
@@ -118,7 +130,7 @@ fun SwipeItem(
                 }
                 IconButton(
                     modifier = Modifier.requiredWidth((endActionWidth.value / 2).dp),
-                    onClick = { viewModel.deleteHoliday(holiday) }
+                    onClick = { onDelete(holiday) }
                 ) {
                     Icon(
                         Icons.Outlined.Delete,
@@ -133,7 +145,10 @@ fun SwipeItem(
         // 主要内容卡片 - 覆盖在按钮上方
         HolidayCardContent(
             holiday = holiday,
-            viewModel = viewModel,
+            tags = tags,
+            dateLine = dateLine,
+            contextLine = contextLine,
+            distance = distance,
             modifier = Modifier
                 .onGloballyPositioned { height.value = with(density) { it.size.height.toDp() } }
                 .offset { IntOffset(x = state.requireOffset().roundToInt(), y = 0) }
@@ -150,16 +165,28 @@ fun SwipeItem(
  *
  * 用于显示24节气等虚拟条目，不支持编辑/删除操作。
  *
+ * @param holiday 节假日实体
+ * @param tags 关联标签列表
+ * @param dateLine 日期行文案
+ * @param contextLine 情境行文案
+ * @param distance 距离天数
+ *
  * @author Morning Zeng
  * @since 2025-06-02
  */
 @Composable
 fun VirtualHolidayItem(
     holiday: Holiday,
-    viewModel: HolidayViewModel
+    tags: List<HolidayTag>,
+    dateLine: String,
+    contextLine: String,
+    distance: Int
 ) {
     HolidayCardContent(
         holiday = holiday,
-        viewModel = viewModel
+        tags = tags,
+        dateLine = dateLine,
+        contextLine = contextLine,
+        distance = distance
     )
 }

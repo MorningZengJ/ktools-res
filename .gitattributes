@@ -1,0 +1,41 @@
+# 默认所有文本文件使用 CRLF
+* text=auto eol=crlf
+
+# 显式标记文本文件类型（确保被识别为文本）
+*.kt text eol=crlf
+*.java text eol=crlf
+*.xml text eol=crlf
+*.json text eol=crlf
+*.md text eol=crlf
+*.gradle text eol=crlf
+*.gradle.kts text eol=crlf
+*.properties text eol=crlf
+*.pro text eol=crlf
+*.toml text eol=crlf
+*.yml text eol=crlf
+*.yaml text eol=crlf
+*.sh text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.css text eol=crlf
+*.html text eol=crlf
+*.js text eol=crlf
+*.txt text eol=crlf
+
+# 二进制文件（不转换行尾）
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.jks binary
+*.keystore binary
+*.dex binary
+*.apk binary
+*.aar binary
+*.jar binary
+*.so binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.eot binary

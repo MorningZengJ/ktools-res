@@ -14,8 +14,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.enums.TagType
+import com.morningzeng.ktools.ui.theme.Dimens
 
 /**
  * 标签情绪类型选择器
@@ -32,8 +32,8 @@ fun TagTypeSelector(
 ) {
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+        verticalArrangement = Arrangement.spacedBy(Dimens.spacingXs)
     ) {
         TagType.DISPLAY_ORDER.forEach { type ->
             val selected = type == selectedType

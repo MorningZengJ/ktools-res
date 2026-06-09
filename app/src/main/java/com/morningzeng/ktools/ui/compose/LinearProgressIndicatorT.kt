@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.utils.percent
 
 /**
@@ -43,7 +44,7 @@ fun LinearProgressIndicatorText(value: Float, modifier: Modifier = Modifier) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
         ) {
             // 进度条
             LinearProgressIndicatorT(
