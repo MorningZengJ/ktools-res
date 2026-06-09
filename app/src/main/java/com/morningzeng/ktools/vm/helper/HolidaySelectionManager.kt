@@ -11,9 +11,13 @@ import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.TagRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * 节假日选择管理器
@@ -27,6 +31,7 @@ class HolidaySelectionManager(
     private val holidayRepository: HolidayRepository,
     private val tagRepository: TagRepository,
     private val errorFlow: MutableSharedFlow<UiMessage>,
+    private val scope: CoroutineScope,
     private val onDataChanged: suspend () -> Unit
 ) {
     companion object {
@@ -36,6 +41,9 @@ class HolidaySelectionManager(
     // 多选删除状态
     private val _selectedIds = MutableStateFlow<Set<Long>>(emptySet())
     val selectedIds: StateFlow<Set<Long>> = _selectedIds.asStateFlow()
+
+    val isSelectionMode: StateFlow<Boolean> = _selectedIds.map { it.isNotEmpty() }
+        .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 
     // 批量标签关联状态
     private val _batchTagItems = MutableStateFlow<List<BatchTagItem>>(emptyList())

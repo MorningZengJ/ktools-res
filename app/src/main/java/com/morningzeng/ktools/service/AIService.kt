@@ -131,15 +131,15 @@ class AIService @Inject constructor(
                 val errorBody = resp.body?.string() ?: ""
                 throw RuntimeException(
                     when (resp.code) {
-                        401, 403 -> "API Key 无效"
-                        429 -> "请求过于频繁"
-                        else -> "服务返回 ${resp.code}: $errorBody"
+                        401, 403 -> "Invalid API Key"
+                        429 -> "Rate limited"
+                        else -> "Service returned ${resp.code}: $errorBody"
                     }
                 )
             }
 
             val body = resp.body?.string()
-                ?: throw RuntimeException("响应体为空")
+                ?: throw RuntimeException("Empty response body")
 
             parseModelList(provider, body)
         }

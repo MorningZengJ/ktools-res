@@ -33,7 +33,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object ProvideModule {
-    private val Context.dataStore by preferencesDataStore(name = "k_tools_preference")
+    private val Context.dataStore by preferencesDataStore(name = Constants.DATASTORE_NAME)
 
     @Provides
     @Singleton
@@ -82,9 +82,9 @@ object ProvideModule {
         }
         return OkHttpClient.Builder()
             .addInterceptor(logging)
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .writeTimeout(15, TimeUnit.SECONDS)
+            .connectTimeout(Constants.Network.CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(Constants.Network.READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(Constants.Network.WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .build()
     }
 
@@ -93,8 +93,8 @@ object ProvideModule {
     @TestOkHttpClient
     fun provideTestOkHttpClient(): OkHttpClient {
         return OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
+            .connectTimeout(Constants.Network.TEST_CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(Constants.Network.TEST_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .build()
     }
 

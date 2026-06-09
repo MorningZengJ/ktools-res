@@ -142,7 +142,7 @@ class DataSyncService @Inject constructor(
         includeConfig: Boolean
     ): SyncResult {
         if (remote.version > 1) {
-            throw IllegalStateException("不支持的同步数据版本: ${remote.version}")
+            throw IllegalStateException("Unsupported sync data version: ${remote.version}")
         }
 
         var added = 0
@@ -240,7 +240,7 @@ class DataSyncService @Inject constructor(
         includeConfig: Boolean
     ): SyncResult {
         if (remote.version > 1) {
-            throw IllegalStateException("不支持的同步数据版本: ${remote.version}")
+            throw IllegalStateException("Unsupported sync data version: ${remote.version}")
         }
 
         // 1. 统计本地现有数据

@@ -298,6 +298,7 @@
     <string name="tag_create_hint">Tag name</string>
     <string name="tag_edit_title">Edit Tag</string>
     <string name="tag_type_label">Emotional Type</string>
+    <string name="tag_type_selector_label">Select Tag Type</string>
 
     <string name="tag_delete_title">Delete Tag</string>
     <string name="tag_delete_message">Are you sure you want to delete the tag \"%1$s\"? It is associated with %2$d holidays.</string>
@@ -326,6 +327,31 @@
     <string name="error_holiday_delete_failed">Failed to delete holiday</string>
     <string name="error_holiday_fetch_failed">Failed to fetch holidays</string>
 
+    <!-- Profile Messages -->
+    <string name="profile_error_decode_avatar">Failed to decode avatar</string>
+    <string name="profile_error_save_avatar">Failed to save avatar</string>
+    <string name="profile_error_delete_avatar">Failed to delete avatar</string>
+
+    <!-- Sync / Transfer Messages -->
+    <string name="error_device_discovery_failed">Device discovery failed</string>
+    <string name="error_connection_failed">Connection failed</string>
+    <string name="error_connection_disconnected">Connection disconnected</string>
+    <string name="error_send_failed">Send failed</string>
+    <string name="error_receive_failed">Receive failed</string>
+    <string name="error_wait_connection_failed">Failed to wait for connection</string>
+    <string name="error_merge_failed">Data merge failed</string>
+
+    <!-- Batch Tag -->
+    <string name="cd_tag_associate_selected">Associate tag to selected items</string>
+    <string name="batch_tag_title">Associate tags to %d holidays</string>
+    <string name="batch_tag_search_hint">Search tags…</string>
+    <string name="batch_tag_state_all">All associated</string>
+    <string name="batch_tag_state_partial">Partially associated</string>
+    <string name="batch_tag_state_none">Not associated</string>
+    <string name="batch_tag_associate_success">Tags associated successfully</string>
+    <string name="batch_tag_dissociate_success">Tags dissociated successfully</string>
+    <string name="batch_tag_empty">No tags available, please create tags first</string>
+
     <!-- JMS Messages -->
     <string name="error_jms_config_missing">Please configure Service ID and Subscription ID first</string>
     <string name="error_jms_empty_response">Empty response from server</string>
@@ -342,6 +368,19 @@
     <string name="theme_mode_dark">Dark</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_description">Choose app theme mode</string>
+    <string name="settings_theme_preset">Theme Color</string>
+    <string name="settings_theme_preset_description">Choose the app color scheme</string>
+    <string name="theme_preset_terracotta">Terracotta</string>
+    <string name="theme_preset_ocean">Ocean</string>
+    <string name="theme_preset_forest">Forest</string>
+    <string name="theme_preset_lavender">Lavender</string>
+    <string name="theme_preset_sunset">Sunset</string>
+    <string name="theme_preset_slate">Slate</string>
+    <string name="settings_custom_color">Custom Color</string>
+    <string name="settings_custom_color_description">Choose your preferred theme color</string>
+    <string name="settings_custom_color_clear">Reset to Default</string>
+    <string name="settings_glass_effect">Glass Effect</string>
+    <string name="settings_glass_effect_description">Add translucent blur effect to cards and navigation bar</string>
 
     <!-- Search -->
     <string name="search_hint">Search holidays…</string>

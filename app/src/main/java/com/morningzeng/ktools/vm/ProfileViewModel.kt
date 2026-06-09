@@ -3,8 +3,10 @@ package com.morningzeng.ktools.vm
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.ProfileData
 import com.morningzeng.ktools.model.seal.AvatarSource
 import com.morningzeng.ktools.service.repository.PreferencesRepository
@@ -105,7 +107,7 @@ class ProfileViewModel @Inject constructor(
                         is AvatarSource.FromBitmap -> source.bitmap
                     }
                 } ?: run {
-                    _saveResult.emit(SaveResult.Error("解码头像失败"))
+                    _saveResult.emit(SaveResult.Error(R.string.profile_error_decode_avatar))
                     return@launch
                 }
 
@@ -119,7 +121,7 @@ class ProfileViewModel @Inject constructor(
 
                 _saveResult.emit(SaveResult.AvatarSaved)
             } catch (e: Exception) {
-                _saveResult.emit(SaveResult.Error(e.message ?: "保存头像失败"))
+                _saveResult.emit(SaveResult.Error(R.string.profile_error_save_avatar))
             }
         }
     }
@@ -137,7 +139,7 @@ class ProfileViewModel @Inject constructor(
                 }
                 _saveResult.emit(SaveResult.AvatarDeleted)
             } catch (e: Exception) {
-                _saveResult.emit(SaveResult.Error(e.message ?: "删除头像失败"))
+                _saveResult.emit(SaveResult.Error(R.string.profile_error_delete_avatar))
             }
         }
     }
@@ -214,6 +216,9 @@ class ProfileViewModel @Inject constructor(
         data object NicknameEmpty : SaveResult()
         data object AvatarSaved : SaveResult()
         data object AvatarDeleted : SaveResult()
-        data class Error(val message: String) : SaveResult()
+        data class Error(
+            @StringRes val messageRes: Int,
+            val args: List<Any> = emptyList()
+        ) : SaveResult()
     }
 }

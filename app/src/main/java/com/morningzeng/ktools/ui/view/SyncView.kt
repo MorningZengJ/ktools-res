@@ -128,7 +128,7 @@ fun SyncView(
     LaunchedEffect(syncState) {
         when (val state = syncState) {
             is SyncState.Error -> {
-                snackbarMessage = state.message
+                snackbarMessage = context.getString(state.messageRes, *state.args.toTypedArray())
                 syncViewModel.resetState()
             }
             else -> {}

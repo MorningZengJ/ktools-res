@@ -13,7 +13,22 @@ import androidx.datastore.preferences.core.stringPreferencesKey
  */
 object Constants {
 
+    /** DataStore 偏好文件名 */
+    const val DATASTORE_NAME = "k_tools_preference"
+
+    /** 数据库文件名 */
+    const val DATABASE_NAME = "k_tools"
+
     const val DEFAULT_JUST_MY_SOCKS_HOST = "justmysocks6.net"
+
+    /** 网络请求超时（秒） */
+    object Network {
+        const val CONNECT_TIMEOUT_SECONDS = 15L
+        const val READ_TIMEOUT_SECONDS = 15L
+        const val WRITE_TIMEOUT_SECONDS = 15L
+        const val TEST_CONNECT_TIMEOUT_SECONDS = 10L
+        const val TEST_READ_TIMEOUT_SECONDS = 10L
+    }
 
     /**
      * 虚拟节假日 ID 偏移量

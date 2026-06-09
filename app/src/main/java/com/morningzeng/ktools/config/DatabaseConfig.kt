@@ -10,6 +10,7 @@ import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.dao.HolidayTagRelationDAO
 import com.morningzeng.ktools.dao.JustMySocksHistoryDAO
 import com.morningzeng.ktools.dao.TagDAO
+import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.entity.HolidayTagRelation
@@ -247,7 +248,7 @@ abstract class DatabaseConfig : RoomDatabase() {
                 val build = Room.databaseBuilder(
                     context.applicationContext,
                     DatabaseConfig::class.java,
-                    "k_tools"
+                    Constants.DATABASE_NAME
                 )
                     .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
                     .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)

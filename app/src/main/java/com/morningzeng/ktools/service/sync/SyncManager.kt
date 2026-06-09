@@ -1,6 +1,7 @@
 package com.morningzeng.ktools.service.sync
 
 import android.util.Log
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.dto.SyncData
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncSelectionResult
@@ -8,18 +9,15 @@ import com.morningzeng.ktools.model.dto.SyncTransportType
 import com.morningzeng.ktools.model.seal.MergeMode
 import com.morningzeng.ktools.model.seal.SyncState
 import com.morningzeng.ktools.service.DataSyncService
+import com.morningzeng.ktools.service.common.ConnectionLifecycleManager
 import com.morningzeng.ktools.service.sync.bluetooth.BleAdvertiser
 import com.morningzeng.ktools.service.sync.bluetooth.BtTransport
 import com.morningzeng.ktools.service.sync.wifi.WifiLanTransport
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -38,38 +36,23 @@ import javax.inject.Singleton
 @Singleton
 class SyncManager @Inject constructor(
     private val dataSyncService: DataSyncService,
-    private val wifiLanTransport: WifiLanTransport,
-    private val btTransport: BtTransport,
-    private val bleAdvertiser: BleAdvertiser
-) {
+    wifiLanTransport: WifiLanTransport,
+    btTransport: BtTransport,
+    bleAdvertiser: BleAdvertiser
+) : ConnectionLifecycleManager(wifiLanTransport, btTransport, bleAdvertiser) {
+
     companion object {
         private const val TAG = "SyncManager"
-        private const val BLE_ADVERTISE_READY_DELAY_MS = 500L
     }
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-
-    private val _discoveredDevices = MutableStateFlow<List<SyncDevice>>(emptyList())
-    val discoveredDevices: StateFlow<List<SyncDevice>> = _discoveredDevices.asStateFlow()
 
     private val _syncState = MutableStateFlow<SyncState>(SyncState.Idle)
     val syncState: StateFlow<SyncState> = _syncState.asStateFlow()
-
-    private var discoveryJob: Job? = null
-    private var listenJob: Job? = null
 
     /** 当前活跃的连接句柄，由 establishConnection / acceptConnection 设置 */
     private var activeConnection: SyncConnection? = null
 
     /** 当前连接的传输类型，用于 acceptConnection 中的 BLE 广播控制 */
     private var activeTransportType: SyncTransportType? = null
-
-    private fun getTransport(type: SyncTransportType): SyncTransport {
-        return when (type) {
-            SyncTransportType.WIFI_LAN -> wifiLanTransport
-            SyncTransportType.BLUETOOTH -> btTransport
-        }
-    }
 
     // ==================== 设备发现 ====================
 
@@ -78,22 +61,17 @@ class SyncManager @Inject constructor(
      */
     fun startDiscovery(type: SyncTransportType) {
         stopDiscovery()
-        _discoveredDevices.value = emptyList()
+        clearDiscoveredDevices()
         _syncState.value = SyncState.Discovering
 
         discoveryJob = scope.launch {
-            val transport = getTransport(type)
-            transport.startDiscovery()
+            getTransport(type).startDiscovery()
                 .catch { e ->
-                    Log.e(TAG, "设备发现异常", e)
-                    _syncState.value = SyncState.Error(e.message ?: "设备发现失败")
+                    Log.e(TAG, "Device discovery failed", e)
+                    _syncState.value = SyncState.Error(R.string.error_device_discovery_failed)
                 }
                 .collect { device ->
-                    val current = _discoveredDevices.value.toMutableList()
-                    if (current.none { it.id == device.id }) {
-                        current.add(device)
-                        _discoveredDevices.value = current
-                    }
+                    addDiscoveredDevice(device)
                 }
         }
     }
@@ -133,9 +111,9 @@ class SyncManager @Inject constructor(
                     localData = localData
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "发送方连接失败", e)
+                Log.e(TAG, "Sender connection failed", e)
                 cleanupConnection()
-                _syncState.value = SyncState.Error(e.message ?: "连接失败")
+                _syncState.value = SyncState.Error(R.string.error_connection_failed)
             }
         }
     }
@@ -146,7 +124,7 @@ class SyncManager @Inject constructor(
     fun confirmSend(selection: SyncSelectionResult) {
         val state = _syncState.value as? SyncState.SelectingSend ?: return
         val connection = activeConnection ?: run {
-            _syncState.value = SyncState.Error("连接已断开")
+            _syncState.value = SyncState.Error(R.string.error_connection_disconnected)
             return
         }
 
@@ -160,7 +138,7 @@ class SyncManager @Inject constructor(
                     selection.includeConfig
                 )
                 connection.send(filteredData)
-                Log.d(TAG, "数据已发送: ${filteredData.holidays.size} 条节假日")
+                Log.d(TAG, "Data sent: ${filteredData.holidays.size} holidays")
 
                 _syncState.value = SyncState.SendComplete(
                     deviceName = state.targetDevice.name,
@@ -168,8 +146,8 @@ class SyncManager @Inject constructor(
                     sentConfig = filteredData.justMySocksConfig != null && selection.includeConfig
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "发送失败", e)
-                _syncState.value = SyncState.Error(e.message ?: "发送失败")
+                Log.e(TAG, "Send failed", e)
+                _syncState.value = SyncState.Error(R.string.error_send_failed)
             } finally {
                 cleanupConnection()
             }
@@ -195,28 +173,28 @@ class SyncManager @Inject constructor(
 
                 if (type == SyncTransportType.BLUETOOTH) {
                     if (!bleAdvertiser.startAdvertising()) {
-                        Log.w(TAG, "BLE 广播启动失败，但继续等待 RFCOMM 连接")
+                        Log.w(TAG, "BLE advertising failed, but continuing to wait for RFCOMM connection")
                     }
-                    delay(BLE_ADVERTISE_READY_DELAY_MS)
-                    Log.d(TAG, "BLE 广播已启动，RFCOMM 服务端已就绪")
+                    kotlinx.coroutines.delay(com.morningzeng.ktools.service.common.BleConstants.ADVERTISE_READY_DELAY_MS)
+                    Log.d(TAG, "BLE advertising started, RFCOMM server ready")
                 }
 
                 val (remoteDevice, connection) = transport.acceptConnection()
                 activeConnection = connection
 
-                Log.d(TAG, "连接已建立，等待接收数据...")
+                Log.d(TAG, "Connection established, waiting to receive data...")
                 val remoteData = connection.receive()
-                    ?: throw IllegalStateException("未收到对端同步数据")
-                Log.d(TAG, "数据已接收: ${remoteData.holidays.size} 条节假日, 来自 ${remoteData.deviceName}")
+                    ?: throw IllegalStateException("No sync data received from remote")
+                Log.d(TAG, "Data received: ${remoteData.holidays.size} holidays from ${remoteData.deviceName}")
 
                 _syncState.value = SyncState.SelectingRecv(
                     sourceDevice = remoteDevice.copy(name = remoteData.deviceName),
                     remoteData = remoteData
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "接收方流程失败", e)
+                Log.e(TAG, "Receiver flow failed", e)
                 cleanupConnection()
-                _syncState.value = SyncState.Error(e.message ?: "等待连接失败")
+                _syncState.value = SyncState.Error(R.string.error_wait_connection_failed)
             } finally {
                 if (type == SyncTransportType.BLUETOOTH) {
                     bleAdvertiser.stopAdvertising()
@@ -245,15 +223,15 @@ class SyncManager @Inject constructor(
                     selection.mergeMode,
                     selection.includeConfig
                 )
-                Log.d(TAG, "数据合并完成: $result")
+                Log.d(TAG, "Data merge completed: $result")
 
                 _syncState.value = SyncState.RecvComplete(
                     deviceName = state.sourceDevice.name,
                     result = result
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "合并失败", e)
-                _syncState.value = SyncState.Error(e.message ?: "数据合并失败")
+                Log.e(TAG, "Merge failed", e)
+                _syncState.value = SyncState.Error(R.string.error_merge_failed)
             } finally {
                 cleanupConnection()
             }
@@ -267,9 +245,7 @@ class SyncManager @Inject constructor(
         listenJob?.cancel()
         listenJob = null
         cleanupConnection()
-        wifiLanTransport.close()
-        btTransport.close()
-        bleAdvertiser.stopAdvertising()
+        closeTransports()
         if (_syncState.value is SyncState.Listening) {
             _syncState.value = SyncState.Idle
         }
@@ -285,9 +261,7 @@ class SyncManager @Inject constructor(
         listenJob?.cancel()
         listenJob = null
         cleanupConnection()
-        wifiLanTransport.close()
-        btTransport.close()
-        bleAdvertiser.stopAdvertising()
+        closeTransports()
         _syncState.value = SyncState.Idle
     }
 
@@ -305,7 +279,7 @@ class SyncManager @Inject constructor(
         try {
             activeConnection?.close()
         } catch (e: Exception) {
-            Log.w(TAG, "关闭连接异常", e)
+            Log.w(TAG, "Failed to close connection", e)
         }
         activeConnection = null
     }

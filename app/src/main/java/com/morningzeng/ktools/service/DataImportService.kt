@@ -52,7 +52,7 @@ class DataImportService @Inject constructor(
 
             // 3. 验证版本
             if (backupData.version > 1) {
-                return Result.failure(IllegalStateException("不支持的备份文件版本: ${backupData.version}"))
+                return Result.failure(IllegalStateException("Unsupported backup file version: ${backupData.version}"))
             }
 
             // 4. 导入数据

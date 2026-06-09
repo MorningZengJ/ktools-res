@@ -1,5 +1,6 @@
 package com.morningzeng.ktools.model.seal
 
+import androidx.annotation.StringRes
 import com.morningzeng.ktools.model.dto.SyncData
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncSelectionResult
@@ -56,5 +57,8 @@ sealed class SyncState {
     ) : SyncState()
 
     /** 同步失败 */
-    data class Error(val message: String) : SyncState()
+    data class Error(
+        @StringRes val messageRes: Int,
+        val args: List<Any> = emptyList()
+    ) : SyncState()
 }

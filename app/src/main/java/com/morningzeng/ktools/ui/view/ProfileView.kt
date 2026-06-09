@@ -81,7 +81,7 @@ fun ProfileView(
                 is ProfileViewModel.SaveResult.NicknameEmpty -> nicknameEmptyMsg
                 is ProfileViewModel.SaveResult.AvatarSaved -> null
                 is ProfileViewModel.SaveResult.AvatarDeleted -> avatarDeletedMsg
-                is ProfileViewModel.SaveResult.Error -> result.message
+                is ProfileViewModel.SaveResult.Error -> context.getString(result.messageRes, *result.args.toTypedArray())
             }
             message?.let { snackbarHostState.showSnackbar(it) }
         }

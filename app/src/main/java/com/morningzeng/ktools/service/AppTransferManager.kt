@@ -2,6 +2,7 @@ package com.morningzeng.ktools.service
 
 import android.content.Context
 import android.util.Log
+import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.dto.AppInfo
 import com.morningzeng.ktools.model.dto.AppTransferRequest
@@ -9,25 +10,19 @@ import com.morningzeng.ktools.model.dto.AppTransferResult
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
 import com.morningzeng.ktools.model.seal.AppTransferState
+import com.morningzeng.ktools.service.common.ConnectionLifecycleManager
 import com.morningzeng.ktools.service.sync.SyncConnection
 import com.morningzeng.ktools.service.sync.bluetooth.BleAdvertiser
 import com.morningzeng.ktools.service.sync.bluetooth.BtTransport
 import com.morningzeng.ktools.service.sync.wifi.WifiLanTransport
 import com.morningzeng.ktools.service.transfer.AppTransferConnection
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
-import java.net.ServerSocket
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -48,25 +43,18 @@ import javax.inject.Singleton
 @Singleton
 class AppTransferManager @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val wifiLanTransport: WifiLanTransport,
-    private val btTransport: BtTransport,
-    private val bleAdvertiser: BleAdvertiser
-) {
+    wifiLanTransport: WifiLanTransport,
+    btTransport: BtTransport,
+    bleAdvertiser: BleAdvertiser
+) : ConnectionLifecycleManager(wifiLanTransport, btTransport, bleAdvertiser) {
+
     companion object {
         private const val TAG = "AppTransferManager"
-        private const val BLE_ADVERTISE_READY_DELAY_MS = 500L
     }
-
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val _transferState = MutableStateFlow<AppTransferState>(AppTransferState.Idle)
     val transferState: StateFlow<AppTransferState> = _transferState.asStateFlow()
 
-    private val _discoveredDevices = MutableStateFlow<List<SyncDevice>>(emptyList())
-    val discoveredDevices: StateFlow<List<SyncDevice>> = _discoveredDevices.asStateFlow()
-
-    private var discoveryJob: Job? = null
-    private var listenJob: Job? = null
     private var activeSyncConnection: SyncConnection? = null
     private var activeTransferConnection: AppTransferConnection? = null
 
@@ -87,11 +75,6 @@ class AppTransferManager @Inject constructor(
     private val deviceName: String
         get() = "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"
 
-    private fun getTransport(type: SyncTransportType) = when (type) {
-        SyncTransportType.WIFI_LAN -> wifiLanTransport
-        SyncTransportType.BLUETOOTH -> btTransport
-    }
-
     // ==================== 设备发现 ====================
 
     /**
@@ -99,21 +82,17 @@ class AppTransferManager @Inject constructor(
      */
     fun startDiscovery(type: SyncTransportType) {
         stopDiscovery()
-        _discoveredDevices.value = emptyList()
+        clearDiscoveredDevices()
         _transferState.value = AppTransferState.Discovering
 
         discoveryJob = scope.launch {
             getTransport(type).startDiscovery()
                 .catch { e ->
-                    Log.e(TAG, "设备发现异常", e)
-                    _transferState.value = AppTransferState.Error(e.message ?: "设备发现失败")
+                    Log.e(TAG, "Device discovery failed", e)
+                    _transferState.value = AppTransferState.Error(R.string.error_device_discovery_failed)
                 }
                 .collect { device ->
-                    val current = _discoveredDevices.value.toMutableList()
-                    if (current.none { it.id == device.id }) {
-                        current.add(device)
-                        _discoveredDevices.value = current
-                    }
+                    addDiscoveredDevice(device)
                 }
         }
     }
@@ -190,8 +169,8 @@ class AppTransferManager @Inject constructor(
                     )
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "发送失败", e)
-                _transferState.value = AppTransferState.Error(e.message ?: "发送失败")
+                Log.e(TAG, "Send failed", e)
+                _transferState.value = AppTransferState.Error(R.string.error_send_failed)
             } finally {
                 transferConn?.close()
                 syncConn?.close()
@@ -218,9 +197,9 @@ class AppTransferManager @Inject constructor(
                 // 蓝牙模式下启动 BLE 广播
                 if (type == SyncTransportType.BLUETOOTH) {
                     if (!bleAdvertiser.startAdvertising()) {
-                        Log.w(TAG, "BLE 广播启动失败，但继续等待 RFCOMM 连接")
+                        Log.w(TAG, "BLE advertising failed, but continuing to wait for RFCOMM connection")
                     }
-                    delay(BLE_ADVERTISE_READY_DELAY_MS)
+                    kotlinx.coroutines.delay(com.morningzeng.ktools.service.common.BleConstants.ADVERTISE_READY_DELAY_MS)
                 }
 
                 // 通过现有传输层等待连接
@@ -254,7 +233,7 @@ class AppTransferManager @Inject constructor(
                     )
                 }
 
-                Log.d(TAG, "接收完成: ${receivedFiles.size} 个 APK, 来自 ${request.senderDeviceName}")
+                Log.d(TAG, "Receive completed: ${receivedFiles.size} APKs from ${request.senderDeviceName}")
 
                 _lastReceivedRequest = request
                 _lastReceivedFiles = receivedFiles
@@ -268,8 +247,8 @@ class AppTransferManager @Inject constructor(
                     )
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "接收失败", e)
-                _transferState.value = AppTransferState.Error(e.message ?: "接收失败")
+                Log.e(TAG, "Receive failed", e)
+                _transferState.value = AppTransferState.Error(R.string.error_receive_failed)
             } finally {
                 if (type == SyncTransportType.BLUETOOTH) {
                     bleAdvertiser.stopAdvertising()
@@ -286,9 +265,7 @@ class AppTransferManager @Inject constructor(
         listenJob?.cancel()
         listenJob = null
         cleanupConnections()
-        bleAdvertiser.stopAdvertising()
-        wifiLanTransport.close()
-        btTransport.close()
+        closeTransports()
         if (_transferState.value is AppTransferState.Listening) {
             _transferState.value = AppTransferState.Idle
         }
@@ -304,9 +281,7 @@ class AppTransferManager @Inject constructor(
         listenJob?.cancel()
         listenJob = null
         cleanupConnections()
-        wifiLanTransport.close()
-        btTransport.close()
-        bleAdvertiser.stopAdvertising()
+        closeTransports()
         _transferState.value = AppTransferState.Idle
     }
 
@@ -321,14 +296,14 @@ class AppTransferManager @Inject constructor(
         try {
             activeTransferConnection?.close()
         } catch (e: Exception) {
-            Log.w(TAG, "关闭传输连接异常", e)
+            Log.w(TAG, "Failed to close transfer connection", e)
         }
         activeTransferConnection = null
 
         try {
             activeSyncConnection?.close()
         } catch (e: Exception) {
-            Log.w(TAG, "关闭同步连接异常", e)
+            Log.w(TAG, "Failed to close sync connection", e)
         }
         activeSyncConnection = null
     }

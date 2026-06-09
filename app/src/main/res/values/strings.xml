@@ -330,6 +330,20 @@
     <string name="error_holiday_delete_failed">删除节假日数据失败</string>
     <string name="error_holiday_fetch_failed">获取节假日数据失败</string>
 
+    <!-- Profile Messages -->
+    <string name="profile_error_decode_avatar">解码头像失败</string>
+    <string name="profile_error_save_avatar">保存头像失败</string>
+    <string name="profile_error_delete_avatar">删除头像失败</string>
+
+    <!-- Sync / Transfer Messages -->
+    <string name="error_device_discovery_failed">设备发现失败</string>
+    <string name="error_connection_failed">连接失败</string>
+    <string name="error_connection_disconnected">连接已断开</string>
+    <string name="error_send_failed">发送失败</string>
+    <string name="error_receive_failed">接收失败</string>
+    <string name="error_wait_connection_failed">等待连接失败</string>
+    <string name="error_merge_failed">数据合并失败</string>
+
     <!-- JMS Messages -->
     <string name="error_jms_config_missing">请先配置 Service ID 和 Subscription ID</string>
     <string name="error_jms_empty_response">响应体为空</string>

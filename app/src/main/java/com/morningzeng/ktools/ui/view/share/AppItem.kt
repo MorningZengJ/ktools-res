@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +46,7 @@ fun AppItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -133,7 +135,7 @@ fun AppItem(
                     Row {
                         if (app.todayUsageTime > 0) {
                             Text(
-                                text = stringResource(R.string.app_share_usage_today, app.todayUsageTime.formatDuration()),
+                                text = stringResource(R.string.app_share_usage_today, app.todayUsageTime.formatDuration(context)),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -143,7 +145,7 @@ fun AppItem(
                         }
                         if (app.weeklyUsageTime > 0) {
                             Text(
-                                text = stringResource(R.string.app_share_usage_weekly, app.weeklyUsageTime.formatDuration()),
+                                text = stringResource(R.string.app_share_usage_weekly, app.weeklyUsageTime.formatDuration(context)),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.tertiary
                             )

@@ -39,27 +39,6 @@ fun Long.timeHumanReadable(): String {
 }
 
 /**
- * 将毫秒时长格式化为人类可读的字符串
- *
- * 用于显示应用使用时长，格式为：X小时X分钟、X分钟、不到1分钟
- *
- * @return 格式化后的时长字符串
- *
- * @author Morning Zeng
- * @since 2026-06-05
- */
-fun Long.formatDuration(): String {
-    val totalMinutes = this / (1000 * 60)
-    val hours = totalMinutes / 60
-    val minutes = totalMinutes % 60
-    return when {
-        hours > 0 -> "${hours}小时${minutes}分钟"
-        minutes > 0 -> "${minutes}分钟"
-        else -> "不到1分钟"
-    }
-}
-
-/**
  * 将毫秒时长格式化为人类可读的字符串（国际化版本）
  *
  * @author Morning Zeng

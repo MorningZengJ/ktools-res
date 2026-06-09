@@ -195,7 +195,7 @@ fun AppShareView(
     LaunchedEffect(transferState) {
         when (val state = transferState) {
             is AppTransferState.Error -> {
-                snackbarMessage = state.message
+                snackbarMessage = context.getString(state.messageRes, *state.args.toTypedArray())
                 appShareViewModel.resetTransferState()
             }
             else -> {}

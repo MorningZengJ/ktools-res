@@ -85,143 +85,39 @@ internal val DarkColorScheme = darkColorScheme(
 // ==================== 色板生成 ====================
 
 /**
- * 浅色主题中性色参数
- */
-private data class LightThemeColors(
-    val background: Color,
-    val onBackground: Color,
-    val surface: Color,
-    val onSurface: Color,
-    val surfaceVariant: Color,
-    val onSurfaceVariant: Color,
-    val outline: Color,
-    val outlineVariant: Color,
-    val inverseSurface: Color,
-    val inverseOnSurface: Color
-)
-
-/**
- * 深色主题中性色参数
- */
-private data class DarkThemeColors(
-    val background: Color,
-    val onBackground: Color,
-    val surface: Color,
-    val onSurface: Color,
-    val surfaceVariant: Color,
-    val onSurfaceVariant: Color,
-    val outline: Color,
-    val outlineVariant: Color,
-    val inverseSurface: Color,
-    val inverseOnSurface: Color
-)
-
-/**
- * 根据预设生成浅色 ColorScheme（通用工厂方法）
- */
-private fun buildLightSchemeFromPreset(preset: ThemePreset, colors: LightThemeColors) = lightColorScheme(
-    primary = preset.primaryLight,
-    onPrimary = Color.White,
-    primaryContainer = preset.primaryLight.copy(alpha = 0.12f),
-    onPrimaryContainer = preset.primaryLight,
-    secondary = preset.secondaryLight,
-    onSecondary = Color.White,
-    secondaryContainer = preset.secondaryLight.copy(alpha = 0.12f),
-    onSecondaryContainer = preset.secondaryLight,
-    tertiary = preset.tertiaryLight,
-    onTertiary = Color.White,
-    tertiaryContainer = preset.tertiaryLight.copy(alpha = 0.12f),
-    onTertiaryContainer = preset.tertiaryLight,
-    error = Color(0xFFBA1A1A),
-    onError = Color.White,
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF410002),
-    background = colors.background,
-    onBackground = colors.onBackground,
-    surface = colors.surface,
-    onSurface = colors.onSurface,
-    surfaceVariant = colors.surfaceVariant,
-    onSurfaceVariant = colors.onSurfaceVariant,
-    outline = colors.outline,
-    outlineVariant = colors.outlineVariant,
-    inverseSurface = colors.inverseSurface,
-    inverseOnSurface = colors.inverseOnSurface,
-    inversePrimary = preset.primaryDark
-)
-
-/**
- * 根据预设生成深色 ColorScheme（通用工厂方法）
- */
-private fun buildDarkSchemeFromPreset(preset: ThemePreset, colors: DarkThemeColors) = darkColorScheme(
-    primary = preset.primaryDark,
-    onPrimary = Color.White,
-    primaryContainer = preset.primaryDark.copy(alpha = 0.15f),
-    onPrimaryContainer = preset.primaryDark,
-    secondary = preset.secondaryDark,
-    onSecondary = Color.White,
-    secondaryContainer = preset.secondaryDark.copy(alpha = 0.15f),
-    onSecondaryContainer = preset.secondaryDark,
-    tertiary = preset.tertiaryDark,
-    onTertiary = Color.White,
-    tertiaryContainer = preset.tertiaryDark.copy(alpha = 0.15f),
-    onTertiaryContainer = preset.tertiaryDark,
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6),
-    background = colors.background,
-    onBackground = colors.onBackground,
-    surface = colors.surface,
-    onSurface = colors.onSurface,
-    surfaceVariant = colors.surfaceVariant,
-    onSurfaceVariant = colors.onSurfaceVariant,
-    outline = colors.outline,
-    outlineVariant = colors.outlineVariant,
-    inverseSurface = colors.inverseSurface,
-    inverseOnSurface = colors.inverseOnSurface,
-    inversePrimary = preset.primaryLight
-)
-
-/**
  * 基于预设生成浅色 ColorScheme
  */
 internal fun buildLightScheme(preset: ThemePreset) = when (preset) {
     ThemePreset.TERRACOTTA -> LightColorScheme
-    ThemePreset.OCEAN -> buildLightSchemeFromPreset(preset, LightThemeColors(
-        background = OceanWhite, onBackground = OceanCharcoal,
-        surface = OceanWhite, onSurface = OceanCharcoal,
-        surfaceVariant = OceanCream, onSurfaceVariant = OceanBrown,
-        outline = OceanGray, outlineVariant = OceanSand,
-        inverseSurface = OceanCharcoal, inverseOnSurface = OceanWhite
-    ))
-    ThemePreset.FOREST -> buildLightSchemeFromPreset(preset, LightThemeColors(
-        background = ForestWhite, onBackground = ForestCharcoal,
-        surface = ForestWhite, onSurface = ForestCharcoal,
-        surfaceVariant = ForestCream, onSurfaceVariant = ForestBrown,
-        outline = ForestGray, outlineVariant = ForestSand,
-        inverseSurface = ForestCharcoal, inverseOnSurface = ForestWhite
-    ))
-    ThemePreset.LAVENDER -> buildLightSchemeFromPreset(preset, LightThemeColors(
-        background = LavenderWhite, onBackground = LavenderCharcoal,
-        surface = LavenderWhite, onSurface = LavenderCharcoal,
-        surfaceVariant = LavenderCream, onSurfaceVariant = LavenderBrown,
-        outline = LavenderGray, outlineVariant = LavenderSand,
-        inverseSurface = LavenderCharcoal, inverseOnSurface = LavenderWhite
-    ))
-    ThemePreset.SUNSET -> buildLightSchemeFromPreset(preset, LightThemeColors(
-        background = SunsetWhite, onBackground = SunsetCharcoal,
-        surface = SunsetWhite, onSurface = SunsetCharcoal,
-        surfaceVariant = SunsetCream, onSurfaceVariant = SunsetBrown,
-        outline = SunsetGray, outlineVariant = SunsetSand,
-        inverseSurface = SunsetCharcoal, inverseOnSurface = SunsetWhite
-    ))
-    ThemePreset.SLATE -> buildLightSchemeFromPreset(preset, LightThemeColors(
-        background = SlateWhite, onBackground = SlateCharcoal,
-        surface = SlateWhite, onSurface = SlateCharcoal,
-        surfaceVariant = SlateCream, onSurfaceVariant = SlateBrown,
-        outline = SlateGray, outlineVariant = SlateSand,
-        inverseSurface = SlateCharcoal, inverseOnSurface = SlateWhite
-    ))
+    else -> lightColorScheme(
+        primary = preset.primaryLight,
+        onPrimary = Color.White,
+        primaryContainer = preset.primaryLight.copy(alpha = 0.12f),
+        onPrimaryContainer = preset.primaryLight,
+        secondary = preset.secondaryLight,
+        onSecondary = Color.White,
+        secondaryContainer = preset.secondaryLight.copy(alpha = 0.12f),
+        onSecondaryContainer = preset.secondaryLight,
+        tertiary = preset.tertiaryLight,
+        onTertiary = Color.White,
+        tertiaryContainer = preset.tertiaryLight.copy(alpha = 0.12f),
+        onTertiaryContainer = preset.tertiaryLight,
+        error = Color(0xFFBA1A1A),
+        onError = Color.White,
+        errorContainer = Color(0xFFFFDAD6),
+        onErrorContainer = Color(0xFF410002),
+        background = preset.lightBackground,
+        onBackground = preset.lightOnBackground,
+        surface = preset.lightBackground,
+        onSurface = preset.lightOnBackground,
+        surfaceVariant = preset.lightSurfaceVariant,
+        onSurfaceVariant = preset.lightOnSurfaceVariant,
+        outline = preset.lightOutline,
+        outlineVariant = preset.lightOutlineVariant,
+        inverseSurface = preset.lightOnBackground,
+        inverseOnSurface = preset.lightBackground,
+        inversePrimary = preset.primaryDark
+    )
 }
 
 /**
@@ -229,41 +125,35 @@ internal fun buildLightScheme(preset: ThemePreset) = when (preset) {
  */
 internal fun buildDarkScheme(preset: ThemePreset) = when (preset) {
     ThemePreset.TERRACOTTA -> DarkColorScheme
-    ThemePreset.OCEAN -> buildDarkSchemeFromPreset(preset, DarkThemeColors(
-        background = DeepOcean, onBackground = OceanSoftWhite,
-        surface = DeepOcean, onSurface = OceanSoftWhite,
-        surfaceVariant = DarkOcean, onSurfaceVariant = OceanMutedWhite,
-        outline = OceanGray, outlineVariant = OceanBlack,
-        inverseSurface = OceanSoftWhite, inverseOnSurface = DeepOcean
-    ))
-    ThemePreset.FOREST -> buildDarkSchemeFromPreset(preset, DarkThemeColors(
-        background = DeepForest, onBackground = ForestSoftWhite,
-        surface = DeepForest, onSurface = ForestSoftWhite,
-        surfaceVariant = DarkForest, onSurfaceVariant = ForestMutedWhite,
-        outline = ForestGray, outlineVariant = ForestBlack,
-        inverseSurface = ForestSoftWhite, inverseOnSurface = DeepForest
-    ))
-    ThemePreset.LAVENDER -> buildDarkSchemeFromPreset(preset, DarkThemeColors(
-        background = DeepLavender, onBackground = LavenderSoftWhite,
-        surface = DeepLavender, onSurface = LavenderSoftWhite,
-        surfaceVariant = DarkLavender, onSurfaceVariant = LavenderMutedWhite,
-        outline = LavenderGray, outlineVariant = LavenderBlack,
-        inverseSurface = LavenderSoftWhite, inverseOnSurface = DeepLavender
-    ))
-    ThemePreset.SUNSET -> buildDarkSchemeFromPreset(preset, DarkThemeColors(
-        background = DeepSunset, onBackground = SunsetSoftWhite,
-        surface = DeepSunset, onSurface = SunsetSoftWhite,
-        surfaceVariant = DarkSunset, onSurfaceVariant = SunsetMutedWhite,
-        outline = SunsetGray, outlineVariant = SunsetBlack,
-        inverseSurface = SunsetSoftWhite, inverseOnSurface = DeepSunset
-    ))
-    ThemePreset.SLATE -> buildDarkSchemeFromPreset(preset, DarkThemeColors(
-        background = DeepSlate, onBackground = SlateSoftWhite,
-        surface = DeepSlate, onSurface = SlateSoftWhite,
-        surfaceVariant = DarkSlate, onSurfaceVariant = SlateMutedWhite,
-        outline = SlateGray, outlineVariant = SlateBlack,
-        inverseSurface = SlateSoftWhite, inverseOnSurface = DeepSlate
-    ))
+    else -> darkColorScheme(
+        primary = preset.primaryDark,
+        onPrimary = Color.White,
+        primaryContainer = preset.primaryDark.copy(alpha = 0.15f),
+        onPrimaryContainer = preset.primaryDark,
+        secondary = preset.secondaryDark,
+        onSecondary = Color.White,
+        secondaryContainer = preset.secondaryDark.copy(alpha = 0.15f),
+        onSecondaryContainer = preset.secondaryDark,
+        tertiary = preset.tertiaryDark,
+        onTertiary = Color.White,
+        tertiaryContainer = preset.tertiaryDark.copy(alpha = 0.15f),
+        onTertiaryContainer = preset.tertiaryDark,
+        error = Color(0xFFFFB4AB),
+        onError = Color(0xFF690005),
+        errorContainer = Color(0xFF93000A),
+        onErrorContainer = Color(0xFFFFDAD6),
+        background = preset.darkBackground,
+        onBackground = preset.darkOnBackground,
+        surface = preset.darkBackground,
+        onSurface = preset.darkOnBackground,
+        surfaceVariant = preset.darkSurfaceVariant,
+        onSurfaceVariant = preset.darkOnSurfaceVariant,
+        outline = preset.darkOutline,
+        outlineVariant = preset.darkOutlineVariant,
+        inverseSurface = preset.darkOnBackground,
+        inverseOnSurface = preset.darkBackground,
+        inversePrimary = preset.primaryLight
+    )
 }
 
 /**

@@ -2,6 +2,7 @@ package com.morningzeng.ktools.service.transfer
 
 import com.morningzeng.ktools.model.dto.AppInfo
 import com.morningzeng.ktools.model.dto.AppTransferRequest
+import com.morningzeng.ktools.service.common.ProtocolIO
 import com.morningzeng.ktools.utils.MoshiUtils
 import java.io.Closeable
 import java.io.File
@@ -37,9 +38,7 @@ class AppTransferConnection(
 ) : Closeable {
 
     companion object {
-        private val MAGIC = byteArrayOf('K'.code.toByte(), 'T'.code.toByte(), 'S'.code.toByte(), 'Y'.code.toByte())
         private const val HEADER_SIZE = 10 // 4 (magic) + 1 (version) + 1 (type) + 4 (length)
-        private const val PROTOCOL_VERSION: Byte = 1
         private const val MSG_TYPE_APP_TRANSFER: Byte = 0x02
         private const val BUFFER_SIZE = 8192
     }
@@ -70,8 +69,8 @@ class AppTransferConnection(
 
         val header = ByteBuffer.allocate(HEADER_SIZE).apply {
             order(ByteOrder.BIG_ENDIAN)
-            put(MAGIC)
-            put(PROTOCOL_VERSION)
+            put(ProtocolIO.MAGIC)
+            put(ProtocolIO.PROTOCOL_VERSION)
             put(MSG_TYPE_APP_TRANSFER)
             putInt(payload.size)
         }.array()
@@ -125,40 +124,33 @@ class AppTransferConnection(
     ): Pair<AppTransferRequest, List<File>> {
         // 1. 读取并解析元数据
         val header = ByteArray(HEADER_SIZE)
-        val headerRead = readFully(header)
+        val headerRead = ProtocolIO.readFully(input, header)
         if (headerRead != HEADER_SIZE) {
-            throw IllegalStateException("协议头读取不完整: 期望 $HEADER_SIZE 字节，实际 $headerRead 字节")
+            throw IllegalStateException("Incomplete header: expected $HEADER_SIZE bytes, got $headerRead")
         }
 
-        for (i in MAGIC.indices) {
-            if (header[i] != MAGIC[i]) {
-                throw IllegalStateException("应用传输协议 Magic Bytes 不匹配")
-            }
-        }
-
-        val version = header[4]
-        if (version > PROTOCOL_VERSION) {
-            throw IllegalStateException("不支持的应用传输协议版本: $version")
-        }
+        ProtocolIO.validateMagic(header, "app transfer protocol")
+        val version = ProtocolIO.readVersion(header)
+        ProtocolIO.checkVersion(version, "app transfer protocol")
 
         val msgType = header[5]
         if (msgType != MSG_TYPE_APP_TRANSFER) {
-            throw IllegalStateException("无效的消息类型: $msgType")
+            throw IllegalStateException("Invalid message type: $msgType")
         }
 
-        val payloadLength = ByteBuffer.wrap(header, 6, 4).order(ByteOrder.BIG_ENDIAN).int
+        val payloadLength = ProtocolIO.readPayloadLength(header, 6)
         if (payloadLength <= 0) {
-            throw IllegalStateException("无效的 payload 长度: $payloadLength")
+            throw IllegalStateException("Invalid payload length: $payloadLength")
         }
 
         val payload = ByteArray(payloadLength)
-        val payloadRead = readFully(payload)
+        val payloadRead = ProtocolIO.readFully(input, payload)
         if (payloadRead != payloadLength) {
-            throw IllegalStateException("payload 读取不完整: 期望 $payloadLength 字节，实际 $payloadRead 字节")
+            throw IllegalStateException("Incomplete payload: expected $payloadLength bytes, got $payloadRead")
         }
 
         val request = MoshiUtils.fromJson<AppTransferRequest>(String(payload, Charsets.UTF_8))
-            ?: throw IllegalStateException("AppTransferRequest 解析失败")
+            ?: throw IllegalStateException("Failed to parse AppTransferRequest")
 
         // 2. 确保目标目录存在
         if (!targetDir.exists()) {
@@ -181,7 +173,7 @@ class AppTransferConnection(
                 while (remaining > 0) {
                     val toRead = minOf(buffer.size.toLong(), remaining).toInt()
                     val read = input.read(buffer, 0, toRead)
-                    if (read == -1) throw IOException("连接中断，文件接收不完整")
+                    if (read == -1) throw IOException("Connection interrupted, file reception incomplete")
                     fos.write(buffer, 0, read)
                     remaining -= read
                     receivedTotal += read
@@ -199,22 +191,9 @@ class AppTransferConnection(
      */
     private fun readLong(): Long {
         val buffer = ByteArray(8)
-        val read = readFully(buffer)
-        if (read != 8) throw IOException("读取 Long 失败: 期望 8 字节，实际 $read 字节")
+        val read = ProtocolIO.readFully(input, buffer)
+        if (read != 8) throw IOException("Failed to read Long: expected 8 bytes, got $read")
         return ByteBuffer.wrap(buffer).order(ByteOrder.BIG_ENDIAN).long
-    }
-
-    /**
-     * 尽可能读取指定字节数
-     */
-    private fun readFully(buffer: ByteArray): Int {
-        var offset = 0
-        while (offset < buffer.size) {
-            val read = input.read(buffer, offset, buffer.size - offset)
-            if (read == -1) break
-            offset += read
-        }
-        return offset
     }
 
     override fun close() {

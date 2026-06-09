@@ -1,5 +1,6 @@
 package com.morningzeng.ktools.model.seal
 
+import androidx.annotation.StringRes
 import com.morningzeng.ktools.model.dto.AppTransferResult
 import java.io.File
 
@@ -52,5 +53,8 @@ sealed class AppTransferState {
     ) : AppTransferState()
 
     /** 传输失败 */
-    data class Error(val message: String) : AppTransferState()
+    data class Error(
+        @StringRes val messageRes: Int,
+        val args: List<Any> = emptyList()
+    ) : AppTransferState()
 }
