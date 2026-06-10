@@ -86,6 +86,11 @@ object Dimens {
     // 对话框
     val dialogMaxHeight = 600.dp
 
+    // 头像菜单
+    val avatarMenuWidth = 260.dp
+    val avatarMenuAvatarSize = 64.dp
+    val avatarMenuPadding = 20.dp
+
     // 设置页面头部
     val settingsHeaderHeight = 120.dp
 

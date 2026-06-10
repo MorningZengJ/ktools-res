@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
@@ -34,7 +35,8 @@ import java.io.File
 /**
  * 头像菜单组件
  *
- * 点击头像弹出 DropdownMenu，包含用户信息和低频导航项。
+ * 点击头像弹出卡片式菜单，包含个人信息摘要和低频导航项。
+ * 使用 DropdownMenu 实现，天然支持点击 anchor 切换展开/收起。
  *
  * @param profileData 个人信息数据
  * @param onNavigate 导航回调
@@ -77,12 +79,12 @@ fun AvatarMenu(
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
                     shape = CircleShape
                 )
-                .clickable { expanded = true }
+                .clickable { expanded = !expanded }
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(context)
                     .data(avatarModel)
-                    .size(96) // 40dp @ 2.4x density
+                    .size(96)
                     .crossfade(true)
                     .build(),
                 contentDescription = stringResource(R.string.cd_head_image),
@@ -94,137 +96,183 @@ fun AvatarMenu(
             )
         }
 
-        // DropdownMenu
+        // DropdownMenu（天然支持点击 anchor 切换）
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier
-                .width(Dimens.settingsHeaderHeight)
-                .clip(RoundedCornerShape(Dimens.radiusLg))
+            shape = RoundedCornerShape(Dimens.radiusLg),
+            modifier = Modifier.width(Dimens.avatarMenuWidth)
         ) {
-            // 菜单头部：用户信息（可点击跳转个人信息）
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
+            Column(modifier = Modifier.padding(Dimens.avatarMenuPadding)) {
+                // 用户信息头部（居中布局，可点击跳转个人信息）
+                ProfileHeader(
+                    avatarModel = avatarModel,
+                    displayName = displayName,
+                    displayEmail = displayEmail,
+                    onClick = {
                         expanded = false
                         onNavigate(Route.Profile.pattern)
                     }
-                    .padding(Dimens.spacingMd)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(Dimens.avatarSize)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer)
-                    ) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(avatarModel)
-                                .size(128) // 48dp @ ~2.7x
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                            placeholder = painterResource(R.drawable.head_image),
-                            error = painterResource(R.drawable.head_image),
-                            fallback = painterResource(R.drawable.head_image),
-                        )
+                )
+
+                Spacer(modifier = Modifier.height(Dimens.spacingMd))
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
+
+                Spacer(modifier = Modifier.height(Dimens.spacingSm))
+
+                // 导航菜单项
+                MenuActionItem(
+                    icon = Icons.Outlined.Person,
+                    label = stringResource(R.string.nav_profile),
+                    onClick = {
+                        expanded = false
+                        onNavigate(Route.Profile.pattern)
                     }
-                    Spacer(modifier = Modifier.width(Dimens.spacingSm))
-                    Column {
-                        Text(
-                            text = displayName,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = displayEmail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                )
+                MenuActionItem(
+                    icon = Icons.Outlined.Refresh,
+                    label = stringResource(Route.Sync.titleRes),
+                    onClick = {
+                        expanded = false
+                        onNavigate(Route.Sync.pattern)
                     }
-                }
+                )
+                MenuActionItem(
+                    icon = Icons.Outlined.Settings,
+                    label = stringResource(Route.Settings.titleRes),
+                    onClick = {
+                        expanded = false
+                        onNavigate(Route.Settings.pattern)
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(Dimens.spacingSm))
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                )
+
+                Spacer(modifier = Modifier.height(Dimens.spacingSm))
+
+                // 版本信息
+                Text(
+                    text = stringResource(R.string.drawer_app_version),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = Dimens.spacingSm),
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
-
-            // 个人信息菜单项
-            AvatarMenuItem(
-                icon = Icons.Outlined.Person,
-                label = stringResource(R.string.nav_profile),
-                onClick = {
-                    expanded = false
-                    onNavigate(Route.Profile.pattern)
-                }
-            )
-
-            // 菜单项
-            AvatarMenuItem(
-                icon = Icons.Outlined.Refresh,
-                label = stringResource(Route.Sync.titleRes),
-                onClick = {
-                    expanded = false
-                    onNavigate(Route.Sync.pattern)
-                }
-            )
-            AvatarMenuItem(
-                icon = Icons.Outlined.Settings,
-                label = stringResource(Route.Settings.titleRes),
-                onClick = {
-                    expanded = false
-                    onNavigate(Route.Settings.pattern)
-                }
-            )
-
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = Dimens.spacingSm),
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
-
-            // 版本信息
-            Text(
-                text = stringResource(R.string.drawer_app_version),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = Dimens.spacingSm)
-            )
         }
     }
 }
 
+// ==================== 子组件 ====================
+
+/**
+ * 用户信息头部（居中布局）
+ */
 @Composable
-private fun AvatarMenuItem(
+private fun ProfileHeader(
+    avatarModel: Any?,
+    displayName: String,
+    displayEmail: String,
+    onClick: () -> Unit
+) {
+    val context = LocalContext.current
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Dimens.radiusMd))
+            .clickable(onClick = onClick)
+            .padding(vertical = Dimens.spacingSm)
+    ) {
+        // 头像
+        Box(
+            modifier = Modifier
+                .size(Dimens.avatarMenuAvatarSize)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer)
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(avatarModel)
+                    .size(192)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+                placeholder = painterResource(R.drawable.head_image),
+                error = painterResource(R.drawable.head_image),
+                fallback = painterResource(R.drawable.head_image),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(Dimens.spacingSmMd))
+
+        // 名称
+        Text(
+            text = displayName,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Spacer(modifier = Modifier.height(Dimens.spacingXxs))
+
+        // 邮箱
+        Text(
+            text = displayEmail,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/**
+ * 带图标的导航菜单项
+ */
+@Composable
+private fun MenuActionItem(
     icon: ImageVector,
     label: String,
     onClick: () -> Unit
 ) {
-    DropdownMenuItem(
-        text = {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Dimens.radiusSm))
+            .clickable(onClick = onClick)
+            .padding(
+                horizontal = Dimens.spacingSm,
+                vertical = Dimens.spacingSmMd
             )
-        },
-        leadingIcon = {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(Dimens.iconMd)
-            )
-        },
-        onClick = onClick,
-        modifier = Modifier.padding(horizontal = Dimens.spacingSm)
-    )
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(Dimens.iconSm)
+        )
+        Spacer(modifier = Modifier.width(Dimens.spacingSmMd))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            modifier = Modifier.size(Dimens.iconXs)
+        )
+    }
 }
