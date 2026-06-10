@@ -1,3 +1,14 @@
+# Coding Rules
+
+Before writing code:
+
+1. Check project dependency versions
+2. Prefer current stable APIs
+3. Avoid deprecated APIs
+4. Use Context7 when library APIs are involved
+5. Follow existing project patterns
+
+
 # KTools
 
 个人工具类 Android 应用（Jetpack Compose + Hilt + Room + Retrofit）。
