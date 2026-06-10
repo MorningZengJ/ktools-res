@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.morningzeng.ktools"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.morningzeng.ktools"
@@ -104,6 +104,8 @@ dependencies {
 
     implementation(libs.coil.core)
     implementation(libs.coil.compose)
+
+    implementation(libs.vico.compose.m3)
 
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.hilt.work)

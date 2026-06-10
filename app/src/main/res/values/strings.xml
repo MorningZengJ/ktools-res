@@ -762,4 +762,37 @@
     <string name="ai_provider_wenxin">文心一言</string>
     <string name="ai_provider_kimi">Kimi</string>
     <string name="ai_provider_custom">自定义</string>
+
+    <!-- Holiday Report -->
+    <string name="report_title">节假日报表</string>
+    <string name="report_overview_title">概览</string>
+    <string name="report_emotion_spectrum_title">情绪光谱</string>
+    <string name="report_monthly_distribution_title">月份分布</string>
+    <string name="report_calendar_type_title">日历类型</string>
+    <string name="report_repeat_type_title">重复模式</string>
+    <string name="report_yearly_timeline_title">全年时间线</string>
+    <string name="report_total_holidays">节假日</string>
+    <string name="report_total_tags">标签</string>
+    <string name="report_solar_count">公历</string>
+    <string name="report_lunar_count">农历</string>
+    <string name="report_no_data">暂无数据</string>
+    <string name="report_days_later">%d 天后</string>
+    <string name="report_days_ago">%d 天前</string>
+
+    <!-- Month Labels -->
+    <string name="month_jan">1月</string>
+    <string name="month_feb">2月</string>
+    <string name="month_mar">3月</string>
+    <string name="month_apr">4月</string>
+    <string name="month_may">5月</string>
+    <string name="month_jun">6月</string>
+    <string name="month_jul">7月</string>
+    <string name="month_aug">8月</string>
+    <string name="month_sep">9月</string>
+    <string name="month_oct">10月</string>
+    <string name="month_nov">11月</string>
+    <string name="month_dec">12月</string>
+
+    <!-- Action -->
+    <string name="action_back">返回</string>
 </resources>

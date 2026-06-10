@@ -93,6 +93,10 @@ sealed class Route(
             "tag_holiday_list/$tagId/${URLEncoder.encode(tagName, "UTF-8")}"
     }
 
+    data object HolidayReport : Route("holiday_report") {
+        fun createRoute() = pattern
+    }
+
     companion object {
         /** 所有出现在底部导航栏的路由 */
         val bottomBarRoutes: List<Route>

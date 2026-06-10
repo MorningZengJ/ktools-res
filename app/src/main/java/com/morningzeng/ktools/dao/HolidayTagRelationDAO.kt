@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import com.morningzeng.ktools.model.entity.HolidayTagRelation
+import com.morningzeng.ktools.model.seal.TagTypeCount
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -23,6 +24,12 @@ interface HolidayTagRelationDAO {
      */
     @Query("SELECT * FROM holiday_tag_relation")
     fun getAll(): Flow<List<HolidayTagRelation>>
+
+    /**
+     * 获取所有关联关系（同步）
+     */
+    @Query("SELECT * FROM holiday_tag_relation")
+    suspend fun getAllSync(): List<HolidayTagRelation>
 
     /**
      * 获取指定节假日关联的所有标签 ID
@@ -122,4 +129,15 @@ interface HolidayTagRelationDAO {
      */
     @Query("DELETE FROM holiday_tag_relation")
     suspend fun deleteAll()
+
+    /**
+     * 按标签情绪类型分组统计节假日关联数
+     */
+    @Query("""
+        SELECT ht.type as tagType, COUNT(DISTINCT htr.holiday_id) as count
+        FROM holiday_tag_relation htr
+        INNER JOIN holiday_tag ht ON ht.id = htr.tag_id
+        GROUP BY ht.type
+    """)
+    suspend fun countByTagType(): List<TagTypeCount>
 }

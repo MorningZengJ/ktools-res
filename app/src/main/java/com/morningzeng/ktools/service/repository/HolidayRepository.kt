@@ -5,9 +5,17 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.dao.HolidayTagRelationDAO
+import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.seal.CalendarTypeCount
+import com.morningzeng.ktools.model.seal.HolidayDistance
+import com.morningzeng.ktools.model.seal.HolidayReportData
+import com.morningzeng.ktools.model.seal.MonthCount
+import com.morningzeng.ktools.model.seal.RepeatTypeCount
+import com.morningzeng.ktools.model.seal.TagTypeCount
 import com.morningzeng.ktools.service.CalendarService
 import com.morningzeng.ktools.utils.calendar.ChineseFestival
 import com.morningzeng.ktools.utils.calendar.SolarTermCalculator
@@ -30,6 +38,7 @@ class HolidayRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val holidayDAO: HolidayDAO,
     private val relationDAO: HolidayTagRelationDAO,
+    private val tagDAO: TagDAO,
     private val dataStore: DataStore<Preferences>,
     private val calendarService: CalendarService
 ) {
@@ -127,6 +136,129 @@ class HolidayRepository @Inject constructor(
         val commonHolidayIds = holidayIdSets.reduce { acc, set -> acc.intersect(set) }
 
         return commonHolidayIds.mapNotNull { holidayDAO.get(it) }
+    }
+
+    /**
+     * 获取全量报表数据
+     */
+    suspend fun getReportData(): HolidayReportData {
+        val totalCount = holidayDAO.count()
+        val monthDistribution = holidayDAO.countByMonth()
+        val calendarTypeDistribution = holidayDAO.countByCalendarType()
+        val repeatTypeDistribution = holidayDAO.countByRepeatType()
+        val emotionSpectrum = relationDAO.countByTagType()
+        val tagCount = tagDAO.count()
+
+        // 全年时间线：获取所有有日期的节假日，计算距今距离
+        val holidaysWithDate = holidayDAO.getAllWithDate()
+        val yearlyTimeline = holidaysWithDate
+            .map { holiday ->
+                val distance = calendarService.calculateDistance(
+                    holiday.year, holiday.month, holiday.day,
+                    holiday.calendarType, holiday.repeatType,
+                    holiday.repeatInterval, holiday.dayOfWeek,
+                    holiday.repeatCount
+                )
+                val tags = getTagsForHoliday(holiday.id)
+                val dateLine = calendarService.toDateString(
+                    holiday.year, holiday.month, holiday.day,
+                    holiday.calendarType
+                )
+                HolidayDistance(holiday, tags, distance, dateLine)
+            }
+            .sortedBy { it.distance }
+
+        return HolidayReportData(
+            totalCount = totalCount,
+            tagCount = tagCount,
+            monthDistribution = monthDistribution,
+            calendarTypeDistribution = calendarTypeDistribution,
+            repeatTypeDistribution = repeatTypeDistribution,
+            emotionSpectrum = emotionSpectrum,
+            yearlyTimeline = yearlyTimeline,
+        )
+    }
+
+    /**
+     * 按标签筛选获取报表数据
+     */
+    suspend fun getReportDataByTagIds(tagIds: Set<Long>): HolidayReportData {
+        if (tagIds.isEmpty()) return getReportData()
+
+        // 获取筛选后的节假日 ID
+        val holidayIdSets = tagIds.map { tagId ->
+            relationDAO.getHolidayIdsByTagId(tagId).toSet()
+        }
+        val filteredHolidayIds = holidayIdSets.reduce { acc, set -> acc.intersect(set) }
+
+        val allHolidays = holidayDAO.getAllSync()
+        val filteredHolidays = allHolidays.filter { it.id in filteredHolidayIds }
+
+        val totalCount = filteredHolidays.size
+        val monthDistribution = filteredHolidays
+            .filter { it.month != null }
+            .groupBy { it.month!! }
+            .map { (month, list) -> MonthCount(month, list.size) }
+            .sortedBy { it.month }
+        val calendarTypeDistribution = filteredHolidays
+            .groupBy { it.calendarType }
+            .map { (type, list) -> CalendarTypeCount(type, list.size) }
+        val repeatTypeDistribution = filteredHolidays
+            .groupBy { it.repeatType }
+            .map { (type, list) -> RepeatTypeCount(type, list.size) }
+
+        // 情绪光谱：统计筛选后节假日关联的标签类型
+        val allRelations = relationDAO.getAllSync()
+        val filteredRelations = allRelations.filter { it.holidayId in filteredHolidayIds }
+        val tagIdsInFilter = filteredRelations.map { it.tagId }.distinct()
+        val tagCount = tagIdsInFilter.size
+
+        // 按 TagType 分组计数
+        val emotionSpectrum = filteredRelations
+            .groupBy { it.tagId }
+            .flatMap { (tagId, _) ->
+                val tag = tagDAO.get(tagId)
+                if (tag != null) listOf(tag.type) else emptyList()
+            }
+            .groupBy { it }
+            .map { (type, list) -> TagTypeCount(type, list.size) }
+
+        // 全年时间线
+        val yearlyTimeline = filteredHolidays
+            .filter { it.month != null && it.day != null }
+            .map { holiday ->
+                val distance = calendarService.calculateDistance(
+                    holiday.year, holiday.month, holiday.day,
+                    holiday.calendarType, holiday.repeatType,
+                    holiday.repeatInterval, holiday.dayOfWeek,
+                    holiday.repeatCount
+                )
+                val tags = getTagsForHoliday(holiday.id)
+                val dateLine = calendarService.toDateString(
+                    holiday.year, holiday.month, holiday.day,
+                    holiday.calendarType
+                )
+                HolidayDistance(holiday, tags, distance, dateLine)
+            }
+            .sortedBy { it.distance }
+
+        return HolidayReportData(
+            totalCount = totalCount,
+            tagCount = tagCount,
+            monthDistribution = monthDistribution,
+            calendarTypeDistribution = calendarTypeDistribution,
+            repeatTypeDistribution = repeatTypeDistribution,
+            emotionSpectrum = emotionSpectrum,
+            yearlyTimeline = yearlyTimeline,
+        )
+    }
+
+    /**
+     * 获取指定节假日关联的标签列表
+     */
+    private suspend fun getTagsForHoliday(holidayId: Long): List<HolidayTag> {
+        val tagIds = relationDAO.getTagIdsByHolidayId(holidayId)
+        return tagIds.mapNotNull { tagDAO.get(it) }
     }
 
     /**

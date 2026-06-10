@@ -8,6 +8,9 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.model.seal.CalendarTypeCount
+import com.morningzeng.ktools.model.seal.MonthCount
+import com.morningzeng.ktools.model.seal.RepeatTypeCount
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -90,4 +93,30 @@ interface HolidayDAO {
             }
         }
     }
+
+    // ==================== 报表查询 ====================
+
+    /**
+     * 按月份分组计数（仅含 month 不为 null 的记录）
+     */
+    @Query("SELECT month, COUNT(*) as count FROM holiday WHERE month IS NOT NULL GROUP BY month ORDER BY month")
+    suspend fun countByMonth(): List<MonthCount>
+
+    /**
+     * 按日历类型分组计数
+     */
+    @Query("SELECT calendar_type as calendarType, COUNT(*) as count FROM holiday GROUP BY calendar_type")
+    suspend fun countByCalendarType(): List<CalendarTypeCount>
+
+    /**
+     * 按重复类型分组计数
+     */
+    @Query("SELECT repeat_type as repeatType, COUNT(*) as count FROM holiday GROUP BY repeat_type")
+    suspend fun countByRepeatType(): List<RepeatTypeCount>
+
+    /**
+     * 获取所有有日期信息的节假日（用于全年时间线）
+     */
+    @Query("SELECT * FROM holiday WHERE month IS NOT NULL AND day IS NOT NULL")
+    suspend fun getAllWithDate(): List<Holiday>
 }

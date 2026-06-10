@@ -13,6 +13,7 @@ import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.view.AppShareView
 import com.morningzeng.ktools.ui.view.HolidayEditorView
 import com.morningzeng.ktools.ui.view.HolidayView
+import com.morningzeng.ktools.ui.view.holiday.report.HolidayReportView
 import com.morningzeng.ktools.ui.view.JustMySocksEditorView
 import com.morningzeng.ktools.ui.view.JustMySocksView
 import com.morningzeng.ktools.ui.view.SettingsView
@@ -62,6 +63,7 @@ fun AppNavGraph(
         composable(Route.Settings.pattern) { SettingsView(settingsViewModel) }
 
         // === 节假日子页面 ===
+        composable(Route.HolidayReport.pattern) { HolidayReportView() }
         composable(
             Route.HolidayEditor.pattern,
             arguments = listOf(navArgument("holidayId") {
