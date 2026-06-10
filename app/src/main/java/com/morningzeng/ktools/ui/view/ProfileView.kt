@@ -23,14 +23,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.canhub.cropper.CropImageContract
-import com.canhub.cropper.CropImageContractOptions
-import com.canhub.cropper.CropImageOptions
-import com.canhub.cropper.CropImageView
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.seal.AvatarSource
+import com.morningzeng.ktools.ui.navigation.LocalNavController
+import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.theme.Dimens
+import com.morningzeng.ktools.ui.view.crop.CROP_RESULT_KEY
 import com.morningzeng.ktools.ui.view.profile.AvatarPickerSheet
 import com.morningzeng.ktools.ui.view.profile.ProfileBasicInfoCard
 import com.morningzeng.ktools.ui.view.profile.ProfileContactCard
@@ -54,6 +53,7 @@ fun ProfileView(
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
     val mainViewModel: MainViewModel = hiltViewModel()
+    val navController = LocalNavController.current
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -122,63 +122,25 @@ fun ProfileView(
     }
 
     /**
-     * 裁切选项（共享配置）
-     *
-     * isAutoZoomEnabled = false  → 跳过自动缩放计算，加速初始化
-     * outputRequestWidth/Height  → 输出 256px，减少内存占用
+     * 导航到裁切页面
      */
-    val cropOptions = remember {
-        CropImageOptions(
-            cropShape = CropImageView.CropShape.OVAL,
-            fixAspectRatio = true,
-            aspectRatioX = 1,
-            aspectRatioY = 1,
-            outputRequestWidth = 256,
-            outputRequestHeight = 256,
-            outputCompressFormat = android.graphics.Bitmap.CompressFormat.JPEG,
-            outputCompressQuality = 90,
-            allowFlipping = true,
-            allowRotation = true,
-            showCropOverlay = true,
-            autoZoomEnabled = false,
-            guidelines = CropImageView.Guidelines.ON,
-            activityTitle = context.getString(R.string.profile_change_avatar),
-            activityMenuIconColor = android.graphics.Color.WHITE
-        )
+    fun navigateToCrop(sourceUri: Uri) {
+        navController.navigate(Route.ImageCrop.createRoute(sourceUri.toString()))
     }
 
-    // 裁切启动器（CropImageContract — 库推荐的 Activity 方案）
-    val cropLauncher = rememberLauncherForActivityResult(
-        contract = CropImageContract()
-    ) { result ->
-        if (result.isSuccessful) {
-            result.uriContent?.let { croppedUri ->
-                viewModel.processAndSaveAvatar(AvatarSource.FromUri(croppedUri), context)
-            }
-        }
-        viewModel.cleanupTempPhoto(context)
-    }
-
-    /**
-     * 启动裁切流程
-     */
-    fun launchCrop(sourceUri: Uri) {
-        cropLauncher.launch(CropImageContractOptions(sourceUri, cropOptions))
-    }
-
-    // 相册选择器（选中后直接跳转裁切 Activity）
+    // 相册选择器（选中后跳转裁切页面）
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
-        uri?.let { launchCrop(it) }
+        uri?.let { navigateToCrop(it) }
     }
 
-    // 拍照（完成后直接跳转裁切 Activity）
+    // 拍照（完成后跳转裁切页面）
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success: Boolean ->
         if (success) {
-            launchCrop(tempPhotoUri)
+            navigateToCrop(tempPhotoUri)
         } else {
             viewModel.cleanupTempPhoto(context)
         }
@@ -201,6 +163,22 @@ fun ProfileView(
             cameraLauncher.launch(tempPhotoUri)
         } else {
             cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    // 监听裁切页面返回的结果
+    val cropResult = navController.currentBackStackEntry
+        ?.savedStateHandle
+        ?.getStateFlow<String?>(CROP_RESULT_KEY, null)
+        ?.collectAsState()
+
+    LaunchedEffect(cropResult?.value) {
+        cropResult?.value?.let { uriString ->
+            viewModel.processAndSaveAvatar(AvatarSource.FromUri(Uri.parse(uriString)), context)
+            viewModel.cleanupTempPhoto(context)
+            navController.currentBackStackEntry
+                ?.savedStateHandle
+                ?.remove<String>(CROP_RESULT_KEY)
         }
     }
 

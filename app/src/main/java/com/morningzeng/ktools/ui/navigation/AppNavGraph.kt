@@ -21,6 +21,7 @@ import com.morningzeng.ktools.ui.view.SyncView
 import com.morningzeng.ktools.ui.view.TagHolidayListView
 import com.morningzeng.ktools.ui.view.ProfileView
 import com.morningzeng.ktools.ui.view.TagManagerView
+import com.morningzeng.ktools.ui.view.crop.ImageCropView
 import com.morningzeng.ktools.vm.SettingsViewModel
 
 /**
@@ -94,6 +95,17 @@ fun AppNavGraph(
         // === 个人信息页面 ===
         composable(Route.Profile.pattern) {
             ProfileView()
+        }
+
+        // === 裁切页面 ===
+        composable(
+            Route.ImageCrop.pattern,
+            arguments = listOf(navArgument("sourceUri") {
+                type = NavType.StringType
+            })
+        ) { entry ->
+            val sourceUri = entry.arguments?.getString("sourceUri") ?: return@composable
+            ImageCropView(sourceUri = android.net.Uri.parse(sourceUri))
         }
     }
 }

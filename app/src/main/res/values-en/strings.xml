@@ -715,6 +715,15 @@
     <string name="profile_edit">Edit</string>
     <string name="profile_cancel">Cancel</string>
 
+    <!-- Image Crop -->
+    <string name="crop_title">Crop Avatar</string>
+    <string name="crop_rotate_left">Rotate Left</string>
+    <string name="crop_rotate_right">Rotate Right</string>
+    <string name="crop_flip">Flip</string>
+    <string name="crop_reset">Reset</string>
+    <string name="crop_confirm">Confirm</string>
+    <string name="crop_processing">Processing…</string>
+
     <!-- AI Settings -->
     <string name="settings_ai_service">AI Service Config</string>
     <string name="settings_ai_enabled">Enable AI</string>

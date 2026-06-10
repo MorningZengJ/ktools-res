@@ -713,6 +713,15 @@
     <string name="profile_edit">编辑</string>
     <string name="profile_cancel">取消</string>
 
+    <!-- Image Crop -->
+    <string name="crop_title">裁切头像</string>
+    <string name="crop_rotate_left">向左旋转</string>
+    <string name="crop_rotate_right">向右旋转</string>
+    <string name="crop_flip">翻转</string>
+    <string name="crop_reset">重置</string>
+    <string name="crop_confirm">确认裁切</string>
+    <string name="crop_processing">处理中…</string>
+
     <!-- AI Settings -->
     <string name="settings_ai_service">AI 服务配置</string>
     <string name="settings_ai_enabled">启用 AI 功能</string>

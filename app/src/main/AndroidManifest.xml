@@ -78,10 +78,6 @@
             </intent-filter>
         </activity>
 
-        <!-- 头像裁切 Activity（需要 AppCompat 主题） -->
-        <activity
-                android:name="com.canhub.cropper.CropImageActivity"
-                android:theme="@style/Theme.KTools.CropImage" />
     </application>
 
 </manifest>

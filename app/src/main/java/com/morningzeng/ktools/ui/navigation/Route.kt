@@ -97,6 +97,13 @@ sealed class Route(
         fun createRoute() = pattern
     }
 
+    // ==================== 裁切页面 ====================
+
+    data object ImageCrop : Route("image_crop?sourceUri={sourceUri}") {
+        fun createRoute(sourceUri: String) =
+            "image_crop?sourceUri=${URLEncoder.encode(sourceUri, "UTF-8")}"
+    }
+
     companion object {
         /** 所有出现在底部导航栏的路由 */
         val bottomBarRoutes: List<Route>
