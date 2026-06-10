@@ -706,6 +706,11 @@
     <string name="profile_avatar_deleted">头像已删除</string>
     <string name="profile_save_success">保存成功</string>
     <string name="profile_nickname_empty">昵称不能为空</string>
+    <string name="profile_basic_info">基本信息</string>
+    <string name="profile_contact">联系方式</string>
+    <string name="profile_my_signature">个性签名</string>
+    <string name="profile_edit">编辑</string>
+    <string name="profile_cancel">取消</string>
 
     <!-- AI Settings -->
     <string name="settings_ai_service">AI 服务配置</string>

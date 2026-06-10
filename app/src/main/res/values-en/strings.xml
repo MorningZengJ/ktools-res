@@ -708,6 +708,11 @@
     <string name="profile_avatar_deleted">Avatar deleted</string>
     <string name="profile_save_success">Saved successfully</string>
     <string name="profile_nickname_empty">Nickname cannot be empty</string>
+    <string name="profile_basic_info">Basic Info</string>
+    <string name="profile_contact">Contact</string>
+    <string name="profile_my_signature">Signature</string>
+    <string name="profile_edit">Edit</string>
+    <string name="profile_cancel">Cancel</string>
 
     <!-- AI Settings -->
     <string name="settings_ai_service">AI Service Config</string>

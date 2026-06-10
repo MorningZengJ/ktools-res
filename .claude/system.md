@@ -68,7 +68,7 @@ app/src/main/java/com/morningzeng/ktools/
 ├── ui/view/holiday/               # HolidayCard、HolidayFilterComponents、SwipeItem
 ├── ui/view/holiday/editor/        # RepeatRuleComponents
 ├── ui/view/holiday/report/        # HolidayReportView、ReportOverviewCard、EmotionSpectrumCard、MonthlyDistributionCard 等图表卡片
-├── ui/view/profile/               # ProfileHeaderSection、ProfileInfoSection
+├── ui/view/profile/               # ProfileHeaderSection、ProfileBasicInfoCard、ProfileContactCard、ProfileSignatureCard
 ├── ui/view/settings/              # AboutCard、AIServiceEditDialog、AISettingsCard、NotificationSettingsCard、ThemeSettingsCard
 ├── ui/view/settings/ai/           # ModelField、ServiceListItem、TestConnectionSection
 ├── ui/view/settings/theme/        # ColorPickerDialog
@@ -141,7 +141,7 @@ app/src/main/java/com/morningzeng/ktools/
 ### 7. Profile（个人信息）
 - 头像裁剪（Image Cropper）
 - 昵称、邮箱、签名编辑
-- View: `ProfileView`、`ProfileHeaderSection`、`ProfileInfoSection`
+- View: `ProfileView`、`ProfileHeaderSection`、`ProfileBasicInfoCard`、`ProfileContactCard`、`ProfileSignatureCard`
 - ViewModel: `ProfileViewModel`
 
 ### 8. Holiday Report（节假日报表）

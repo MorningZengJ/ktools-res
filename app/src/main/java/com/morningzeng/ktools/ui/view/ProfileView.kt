@@ -6,6 +6,10 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -14,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -26,15 +31,21 @@ import com.canhub.cropper.CropImageOptions
 import com.canhub.cropper.CropImageView
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.seal.AvatarSource
+import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.theme.Dimens
+import com.morningzeng.ktools.ui.view.profile.ProfileBasicInfoCard
+import com.morningzeng.ktools.ui.view.profile.ProfileContactCard
 import com.morningzeng.ktools.ui.view.profile.ProfileHeaderSection
-import com.morningzeng.ktools.ui.view.profile.ProfileInfoSection
+import com.morningzeng.ktools.ui.view.profile.ProfileSignatureCard
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.ProfileViewModel
+import kotlinx.coroutines.delay
 import java.io.File
 
 /**
  * 个人信息页面
+ *
+ * Hero Banner + 分区信息卡片 + 瀑布入场动画。
  *
  * @author Morning Zeng
  * @since 2026-06-06
@@ -84,6 +95,16 @@ fun ProfileView(
                 is ProfileViewModel.SaveResult.Error -> context.getString(result.messageRes, *result.args.toTypedArray())
             }
             message?.let { snackbarHostState.showSnackbar(it) }
+        }
+    }
+
+    // ==================== 瀑布入场动画 ====================
+
+    var visibleSectionCount by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        repeat(4) { index ->
+            delay((AnimationDurations.listItemDelay * 2).toLong())
+            visibleSectionCount = index + 1
         }
     }
 
@@ -247,22 +268,64 @@ fun ProfileView(
                     .padding(Dimens.spacingMd),
                 verticalArrangement = Arrangement.spacedBy(Dimens.spacingLg)
             ) {
-                // 头像区域
-                ProfileHeaderSection(
-                    avatarUri = profileData.avatarUri,
-                    onAvatarClick = { showSourceDialog = true }
-                )
+                // Hero Banner
+                ProfileSection(visible = visibleSectionCount > 0) {
+                    ProfileHeaderSection(
+                        nickname = editingNickname,
+                        signature = editingSignature,
+                        avatarUri = profileData.avatarUri,
+                        onAvatarClick = { showSourceDialog = true }
+                    )
+                }
 
-                // 信息编辑区域
-                ProfileInfoSection(
-                    nickname = editingNickname,
-                    email = editingEmail,
-                    signature = editingSignature,
-                    onNicknameChange = { viewModel.updateNickname(it) },
-                    onEmailChange = { viewModel.updateEmail(it) },
-                    onSignatureChange = { viewModel.updateSignature(it) }
-                )
+                // 基本信息卡片
+                ProfileSection(visible = visibleSectionCount > 1) {
+                    ProfileBasicInfoCard(
+                        nickname = editingNickname,
+                        onNicknameChange = { viewModel.updateNickname(it) }
+                    )
+                }
+
+                // 联系方式卡片
+                ProfileSection(visible = visibleSectionCount > 2) {
+                    ProfileContactCard(
+                        email = editingEmail,
+                        onEmailChange = { viewModel.updateEmail(it) }
+                    )
+                }
+
+                // 个性签名卡片
+                ProfileSection(visible = visibleSectionCount > 3) {
+                    ProfileSignatureCard(
+                        signature = editingSignature,
+                        onSignatureChange = { viewModel.updateSignature(it) }
+                    )
+                }
+
+                // 底部间距
+                Spacer(modifier = Modifier.height(Dimens.spacingBottomBar))
             }
         }
+    }
+}
+
+/**
+ * 个人信息分区入场动画包装
+ */
+@Composable
+private fun ProfileSection(
+    visible: Boolean,
+    content: @Composable () -> Unit
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInVertically(
+            initialOffsetY = { it / 4 },
+            animationSpec = tween(durationMillis = AnimationDurations.slow)
+        ) + fadeIn(
+            animationSpec = tween(durationMillis = AnimationDurations.slow)
+        )
+    ) {
+        content()
     }
 }
