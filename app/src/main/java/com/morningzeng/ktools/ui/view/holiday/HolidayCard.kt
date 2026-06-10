@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -64,17 +65,18 @@ fun HolidayCardContent(
         verticalAlignment = Alignment.CenterVertically
     ) {
         // 标签图标
+        val primaryTagColor = tags.firstOrNull()?.let { Color(it.effectiveColor) }
         Box(
             modifier = Modifier
                 .size(Dimens.avatarSize)
                 .clip(RoundedCornerShape(Dimens.radiusMd))
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .background(primaryTagColor?.copy(alpha = 0.15f) ?: MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = getTagIcon(tags),
                 contentDescription = getTagDescription(tags),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = primaryTagColor ?: MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(Dimens.iconLg)
             )
         }
@@ -189,21 +191,25 @@ private fun getTagDescription(tags: List<HolidayTag>): String {
 
 /**
  * 标签展示 Chip（只读，用于列表项）
+ *
+ * 背景色和文字色取自标签的 [HolidayTag.effectiveColor]。
  */
 @Composable
 internal fun TagDisplayChip(
     tag: HolidayTag,
     modifier: Modifier = Modifier
 ) {
+    val tagColor = Color(tag.effectiveColor)
+
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(Dimens.radiusXs),
-        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+        color = tagColor.copy(alpha = 0.15f)
     ) {
         Text(
             text = tag.name,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            color = tagColor,
             modifier = Modifier.padding(horizontal = Dimens.spacingSm, vertical = Dimens.spacingXxs)
         )
     }

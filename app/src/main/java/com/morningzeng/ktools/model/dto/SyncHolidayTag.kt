@@ -9,6 +9,7 @@ import com.squareup.moshi.JsonClass
  * 跨设备同步时必须通过名称匹配。
  *
  * tagTypes 为 v7 新增，向后兼容：旧版本数据中缺失时默认为 JOYFUL。
+ * tagColors 为 v10 新增，向后兼容：旧版本数据中缺失时默认为 null（使用 TagType 默认颜色）。
  *
  * @author Morning Zeng
  * @since 2026-06-04
@@ -17,5 +18,6 @@ import com.squareup.moshi.JsonClass
 data class SyncHolidayTag(
     val holidaySyncId: String,
     val tagNames: List<String>,
-    val tagTypes: Map<String, String> = emptyMap()
+    val tagTypes: Map<String, String> = emptyMap(),
+    val tagColors: Map<String, Long?> = emptyMap()
 )

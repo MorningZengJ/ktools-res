@@ -251,7 +251,7 @@ private fun BatchTagListItem(
     item: BatchTagItem,
     onClick: () -> Unit
 ) {
-    val typeColor = Color(item.tag.type.colorSeed)
+    val typeColor = Color(item.tag.effectiveColor)
 
     Surface(
         onClick = onClick,

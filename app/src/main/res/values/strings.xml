@@ -302,6 +302,8 @@
     <string name="tag_create_hint">标签名称</string>
     <string name="tag_edit_title">编辑标签</string>
     <string name="tag_type_label">情绪类型</string>
+    <string name="tag_color_label">标签颜色</string>
+    <string name="tag_color_default">默认</string>
 
     <string name="tag_delete_title">删除标签</string>
     <string name="tag_delete_message">确定要删除标签\"%1$s\"吗？该标签关联了 %2$d 个节日。</string>

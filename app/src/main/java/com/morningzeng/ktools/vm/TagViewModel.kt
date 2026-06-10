@@ -124,9 +124,10 @@ class TagViewModel @Inject constructor(
     /**
      * 创建标签
      *
+     * @param color 自定义颜色（ARGB Long），null 使用 TagType 默认颜色
      * @return 创建的标签，如果名称已存在或为空则返回 null
      */
-    suspend fun createTag(name: String, type: TagType): HolidayTag? {
+    suspend fun createTag(name: String, type: TagType, color: Long? = null): HolidayTag? {
         val trimmedName = name.trim()
         if (trimmedName.isBlank()) {
             _error.emit(UiMessage.Resource(R.string.error_tag_empty_name))
@@ -139,7 +140,7 @@ class TagViewModel @Inject constructor(
         }
 
         return try {
-            val tag = tagRepository.createTag(trimmedName, type)
+            val tag = tagRepository.createTag(trimmedName, type, color)
             loadHolidayCounts()
             _success.emit(UiMessage.Resource(R.string.success_tag_created))
             tag
@@ -153,9 +154,10 @@ class TagViewModel @Inject constructor(
     /**
      * 更新标签
      *
+     * @param newColor 自定义颜色（ARGB Long），null 使用 TagType 默认颜色
      * @return 是否更新成功
      */
-    suspend fun updateTag(tag: HolidayTag, newName: String, newType: TagType): Boolean {
+    suspend fun updateTag(tag: HolidayTag, newName: String, newType: TagType, newColor: Long? = null): Boolean {
         val trimmedName = newName.trim()
         if (trimmedName.isBlank()) {
             _error.emit(UiMessage.Resource(R.string.error_tag_empty_name))
@@ -168,7 +170,7 @@ class TagViewModel @Inject constructor(
         }
 
         return try {
-            tagRepository.updateTag(tag.copy(name = trimmedName, type = newType))
+            tagRepository.updateTag(tag.copy(name = trimmedName, type = newType, color = newColor))
             loadHolidayCounts()
             _success.emit(UiMessage.Resource(R.string.success_tag_updated))
             true

@@ -241,11 +241,12 @@ class SettingsViewModel @Inject constructor(
     /**
      * 创建标签
      *
+     * @param color 自定义颜色（ARGB Long），null 使用 TagType 默认颜色
      * @return 创建的标签，如果名称已存在则返回已有标签
      */
-    suspend fun createTag(name: String, type: TagType = TagType.JOYFUL): HolidayTag? {
+    suspend fun createTag(name: String, type: TagType = TagType.JOYFUL, color: Long? = null): HolidayTag? {
         return try {
-            tagRepository.createTag(name, type)
+            tagRepository.createTag(name, type, color)
         } catch (e: Exception) {
             null
         }

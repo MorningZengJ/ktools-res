@@ -96,7 +96,11 @@ class DataImportService @Inject constructor(
                 if (existingTag != null) {
                     oldTagIdToNewTagIdMap[tag.id] = existingTag.id
                 } else {
-                    val newTag = HolidayTag(name = tag.name)
+                    val newTag = HolidayTag(
+                        name = tag.name,
+                        type = tag.type,
+                        color = tag.color
+                    )
                     val id = tagDAO.insert(newTag)
                     oldTagIdToNewTagIdMap[tag.id] = id
                     tagsImported++

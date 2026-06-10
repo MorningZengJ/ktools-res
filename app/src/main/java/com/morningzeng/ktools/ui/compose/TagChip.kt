@@ -41,7 +41,7 @@ fun TagChip(
         label = "tag_scale"
     )
 
-    val typeColor = Color(tag.type.colorSeed)
+    val typeColor = Color(tag.effectiveColor)
 
     if (onRemove != null) {
         // 可移除的标签（已选状态）

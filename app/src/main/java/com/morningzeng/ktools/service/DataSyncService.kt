@@ -82,10 +82,12 @@ class DataSyncService @Inject constructor(
             if (tags.isEmpty()) return@mapNotNull null
             val tagNames = tags.map { it.name }
             val tagTypes = tags.associate { it.name to it.type.name }
+            val tagColors = tags.associate { it.name to it.color }
             SyncHolidayTag(
                 holidaySyncId = holiday.syncId,
                 tagNames = tagNames,
-                tagTypes = tagTypes
+                tagTypes = tagTypes,
+                tagColors = tagColors
             )
         }
 
@@ -189,9 +191,11 @@ class DataSyncService @Inject constructor(
                 } else {
                     val typeName = syncTag.tagTypes[tagName]
                     val type = try { typeName?.let { com.morningzeng.ktools.enums.TagType.valueOf(it) } } catch (_: Exception) { null }
+                    val color = syncTag.tagColors[tagName]
                     val newTag = HolidayTag(
                         name = tagName,
-                        type = type ?: com.morningzeng.ktools.enums.TagType.JOYFUL
+                        type = type ?: com.morningzeng.ktools.enums.TagType.JOYFUL,
+                        color = color
                     )
                     val newId = tagDAO.insert(newTag)
                     tagsCreated++
@@ -276,9 +280,11 @@ class DataSyncService @Inject constructor(
                 } else {
                     val typeName = syncTag.tagTypes[tagName]
                     val type = try { typeName?.let { com.morningzeng.ktools.enums.TagType.valueOf(it) } } catch (_: Exception) { null }
+                    val color = syncTag.tagColors[tagName]
                     val newTag = HolidayTag(
                         name = tagName,
-                        type = type ?: com.morningzeng.ktools.enums.TagType.JOYFUL
+                        type = type ?: com.morningzeng.ktools.enums.TagType.JOYFUL,
+                        color = color
                     )
                     val newId = tagDAO.insert(newTag)
                     tagsCreated++

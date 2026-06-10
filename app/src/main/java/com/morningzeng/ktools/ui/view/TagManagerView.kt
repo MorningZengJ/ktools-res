@@ -31,6 +31,7 @@ import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.ui.compose.SelectableItem
 import com.morningzeng.ktools.ui.compose.SelectionToolbar
+import com.morningzeng.ktools.ui.compose.TagColorSelector
 import com.morningzeng.ktools.ui.compose.TagTypeSelector
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.navigation.Route
@@ -203,9 +204,10 @@ fun TagManagerView(
             title = stringResource(R.string.tag_create_title),
             initialName = "",
             initialType = null,
-            onConfirm = { name, type ->
+            initialColor = null,
+            onConfirm = { name, type, color ->
                 coroutineScope.launch {
-                    viewModel.createTag(name, type)
+                    viewModel.createTag(name, type, color)
                 }
                 showCreateDialog = false
             },
@@ -219,9 +221,10 @@ fun TagManagerView(
             title = stringResource(R.string.tag_edit_title),
             initialName = tag.name,
             initialType = tag.type,
-            onConfirm = { newName, newType ->
+            initialColor = tag.color,
+            onConfirm = { newName, newType, newColor ->
                 coroutineScope.launch {
-                    viewModel.updateTag(tag, newName, newType)
+                    viewModel.updateTag(tag, newName, newType, newColor)
                 }
                 editingTag = null
             },
@@ -343,17 +346,18 @@ private fun TagManagerItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // 标签图标
+            val tagColor = Color(tag.effectiveColor)
             Box(
                 modifier = Modifier
                     .size(Dimens.cardIconContainerSize)
                     .clip(MaterialTheme.shapes.small)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                    .background(tagColor.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Star,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
+                    tint = tagColor,
                     modifier = Modifier.size(Dimens.iconMd)
                 )
             }
@@ -402,11 +406,13 @@ private fun TagEditDialog(
     title: String,
     initialName: String,
     initialType: TagType?,
-    onConfirm: (name: String, type: TagType) -> Unit,
+    initialColor: Long?,
+    onConfirm: (name: String, type: TagType, color: Long?) -> Unit,
     onDismiss: () -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
     var selectedType by remember { mutableStateOf(initialType) }
+    var selectedColor by remember { mutableStateOf(initialColor) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -437,6 +443,21 @@ private fun TagEditDialog(
                         onTypeSelected = { selectedType = it }
                     )
                 }
+
+                // 颜色选择
+                Column {
+                    Text(
+                        text = stringResource(R.string.tag_color_label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(Dimens.spacingXs))
+                    TagColorSelector(
+                        selectedColor = selectedColor,
+                        tagType = selectedType,
+                        onColorSelected = { selectedColor = it }
+                    )
+                }
             }
         },
         confirmButton = {
@@ -444,7 +465,7 @@ private fun TagEditDialog(
                 onClick = {
                     val type = selectedType
                     if (type != null) {
-                        onConfirm(name, type)
+                        onConfirm(name, type, selectedColor)
                     }
                 },
                 enabled = name.isNotBlank() && selectedType != null

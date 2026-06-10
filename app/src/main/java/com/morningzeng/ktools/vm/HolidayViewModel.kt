@@ -474,9 +474,10 @@ class HolidayViewModel @Inject constructor(
     /**
      * 创建标签
      *
+     * @param color 自定义颜色（ARGB Long），null 使用 TagType 默认颜色
      * @return 创建的标签，如果名称已存在或为空则返回 null
      */
-    suspend fun createTag(name: String, type: TagType): HolidayTag? {
+    suspend fun createTag(name: String, type: TagType, color: Long? = null): HolidayTag? {
         val trimmedName = name.trim()
         if (trimmedName.isBlank()) {
             _error.emit(UiMessage.Resource(R.string.error_tag_empty_name))
@@ -487,7 +488,7 @@ class HolidayViewModel @Inject constructor(
             return null
         }
         return try {
-            tagRepository.createTag(trimmedName, type)
+            tagRepository.createTag(trimmedName, type, color)
         } catch (e: Exception) {
             Log.e(TAG, "createTag failed", e)
             _error.emit(UiMessage.Resource(R.string.error_tag_create_failed))

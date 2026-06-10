@@ -44,14 +44,16 @@ class TagRepository @Inject constructor(
 
     /**
      * 创建标签（如果已存在则返回已有标签）
+     *
+     * @param color 自定义颜色（ARGB Long），null 使用 TagType 默认颜色
      */
-    suspend fun createTag(name: String, type: TagType): HolidayTag {
+    suspend fun createTag(name: String, type: TagType, color: Long? = null): HolidayTag {
         val trimmedName = name.trim()
         require(trimmedName.isNotBlank()) { "Tag name cannot be blank" }
         val existing = tagDAO.getByName(trimmedName)
         if (existing != null) return existing
 
-        val tag = HolidayTag(name = trimmedName, type = type)
+        val tag = HolidayTag(name = trimmedName, type = type, color = color)
         val id = tagDAO.insert(tag)
         return tag.copy(id = id)
     }
