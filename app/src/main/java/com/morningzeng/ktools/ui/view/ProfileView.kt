@@ -14,8 +14,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,6 +31,7 @@ import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.seal.AvatarSource
 import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.theme.Dimens
+import com.morningzeng.ktools.ui.view.profile.AvatarPickerSheet
 import com.morningzeng.ktools.ui.view.profile.ProfileBasicInfoCard
 import com.morningzeng.ktools.ui.view.profile.ProfileContactCard
 import com.morningzeng.ktools.ui.view.profile.ProfileHeaderSection
@@ -205,50 +204,19 @@ fun ProfileView(
         }
     }
 
-    // 来源选择对话框（相册 / 拍照 / 删除）
+    // 来源选择底部弹窗（相册 / 拍照 / 删除）
     if (showSourceDialog) {
-        val hasAvatar = profileData.avatarUri != null
-        AlertDialog(
-            onDismissRequest = { showSourceDialog = false },
-            icon = {
-                Icon(
-                    imageVector = Icons.Outlined.Person,
-                    contentDescription = null
+        AvatarPickerSheet(
+            avatarUri = profileData.avatarUri,
+            hasAvatar = profileData.avatarUri != null,
+            onGalleryPick = {
+                galleryLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                 )
             },
-            title = { Text(stringResource(R.string.profile_change_avatar)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showSourceDialog = false
-                    galleryLauncher.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
-                }) {
-                    Text(stringResource(R.string.profile_avatar_from_gallery))
-                }
-            },
-            dismissButton = {
-                Row {
-                    if (hasAvatar) {
-                        TextButton(onClick = {
-                            showSourceDialog = false
-                            viewModel.deleteAvatar(context)
-                        }) {
-                            Text(
-                                text = stringResource(R.string.profile_avatar_delete),
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(Dimens.spacingXs))
-                    }
-                    TextButton(onClick = {
-                        showSourceDialog = false
-                        launchCamera()
-                    }) {
-                        Text(stringResource(R.string.profile_avatar_take_photo))
-                    }
-                }
-            }
+            onCameraCapture = { launchCamera() },
+            onDeleteAvatar = { viewModel.deleteAvatar(context) },
+            onDismiss = { showSourceDialog = false }
         )
     }
 

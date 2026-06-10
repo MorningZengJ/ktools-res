@@ -698,6 +698,7 @@
     <string name="nav_profile">Profile</string>
     <string name="profile_title">Profile</string>
     <string name="profile_change_avatar">Change Avatar</string>
+    <string name="profile_avatar_preview">Avatar preview</string>
     <string name="profile_nickname">Nickname</string>
     <string name="profile_email">Email</string>
     <string name="profile_signature">Signature</string>

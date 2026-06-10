@@ -696,6 +696,7 @@
     <string name="nav_profile">个人信息</string>
     <string name="profile_title">个人信息</string>
     <string name="profile_change_avatar">更换头像</string>
+    <string name="profile_avatar_preview">头像预览</string>
     <string name="profile_nickname">昵称</string>
     <string name="profile_email">邮箱</string>
     <string name="profile_signature">个性签名</string>
