@@ -12,23 +12,25 @@
 - **禁止使用魔法值；所有有业务含义的字面量必须通过常量、枚举、配置对象、schema、类型定义或领域对象命名化管理。**
 - **严禁硬编码业务规则、环境差异、第三方协议、权限、角色、路由、接口地址、存储 key、错误码、文案、格式、单位和默认配置。**
 - **接收参数、传递参数和返回结果时，必须根据具体语言定义对象、结构体、DTO、类型、接口、schema 或值对象；禁止用散落裸参数、位置参数列表、未命名 tuple/map、临时字典或未建模 JSON 在模块间传递业务数据。**
+- **所有生成、刷新和修改的文件必须使用 CRLF 换行符；涉及修改的既有文件如果不是 CRLF，必须在本次修改中转换为 CRLF。**
 - **修改前先查已有实现，修改后说明验证结果或未验证原因。**
 - **生成代码前必须先分析影响范围、给出模块拆分方案、判断是否需要新增文件，并避免造成架构膨胀。**
 
 ## 代码修改规则
 
 - 修改前先确认目标文件和相关依赖的当前状态
-- 新增 Compose 页面必须在 `DrawerNavigationEnum` 中注册路由
+- 新增 Compose 主页面需在 `Route` sealed class 中添加 data object
 - 新增 Room DAO 方法需在 `dao/` 包下对应文件中添加
 - 新增网络接口需在 `service/retrofit/` 下定义 Retrofit 接口
 - 新增 Hilt 绑定需在 `ProvideModule` 中添加 `@Provides` 方法
 - 新增依赖必须通过 `gradle/libs.versions.toml` 管理
+- 新增 Repository 需在 `service/repository/` 下创建
 
 ## 禁止事项
 
 - 不得在 build.gradle.kts 中硬编码依赖版本
 - 不得绕过 SQLCipher 直接操作明文数据库
-- 不得在 UI 层直接访问 DAO 或网络服务，必须通过 ViewModel
+- 不得在 UI 层直接访问 DAO 或网络服务，必须通过 ViewModel → Repository
 - 不得删除现有的加密相关代码（KeyStoreManager、EncryptedSharedPreferences、SQLCipher）
 - 不得将 EncryptedSharedPreferences 密钥硬编码
 
@@ -37,3 +39,15 @@
 - 当源码证据不足时，列出已检查的内容和需要用户确认的具体问题
 - 禁止用模糊语言掩盖不确定性（如"可能"、"大概"、"应该"）
 - 明确标注信息来源：源码确认、需用户确认、已知风险、未在源码中找到
+
+## 大文件拆分指引
+
+当前超过 500 行的文件需要优先拆分：
+
+| 文件 | 行数 | 建议拆分方向 |
+|------|------|-------------|
+| HolidayViewModel.kt | 528 | 提取业务逻辑到 UseCase 或拆分 State 管理 |
+| DataSelectionContent.kt | 538 | 拆分为独立的子组件 |
+| CommonComponents.kt | 518 | 按功能域拆分为多个组件文件 |
+
+超过 300 行的文件（共 20+ 个）应在修改时优先考虑拆分。

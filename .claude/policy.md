@@ -10,36 +10,42 @@
 
 - 使用 Gradle Kotlin DSL，依赖版本统一在 `gradle/libs.versions.toml` 管理
 - 新增依赖必须通过 version catalog 引用，禁止在 build.gradle.kts 中硬编码版本号
-- KSP 用于 Room 和 Moshi 的注解处理；KAPT 用于 Hilt 的注解处理
+- KSP 用于 Room 和 Moshi 的注解处理；KSP 用于 Hilt 的注解处理
 - JVM target 为 11，不得降低
 
 ## 包结构与代码组织
 
 - 所有代码位于 `com.morningzeng.ktools` 包下
-- 分层约定：`ui/view`（Compose 页面）→ `vm`（ViewModel）→ `dao`/`service`（数据层）→ `config`（配置）
+- 分层约定：`ui/view`（Compose 页面）→ `vm`（ViewModel）→ `service/repository`（Repository）→ `dao`/`service`（数据层）→ `config`（配置）
 - 自定义 Compose 组件放 `ui/compose/`
+- 日历组件放 `ui/compose/calendar/`
+- 同步相关组件放 `ui/compose/sync/`
 - 工具类放 `utils/`
+- 日历工具放 `utils/calendar/`
 - 枚举放 `enums/`
 - 数据模型：`model/dto`（网络传输对象）、`model/entity`（Room 实体）、`model/seal`（密封类）
 - Hilt 模块放 `di/`，限定符注解放 `di/annotations/`
+- 通知相关放 `notification/`
+- 服务层按职责分包：`service/repository`（Repository）、`service/retrofit`（Retrofit 接口）、`service/sync`（同步协议）、`service/sync/bluetooth`（BLE 传输）、`service/sync/wifi`（WiFi 传输）、`service/transfer`（应用传输）
 
 ## 依赖注入
 
 - 所有全局单例通过 `ProvideModule`（`@InstallIn(SingletonComponent::class)`）提供
-- Retrofit 实例按服务区分，使用自定义限定符注解（如 `@JustMySocksRetrofit`）
+- Retrofit 实例按服务区分，使用自定义限定符注解（如 `@JustMySocksRetrofit`、`@TestOkHttpClient`）
 - ViewModel 使用 `@HiltViewModel` + `@Inject constructor`
 
 ## 导航
 
-- 路由定义在 `DrawerNavigationEnum` 枚举中，每个枚举项对应一个抽屉页面
-- 子页面（如编辑页）通过 `childrenNav()` 方法注册
-- 新增页面需在 `DrawerNavigationEnum` 中添加枚举项并实现 `childrenNav()`
+- 路由统一定义在 `Route` sealed class 中（`ui/navigation/Route.kt`）
+- 主页面通过 `showInDrawer` 和 `showInBottomBar` 控制导航位置
+- 子页面通过 `createRoute()` 方法生成带参数的路由
+- 新增主页面需在 `Route` 中添加 data object 并设置 `showInDrawer = true`
 
 ## 数据持久化
 
 - Room 数据库通过 SQLCipher 加密，密钥由 `KeyStoreManager` 生成并存入 EncryptedSharedPreferences
 - 简单键值配置使用 DataStore Preferences
-- 敏感信息（如数据库密码）使用 EncryptedSharedPreferences
+- 敏感信息（如数据库密码、AI API Key）使用 EncryptedSharedPreferences
 
 ## 网络
 
@@ -51,14 +57,16 @@
 
 - 使用 Material3 组件和主题
 - 支持动态取色（Android 12+）和暗色主题
+- 主题预设在 `ThemePreset` 枚举中定义
 - 自定义可复用组件放 `ui/compose/`
-- 字符串资源放 `res/values/strings.xml`，硬编码中文字符串应避免（当前存在部分硬编码）
+- 字符串资源放 `res/values/strings.xml`，支持英文翻译在 `res/values-en/strings.xml`
 
 ## 测试
 
 - 单元测试：`app/src/test/`
 - 仪器化测试：`app/src/androidTest/`
-- 当前测试覆盖极低，新增功能应附带测试
+- 测试框架：MockK + Coroutines Test
+- 当前测试覆盖 ViewModel、Repository、DTO、Calendar 工具层
 
 ## 代码风格
 
