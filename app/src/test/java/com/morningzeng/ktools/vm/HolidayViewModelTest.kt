@@ -107,6 +107,25 @@ class HolidayViewModelTest {
         every { calendarService.getDescription(any(), any(), any(), any(), any()) } returns "测试描述"
         every { calendarService.calculateDistance(any(), any(), any(), any()) } returns 30
 
+        // 设置 UseCase mock
+        every { holidayFilterUseCase.filterHolidays(any(), any(), any(), any()) } returns testHolidays
+        every { holidayFilterUseCase.toggleTag(any(), any()) } returns emptySet()
+        every { holidayFilterUseCase.loadHolidayTagsMap(any()) } returns emptyMap()
+        every { holidayFilterUseCase.getAssociatedTags(any(), any()) } returns emptyList()
+        every { holidayFilterUseCase.hasUntaggedHolidays(any(), any()) } returns false
+        coEvery { holidayUseCase.insertHoliday(any(), any(), any()) } just runs
+        coEvery { holidayUseCase.updateHoliday(any(), any(), any()) } just runs
+        coEvery { holidayUseCase.deleteHoliday(any(), any()) } just runs
+        coEvery { holidayUseCase.getHoliday(any(), any()) } returns null
+        coEvery { holidayUseCase.getTagsForHoliday(any()) } returns emptyList()
+        every { holidayUseCase.calculateDistance(any()) } returns 30
+        every { holidayUseCase.getDescriptionPair(any(), any()) } returns Pair("日期", "描述")
+        every { holidayUseCase.getNotificationEmoji(any()) } returns "🎉"
+        every { holidayUseCase.toDateString(any()) } returns "2024-01-01"
+        every { holidayUseCase.toSolarAndLunarString(any()) } returns "2024年1月1日"
+        coEvery { tagUseCase.createTag(any(), any(), any(), any()) } returns null
+        coEvery { tagUseCase.getAllTags() } returns flowOf(testTags)
+
         viewModel = HolidayViewModel(
             application, holidayRepository, tagRepository, calendarService,
             holidayUseCase, tagUseCase, holidayFilterUseCase
