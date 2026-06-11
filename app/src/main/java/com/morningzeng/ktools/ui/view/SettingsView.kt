@@ -17,7 +17,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.AIProvider
+import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.ui.navigation.Route
+import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.ui.view.settings.*
 import com.morningzeng.ktools.vm.AISettingsViewModel
@@ -229,7 +231,7 @@ fun SettingsView(
                     onImport = {
                         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
-                            type = "application/json"
+                            type = Constants.MIME_TYPE_JSON
                         }
                         filePickerLauncher.launch(intent)
                     }

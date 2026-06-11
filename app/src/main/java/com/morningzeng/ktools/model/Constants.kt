@@ -24,6 +24,9 @@ object Constants {
 
     const val DEFAULT_JUST_MY_SOCKS_HOST = "justmysocks6.net"
 
+    /** JSON MIME 类型 */
+    const val MIME_TYPE_JSON = "application/json"
+
     /** 网络请求超时（秒） */
     object Network {
         const val CONNECT_TIMEOUT_SECONDS = 15L
