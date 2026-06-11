@@ -1,5 +1,6 @@
 package com.morningzeng.ktools.utils
 
+import io.mockk.mockk
 import org.junit.Assert.*
 import org.junit.Test
 
