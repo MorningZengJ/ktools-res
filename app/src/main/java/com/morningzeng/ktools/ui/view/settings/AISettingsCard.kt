@@ -25,6 +25,7 @@ import com.morningzeng.ktools.ui.compose.AppCard
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.ui.view.settings.ai.AddServiceButton
 import com.morningzeng.ktools.ui.view.settings.ai.DraggableServiceList
+import com.morningzeng.ktools.ui.view.settings.theme.SettingsSwitchRow
 
 /**
  * AI 服务配置卡片

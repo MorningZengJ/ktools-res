@@ -15,6 +15,7 @@ import com.morningzeng.ktools.ui.compose.AppCard
 import com.morningzeng.ktools.ui.compose.TagChip
 import com.morningzeng.ktools.ui.compose.TagSelectionDialog
 import com.morningzeng.ktools.ui.theme.Dimens
+import com.morningzeng.ktools.ui.view.settings.theme.SettingsSwitchRow
 import kotlinx.coroutines.launch
 
 /**
