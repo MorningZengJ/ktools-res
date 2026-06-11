@@ -9,6 +9,9 @@ import com.morningzeng.ktools.service.CalendarService
 import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
+import com.morningzeng.ktools.service.usecase.HolidayFilterUseCase
+import com.morningzeng.ktools.service.usecase.HolidayUseCase
+import com.morningzeng.ktools.service.usecase.TagUseCase
 import android.util.Log
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
@@ -44,6 +47,15 @@ class HolidayViewModelTest {
 
     @MockK
     private lateinit var preferencesRepository: PreferencesRepository
+
+    @MockK
+    private lateinit var holidayUseCase: HolidayUseCase
+
+    @MockK
+    private lateinit var tagUseCase: TagUseCase
+
+    @MockK
+    private lateinit var holidayFilterUseCase: HolidayFilterUseCase
 
     private lateinit var viewModel: HolidayViewModel
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -95,7 +107,29 @@ class HolidayViewModelTest {
         every { calendarService.getDescription(any(), any(), any(), any(), any()) } returns "测试描述"
         every { calendarService.calculateDistance(any(), any(), any(), any()) } returns 30
 
-        viewModel = HolidayViewModel(application, holidayRepository, tagRepository, preferencesRepository, calendarService)
+        // 设置 UseCase mock
+        every { holidayFilterUseCase.filterHolidays(any(), any(), any(), any()) } returns testHolidays
+        every { holidayFilterUseCase.toggleTag(any(), any()) } returns emptySet()
+        coEvery { holidayFilterUseCase.loadHolidayTagsMap(any()) } returns emptyMap()
+        every { holidayFilterUseCase.getAssociatedTags(any(), any()) } returns emptyList()
+        every { holidayFilterUseCase.hasUntaggedHolidays(any(), any()) } returns false
+        coEvery { holidayUseCase.insertHoliday(any(), any(), any()) } just runs
+        coEvery { holidayUseCase.updateHoliday(any(), any(), any()) } just runs
+        coEvery { holidayUseCase.deleteHoliday(any(), any()) } just runs
+        coEvery { holidayUseCase.getHoliday(any(), any()) } returns null
+        coEvery { holidayUseCase.getTagsForHoliday(any()) } returns emptyList()
+        every { holidayUseCase.calculateDistance(any()) } returns 30
+        every { holidayUseCase.getDescriptionPair(any(), any()) } returns Pair("日期", "描述")
+        every { holidayUseCase.getNotificationEmoji(any()) } returns "🎉"
+        every { holidayUseCase.toDateString(any()) } returns "2024-01-01"
+        every { holidayUseCase.toSolarAndLunarString(any()) } returns "2024年1月1日"
+        coEvery { tagUseCase.createTag(any(), any(), any(), any()) } returns null
+        coEvery { tagUseCase.getAllTags() } returns flowOf(testTags)
+
+        viewModel = HolidayViewModel(
+            application, holidayRepository, tagRepository, calendarService,
+            holidayUseCase, tagUseCase, holidayFilterUseCase
+        )
     }
 
     @After
@@ -161,6 +195,9 @@ class HolidayViewModelTest {
 
     @Test
     fun `toggleTag - 添加标签筛选`() = runTest {
+        // Given
+        every { holidayFilterUseCase.toggleTag(any(), 1L) } returns setOf(1L)
+
         // When
         viewModel.toggleTag(1L)
 
@@ -171,7 +208,9 @@ class HolidayViewModelTest {
     @Test
     fun `toggleTag - 移除标签筛选`() = runTest {
         // Given
+        every { holidayFilterUseCase.toggleTag(any(), 1L) } returns setOf(1L)
         viewModel.toggleTag(1L)
+        every { holidayFilterUseCase.toggleTag(any(), 1L) } returns emptySet()
 
         // When
         viewModel.toggleTag(1L)
@@ -195,6 +234,9 @@ class HolidayViewModelTest {
 
     @Test
     fun `isFiltering - 有筛选时为 true`() = runTest {
+        // Given
+        every { holidayFilterUseCase.toggleTag(any(), 1L) } returns setOf(1L)
+
         // When
         viewModel.toggleTag(1L)
 
@@ -205,7 +247,7 @@ class HolidayViewModelTest {
     // ========== CRUD 操作测试 ==========
 
     @Test
-    fun `insertHoliday - 调用 repository`() = runTest {
+    fun `insertHoliday - 调用 useCase`() = runTest {
         // Given
         val holiday = testHolidays[0]
 
@@ -213,11 +255,11 @@ class HolidayViewModelTest {
         viewModel.insertHoliday(holiday)
 
         // Then
-        coVerify { holidayRepository.insertHoliday(holiday) }
+        coVerify { holidayUseCase.insertHoliday(holiday, any(), any()) }
     }
 
     @Test
-    fun `updateHoliday - 调用 repository`() = runTest {
+    fun `updateHoliday - 调用 useCase`() = runTest {
         // Given
         val holiday = testHolidays[0].copy(title = "更新后的生日")
 
@@ -225,11 +267,11 @@ class HolidayViewModelTest {
         viewModel.updateHoliday(holiday)
 
         // Then
-        coVerify { holidayRepository.updateHoliday(holiday) }
+        coVerify { holidayUseCase.updateHoliday(holiday, any(), any()) }
     }
 
     @Test
-    fun `deleteHoliday - 调用 repository`() = runTest {
+    fun `deleteHoliday - 调用 useCase`() = runTest {
         // Given
         val holiday = testHolidays[0]
 
@@ -237,14 +279,14 @@ class HolidayViewModelTest {
         viewModel.deleteHoliday(holiday)
 
         // Then
-        coVerify { holidayRepository.deleteHoliday(holiday) }
+        coVerify { holidayUseCase.deleteHoliday(holiday, any()) }
     }
 
     @Test
     fun `getHoliday - 更新 holiday 状态`() = runTest {
         // Given
         val holiday = testHolidays[0]
-        coEvery { holidayRepository.getHoliday(1) } returns holiday
+        coEvery { holidayUseCase.getHoliday(1, any()) } returns holiday
 
         // When
         viewModel.getHoliday(1)
@@ -256,7 +298,7 @@ class HolidayViewModelTest {
     @Test
     fun `getHoliday - 不存在时设置默认值`() = runTest {
         // Given
-        coEvery { holidayRepository.getHoliday(999) } returns null
+        coEvery { holidayUseCase.getHoliday(999, any()) } returns null
 
         // When
         viewModel.getHoliday(999)

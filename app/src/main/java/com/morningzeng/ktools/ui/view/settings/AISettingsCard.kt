@@ -2,87 +2,35 @@ package com.morningzeng.ktools.ui.view.settings
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.List
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.ui.compose.ProviderDropdownItem
-import com.morningzeng.ktools.ui.view.settings.ai.ServiceListItem
 import com.morningzeng.ktools.enums.AIProvider
 import com.morningzeng.ktools.model.dto.AIServiceConfigDTO
 import com.morningzeng.ktools.model.seal.AITestState
 import com.morningzeng.ktools.ui.compose.AppCard
 import com.morningzeng.ktools.ui.theme.Dimens
-import kotlin.math.roundToInt
+import com.morningzeng.ktools.ui.view.settings.ai.AddServiceButton
+import com.morningzeng.ktools.ui.view.settings.ai.DraggableServiceList
+import com.morningzeng.ktools.ui.view.settings.theme.SettingsSwitchRow
 
 /**
  * AI 服务配置卡片
+ *
+ * 主组件，组合各个子组件完成 AI 服务配置功能。
  *
  * @author Morning Zeng
  * @since 2026-06-08
@@ -200,283 +148,3 @@ internal fun AISettingsCard(
         }
     }
 }
-
-// region Draggable Service List
-
-/**
- * 可拖拽排序的服务列表
- */
-@Composable
-private fun DraggableServiceList(
-    configs: List<AIServiceConfigDTO>,
-    testStates: Map<AIProvider, AITestState>,
-    onReorder: (List<AIServiceConfigDTO>) -> Unit,
-    onEditService: (AIServiceConfigDTO) -> Unit,
-    onRemoveService: (AIProvider) -> Unit,
-    onTestService: (AIProvider) -> Unit,
-) {
-    if (configs.isEmpty()) {
-        EmptyServiceHint()
-        return
-    }
-
-    var draggedIndex by remember { mutableIntStateOf(-1) }
-    var dragOffsetY by remember { mutableStateOf(0f) }
-    val listState = rememberLazyListState()
-    val density = LocalDensity.current
-    val itemHeightPx = with(density) { Dimens.buttonHeightLarge.toPx() }
-
-    LazyColumn(
-        state = listState,
-        verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(Dimens.buttonHeightLarge * configs.size.coerceAtMost(3) + Dimens.spacingSm * (configs.size.coerceAtMost(3) - 1))
-    ) {
-        itemsIndexed(
-            items = configs,
-            key = { _, config -> config.provider.name }
-        ) { index, config ->
-            val isDragged = draggedIndex == index
-            val offsetY by animateDpAsState(
-                targetValue = if (isDragged) dragOffsetY.dp else 0.dp,
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                label = "item_offset"
-            )
-            val elevation by animateDpAsState(
-                targetValue = if (isDragged) Dimens.spacingSm else 0.dp,
-                label = "item_elevation"
-            )
-            val scale by animateFloatAsState(
-                targetValue = if (isDragged) 1.03f else 1f,
-                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                label = "item_scale"
-            )
-
-            ServiceListItem(
-                config = config,
-                index = index,
-                testState = testStates[config.provider] ?: AITestState.Idle,
-                isDragged = isDragged,
-                offsetY = offsetY,
-                elevation = elevation,
-                scale = scale,
-                onEdit = { onEditService(config) },
-                onRemove = { onRemoveService(config.provider) },
-                onTest = { onTestService(config.provider) },
-                onDragStart = {
-                    draggedIndex = index
-                    dragOffsetY = 0f
-                },
-                onDrag = { delta ->
-                    dragOffsetY += delta / itemHeightPx * 72
-                    // 计算目标位置并交换
-                    val targetIndex = (index + (dragOffsetY / 72).roundToInt())
-                        .coerceIn(0, configs.size - 1)
-                    if (targetIndex != draggedIndex && draggedIndex >= 0) {
-                        val mutable = configs.toMutableList()
-                        val item = mutable.removeAt(draggedIndex)
-                        mutable.add(targetIndex, item)
-                        onReorder(mutable)
-                        draggedIndex = targetIndex
-                        dragOffsetY = 0f
-                    }
-                },
-                onDragEnd = {
-                    draggedIndex = -1
-                    dragOffsetY = 0f
-                }
-            )
-        }
-    }
-}
-
-/**
- * 空状态提示
- */
-@Composable
-private fun EmptyServiceHint() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = Dimens.spacingLg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
-    ) {
-        Icon(
-            Icons.Outlined.Star,
-            contentDescription = null,
-            modifier = Modifier.size(Dimens.cardIconContainerSize),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-        )
-        Text(
-            text = stringResource(R.string.settings_ai_no_services),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-        )
-    }
-}
-
-// endregion
-
-// region Test Status Indicator
-
-/**
- * 测试状态指示器
- */
-@Composable
-private fun TestStatusIndicator(
-    testState: AITestState,
-    onClick: () -> Unit,
-) {
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier.size(Dimens.cardIconContainerSize),
-        enabled = testState !is AITestState.Testing
-    ) {
-        when (testState) {
-            is AITestState.Idle -> {
-                Icon(
-                    Icons.Outlined.PlayArrow,
-                    contentDescription = stringResource(R.string.settings_ai_test_connection),
-                    modifier = Modifier.size(Dimens.iconSm),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                )
-            }
-
-            is AITestState.Testing -> {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(Dimens.iconSm),
-                    strokeWidth = Dimens.spacingXxs,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            is AITestState.Success -> {
-                Icon(
-                    Icons.Default.Check,
-                    contentDescription = stringResource(
-                        R.string.settings_ai_test_success, testState.latencyMs
-                    ),
-                    modifier = Modifier.size(Dimens.iconSm),
-                    tint = MaterialTheme.colorScheme.tertiary
-                )
-            }
-
-            is AITestState.Error -> {
-                Icon(
-                    Icons.Default.Close,
-                    contentDescription = stringResource(testState.messageRes, *testState.args.toTypedArray()),
-                    modifier = Modifier.size(Dimens.iconSm),
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
-        }
-    }
-}
-
-// endregion
-
-// region Add Service Button
-
-/**
- * 添加服务按钮（带下拉菜单选择服务商）
- */
-@Composable
-private fun AddServiceButton(
-    existingProviders: List<AIProvider>,
-    onAddService: (AIProvider) -> Unit,
-) {
-    var showMenu by remember { mutableStateOf(false) }
-    val availableProviders = AIProvider.entries.filter { it !in existingProviders }
-
-    if (availableProviders.isEmpty()) return
-
-    Box {
-        OutlinedButton(
-            onClick = { showMenu = true },
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(Dimens.radiusMd),
-            contentPadding = PaddingValues(vertical = Dimens.spacingSm)
-        ) {
-            Icon(
-                Icons.Default.Add,
-                contentDescription = null,
-                modifier = Modifier.size(Dimens.iconSm)
-            )
-            Spacer(modifier = Modifier.width(Dimens.spacingXs))
-            Text(text = stringResource(R.string.settings_ai_add_service))
-        }
-
-        DropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-            modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .background(MaterialTheme.colorScheme.surface)
-        ) {
-            // 国际服务商分组
-            val international = availableProviders.filter { !it.isDomestic }
-            val domestic = availableProviders.filter { it.isDomestic }
-
-            if (international.isNotEmpty()) {
-                DropdownMenuGroupHeader(
-                    text = stringResource(R.string.settings_ai_international_providers)
-                )
-                international.forEach { provider ->
-                    ProviderDropdownItem(
-                        provider = provider,
-                        onClick = {
-                            onAddService(provider)
-                            showMenu = false
-                        }
-                    )
-                }
-            }
-
-            if (international.isNotEmpty() && domestic.isNotEmpty()) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Dimens.spacingMd, vertical = Dimens.spacingXxs),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(Dimens.radiusHairline)
-                ) {
-                    Spacer(modifier = Modifier.height(Dimens.dividerHeight))
-                }
-            }
-
-            if (domestic.isNotEmpty()) {
-                DropdownMenuGroupHeader(
-                    text = stringResource(R.string.settings_ai_domestic_providers)
-                )
-                domestic.forEach { provider ->
-                    ProviderDropdownItem(
-                        provider = provider,
-                        onClick = {
-                            onAddService(provider)
-                            showMenu = false
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DropdownMenuGroupHeader(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(
-            start = Dimens.spacingMd,
-            top = Dimens.spacingSm,
-            end = Dimens.spacingMd,
-            bottom = Dimens.spacingXxs
-        )
-    )
-}
-
-// endregion

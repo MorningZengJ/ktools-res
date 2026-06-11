@@ -124,7 +124,7 @@ class DataExportService @Inject constructor(
     private fun saveToMediaStore(json: String, fileName: String): String {
         val contentValues = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-            put(MediaStore.Downloads.MIME_TYPE, "application/json")
+            put(MediaStore.Downloads.MIME_TYPE, Constants.MIME_TYPE_JSON)
             put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/${EXPORT_DIRECTORY}")
         }
 

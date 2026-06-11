@@ -4,42 +4,24 @@ import android.app.Activity
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.AIProvider
+import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.ui.navigation.Route
-import com.morningzeng.ktools.model.entity.HolidayTag
-import com.morningzeng.ktools.ui.compose.AppCard
-import com.morningzeng.ktools.ui.compose.DataActionCard
-import com.morningzeng.ktools.ui.compose.TagChip
-import com.morningzeng.ktools.ui.compose.TagSelectionDialog
+import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.theme.Dimens
-import com.morningzeng.ktools.ui.view.settings.AboutCard
-import com.morningzeng.ktools.ui.view.settings.AISettingsCard
-import com.morningzeng.ktools.ui.view.settings.AIServiceEditDialog
-import com.morningzeng.ktools.ui.view.settings.NotificationSettingsCard
-import com.morningzeng.ktools.ui.view.settings.SettingsSwitchRow
-import com.morningzeng.ktools.ui.view.settings.ThemeSettingsCard
+import com.morningzeng.ktools.ui.view.settings.*
 import com.morningzeng.ktools.vm.AISettingsViewModel
 import com.morningzeng.ktools.vm.ExportState
 import com.morningzeng.ktools.vm.ImportState
@@ -50,6 +32,8 @@ import kotlinx.coroutines.launch
 
 /**
  * 设置页面
+ *
+ * 主组件，组合各个设置卡片完成设置功能。
  *
  * @author Morning Zeng
  * @since 2025-02-26
@@ -152,7 +136,7 @@ fun SettingsView(
     var visibleSectionCount by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         repeat(6) { index ->
-            delay(60L)
+            delay(AnimationDurations.waterfallDelay.toLong())
             visibleSectionCount = index + 1
         }
     }
@@ -247,7 +231,7 @@ fun SettingsView(
                     onImport = {
                         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
-                            type = "application/json"
+                            type = Constants.MIME_TYPE_JSON
                         }
                         filePickerLauncher.launch(intent)
                     }
@@ -293,209 +277,6 @@ fun SettingsView(
             onTestConnection = { aiSettingsViewModel.testEditingConnection() },
             onSave = { aiSettingsViewModel.saveEditingConfig() },
             onDismiss = { aiSettingsViewModel.dismissEditDialog() }
-        )
-    }
-}
-
-/**
- * 设置分区入场动画包装
- */
-@Composable
-private fun SettingsSection(
-    visible: Boolean,
-    content: @Composable () -> Unit
-) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = slideInVertically(
-            initialOffsetY = { it / 4 },
-            animationSpec = tween(durationMillis = 350)
-        ) + fadeIn(
-            animationSpec = tween(durationMillis = 350)
-        )
-    ) {
-        content()
-    }
-}
-
-/**
- * 节日设置卡片
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun HolidaySettingsCard(
-    showSolarTerms: Boolean,
-    onShowSolarTermsChanged: (Boolean) -> Unit,
-    solarTermTags: List<HolidayTag>,
-    onSolarTermTagsChanged: (List<HolidayTag>) -> Unit,
-    showChineseFestivals: Boolean,
-    onShowChineseFestivalsChanged: (Boolean) -> Unit,
-    chineseFestivalTags: List<HolidayTag>,
-    onChineseFestivalTagsChanged: (List<HolidayTag>) -> Unit,
-    allTags: List<HolidayTag>,
-    onCreateTag: suspend (String) -> Unit,
-) {
-    val coroutineScope = rememberCoroutineScope()
-
-    AppCard(
-        title = stringResource(R.string.settings_holiday),
-        icon = Icons.Outlined.Star
-    ) {
-        Column(
-            modifier = Modifier.padding(Dimens.spacingMd),
-            verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
-        ) {
-            Column {
-                SettingsSwitchRow(
-                    label = stringResource(R.string.settings_show_solar_terms),
-                    description = stringResource(R.string.settings_show_solar_terms_description),
-                    checked = showSolarTerms,
-                    onCheckedChange = onShowSolarTermsChanged
-                )
-                AnimatedVisibility(visible = showSolarTerms) {
-                    VirtualHolidayTagSelector(
-                        selectedTags = solarTermTags,
-                        allTags = allTags,
-                        onTagsChanged = onSolarTermTagsChanged,
-                        onCreateTag = { name -> coroutineScope.launch { onCreateTag(name) } },
-                        dialogTitle = stringResource(R.string.settings_tag_dialog_title_solar_term),
-                        modifier = Modifier.padding(top = Dimens.spacingSm)
-                    )
-                }
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-            Column {
-                SettingsSwitchRow(
-                    label = stringResource(R.string.settings_show_chinese_festivals),
-                    description = stringResource(R.string.settings_show_chinese_festivals_description),
-                    checked = showChineseFestivals,
-                    onCheckedChange = onShowChineseFestivalsChanged
-                )
-                AnimatedVisibility(visible = showChineseFestivals) {
-                    VirtualHolidayTagSelector(
-                        selectedTags = chineseFestivalTags,
-                        allTags = allTags,
-                        onTagsChanged = onChineseFestivalTagsChanged,
-                        onCreateTag = { name -> coroutineScope.launch { onCreateTag(name) } },
-                        dialogTitle = stringResource(R.string.settings_tag_dialog_title_chinese_festival),
-                        modifier = Modifier.padding(top = Dimens.spacingSm)
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * 数据管理卡片
- */
-@Composable
-private fun DataManagementCard(
-    exportState: ExportState,
-    importState: ImportState,
-    onExport: () -> Unit,
-    onImport: () -> Unit,
-) {
-    AppCard(
-        title = stringResource(R.string.settings_data_management),
-        icon = Icons.Outlined.Share
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Dimens.spacingMd),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
-        ) {
-            DataActionCard(
-                label = stringResource(R.string.settings_export_short),
-                icon = Icons.Outlined.Add,
-                isLoading = exportState is ExportState.Loading,
-                onClick = onExport,
-                modifier = Modifier.weight(1f)
-            )
-            DataActionCard(
-                label = stringResource(R.string.settings_import_short),
-                icon = Icons.Outlined.Add,
-                isLoading = importState is ImportState.Loading,
-                onClick = onImport,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-/**
- * 虚拟节假日标签选择器
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun VirtualHolidayTagSelector(
-    selectedTags: List<HolidayTag>,
-    allTags: List<HolidayTag>,
-    onTagsChanged: (List<HolidayTag>) -> Unit,
-    onCreateTag: (String) -> Unit,
-    dialogTitle: String,
-    modifier: Modifier = Modifier
-) {
-    var showDialog by remember { mutableStateOf(false) }
-
-    Column(modifier = modifier.padding(start = Dimens.spacingMd)) {
-        Text(
-            text = stringResource(R.string.settings_associated_tags),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(modifier = Modifier.height(Dimens.spacingXs))
-
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
-            verticalArrangement = Arrangement.spacedBy(Dimens.spacingXs)
-        ) {
-            selectedTags.forEach { tag ->
-                TagChip(
-                    tag = tag,
-                    isSelected = true,
-                    onRemove = { onTagsChanged(selectedTags - tag) }
-                )
-            }
-
-            AssistChip(
-                onClick = { showDialog = true },
-                label = {
-                    Text(
-                        text = stringResource(R.string.tag_selector_add),
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        Icons.Outlined.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(Dimens.iconXs)
-                    )
-                },
-                shape = MaterialTheme.shapes.small,
-                colors = AssistChipDefaults.assistChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            )
-        }
-    }
-
-    if (showDialog) {
-        TagSelectionDialog(
-            selectedTags = selectedTags,
-            allTags = allTags,
-            onConfirm = { newSelection ->
-                onTagsChanged(newSelection)
-                showDialog = false
-            },
-            onCreateTag = onCreateTag,
-            onDismiss = { showDialog = false },
-            title = dialogTitle
         )
     }
 }

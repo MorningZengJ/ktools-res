@@ -216,12 +216,7 @@ fun HolidayView(
                     ) {
                         val tags = holidayTagsMap[holiday.id] ?: emptyList()
                         val (dateLine, contextLine) = viewModel.getDescriptionPair(holiday)
-                        val distance = viewModel.calculateDistance(
-                            holiday.year, holiday.month, holiday.day,
-                            holiday.calendarType, holiday.repeatType,
-                            holiday.repeatInterval, holiday.dayOfWeek,
-                            holiday.repeatCount
-                        )
+                        val distance = viewModel.calculateDistance(holiday)
 
                         if (holiday.id < 0) {
                             VirtualHolidayItem(

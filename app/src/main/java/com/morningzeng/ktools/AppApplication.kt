@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.morningzeng.ktools.config.SyncDataInitializer
+import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.notification.NotificationInitializer
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +35,7 @@ class AppApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        System.loadLibrary("sqlcipher")
+        System.loadLibrary(Constants.SQLCIPHER_LIBRARY_NAME)
         NotificationInitializer.initialize(this)
         applicationScope.launch {
             syncDataInitializer.initializeIfNeeded()

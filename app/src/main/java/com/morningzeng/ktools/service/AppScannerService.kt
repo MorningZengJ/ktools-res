@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
+import android.os.Build
 import android.util.Base64
 import androidx.core.content.pm.PackageInfoCompat
 import com.morningzeng.ktools.model.dto.AppInfo
@@ -57,8 +58,14 @@ class AppScannerService @Inject constructor(
      */
     fun scanInstalledAppsWithProgress(): Flow<ScanEvent> = flow {
         val pm = context.packageManager
-        @Suppress("DEPRECATION")
-        val packages = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+        val packages = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // API 33+ (TIRAMISU): 使用 ApplicationInfoFlags 类型安全 API
+            pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong()))
+        } else {
+            // API 26-32: 使用传统 int flag 作为向下兼容方案
+            @Suppress("DEPRECATION")
+            pm.getInstalledApplications(PackageManager.GET_META_DATA)
+        }
 
         // 预先获取使用统计数据（避免重复查询）
         val todayStats = usageStatsService.getTodayUsageStats()
@@ -93,8 +100,14 @@ class AppScannerService @Inject constructor(
      */
     suspend fun scanInstalledApps(): List<AppInfo> {
         val pm = context.packageManager
-        @Suppress("DEPRECATION")
-        val packages = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+        val packages = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // API 33+ (TIRAMISU): 使用 ApplicationInfoFlags 类型安全 API
+            pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong()))
+        } else {
+            // API 26-32: 使用传统 int flag 作为向下兼容方案
+            @Suppress("DEPRECATION")
+            pm.getInstalledApplications(PackageManager.GET_META_DATA)
+        }
 
         // 获取使用统计数据
         val todayStats = usageStatsService.getTodayUsageStats()

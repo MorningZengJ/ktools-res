@@ -25,8 +25,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.service.usecase.HolidayFilterUseCase
 import com.morningzeng.ktools.ui.theme.*
-import com.morningzeng.ktools.vm.HolidayViewModel
 
 /**
  * 搜索框组件
@@ -157,10 +157,10 @@ fun TagFilter(
     ) {
         // "未关联标签"选项（仅当存在未关联标签的节假日时显示）
         if (hasUntaggedHolidays) {
-            item(key = HolidayViewModel.UNTAGGED_FILTER_ID) {
+            item(key = HolidayFilterUseCase.UNTAGGED_FILTER_ID) {
                 UntaggedFilterChip(
-                    isSelected = selectedTagIds.contains(HolidayViewModel.UNTAGGED_FILTER_ID),
-                    onClick = { onTagToggle(HolidayViewModel.UNTAGGED_FILTER_ID) }
+                    isSelected = selectedTagIds.contains(HolidayFilterUseCase.UNTAGGED_FILTER_ID),
+                    onClick = { onTagToggle(HolidayFilterUseCase.UNTAGGED_FILTER_ID) }
                 )
             }
         }
