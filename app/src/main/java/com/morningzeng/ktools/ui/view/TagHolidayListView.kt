@@ -1,6 +1,5 @@
 package com.morningzeng.ktools.ui.view
 
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -8,31 +7,24 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.entity.Holiday
-import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.ui.compose.SelectableItem
 import com.morningzeng.ktools.ui.compose.SelectionToolbar
 import com.morningzeng.ktools.ui.compose.TagSelectionDialog
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.theme.Dimens
-import com.morningzeng.ktools.ui.view.holiday.TagDisplayChip
+import com.morningzeng.ktools.ui.view.tag.BatchActionBar
+import com.morningzeng.ktools.ui.view.tag.TagHolidayCardContent
+import com.morningzeng.ktools.ui.view.tag.TagInfoHeader
 import com.morningzeng.ktools.vm.TagHolidayListViewModel
 import kotlinx.coroutines.launch
 
@@ -72,8 +64,8 @@ fun TagHolidayListView(
     LaunchedEffect(Unit) {
         viewModel.error.collect { message ->
             val text = when (message) {
-                is com.morningzeng.ktools.model.seal.UiMessage.Resource -> context.getString(message.resId, *message.args.toTypedArray())
-                is com.morningzeng.ktools.model.seal.UiMessage.Raw -> message.text
+                is UiMessage.Resource -> context.getString(message.resId, *message.args.toTypedArray())
+                is UiMessage.Raw -> message.text
             }
             snackbarHostState.showSnackbar(text)
         }
@@ -82,8 +74,8 @@ fun TagHolidayListView(
     LaunchedEffect(Unit) {
         viewModel.success.collect { message ->
             val text = when (message) {
-                is com.morningzeng.ktools.model.seal.UiMessage.Resource -> context.getString(message.resId, *message.args.toTypedArray())
-                is com.morningzeng.ktools.model.seal.UiMessage.Raw -> message.text
+                is UiMessage.Resource -> context.getString(message.resId, *message.args.toTypedArray())
+                is UiMessage.Raw -> message.text
             }
             snackbarHostState.showSnackbar(text)
         }
@@ -270,209 +262,5 @@ fun TagHolidayListView(
                 }
             }
         )
-    }
-}
-
-/**
- * 顶部标签信息栏
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TagInfoHeader(
-    tagName: String,
-    holidayCount: Int,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    TopAppBar(
-        title = {
-            Column {
-                Text(
-                    text = tagName,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = stringResource(R.string.tag_holiday_count, holidayCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = stringResource(R.string.action_close)
-                )
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        modifier = modifier
-    )
-}
-
-/**
- * 底部批量操作栏
- */
-@Composable
-private fun BatchActionBar(
-    currentTagName: String,
-    onAddTag: () -> Unit,
-    onRemoveTag: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shadowElevation = Dimens.spacingSm,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = Dimens.spacingMd, vertical = Dimens.spacingSm),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
-        ) {
-            // 添加标签按钮
-            OutlinedButton(
-                onClick = onAddTag,
-                modifier = Modifier.weight(1f),
-                shape = MaterialTheme.shapes.medium
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(Dimens.iconSm)
-                )
-                Spacer(modifier = Modifier.width(Dimens.spacingXs))
-                Text(stringResource(R.string.tag_holiday_batch_add_tag))
-            }
-
-            // 移除当前标签按钮
-            Button(
-                onClick = onRemoveTag,
-                modifier = Modifier.weight(1f),
-                shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Close,
-                    contentDescription = null,
-                    modifier = Modifier.size(Dimens.iconSm)
-                )
-                Spacer(modifier = Modifier.width(Dimens.spacingXs))
-                Text(stringResource(R.string.tag_holiday_batch_remove_tag, currentTagName))
-            }
-        }
-    }
-}
-
-/**
- * 节假日卡片内容（独立版本，不依赖 HolidayViewModel）
- */
-@Composable
-private fun TagHolidayCardContent(
-    holiday: Holiday,
-    tags: List<HolidayTag>,
-    distance: Int,
-    dateLine: String,
-    contextLine: String,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = Dimens.cardElevationLow,
-                shape = RoundedCornerShape(Dimens.radiusLg),
-                ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
-                spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-            )
-            .clip(RoundedCornerShape(Dimens.radiusLg))
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(Dimens.spacingMd),
-        horizontalArrangement = Arrangement.Start,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // 文字内容
-        Column(
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(
-                text = holiday.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(Dimens.spacingXxs))
-
-            if (dateLine.isNotBlank()) {
-                Text(
-                    text = dateLine,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(modifier = Modifier.height(Dimens.spacingXxs))
-
-            if (contextLine.isNotBlank()) {
-                Text(
-                    text = contextLine,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            if (tags.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(Dimens.spacingXs))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacingXs),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingXxs)
-                ) {
-                    tags.forEach { tag ->
-                        TagDisplayChip(tag = tag)
-                    }
-                }
-            }
-        }
-
-        // 距离天数
-        Column(
-            horizontalAlignment = Alignment.End
-        ) {
-            if (distance == 0) {
-                Text(
-                    text = stringResource(R.string.holiday_today_label),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.error,
-                    fontWeight = FontWeight.Bold
-                )
-            } else {
-                Text(
-                    text = "$distance",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Light
-                )
-                Text(
-                    text = stringResource(R.string.label_day),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
     }
 }
