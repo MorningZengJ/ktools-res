@@ -1,31 +1,23 @@
 package com.morningzeng.ktools.ui.view
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.DayOfWeek
 import com.morningzeng.ktools.enums.RepeatType
 import com.morningzeng.ktools.model.entity.Holiday
-import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.ui.compose.AppTextField
 import com.morningzeng.ktools.ui.compose.EditorCard
@@ -33,13 +25,18 @@ import com.morningzeng.ktools.ui.compose.EditorSaveButton
 import com.morningzeng.ktools.ui.compose.TagSelector
 import com.morningzeng.ktools.ui.compose.calendar.CalendarPickerDialog
 import com.morningzeng.ktools.ui.navigation.LocalNavController
-import com.morningzeng.ktools.ui.theme.*
+import com.morningzeng.ktools.ui.theme.Dimens
+import com.morningzeng.ktools.ui.view.holiday.editor.DayOfWeekSelector
+import com.morningzeng.ktools.ui.view.holiday.editor.RepeatCountSelector
+import com.morningzeng.ktools.ui.view.holiday.editor.RepeatTypeSelector
 import com.morningzeng.ktools.vm.HolidayViewModel
 import com.morningzeng.ktools.vm.MainViewModel
 import kotlinx.coroutines.launch
 
 /**
  * 节假日编辑页面
+ *
+ * 主组件，组合各个子组件完成节假日编辑功能。
  *
  * @author Morning Zeng
  * @since 2025-03-03
@@ -343,128 +340,6 @@ fun HolidayEditorView(
                 Spacer(modifier = Modifier.height(Dimens.spacingXl))
             }
         }
-        }
-    }
-}
-
-/**
- * 周期类型选择器
- */
-@Composable
-private fun RepeatTypeSelector(
-    selectedType: RepeatType,
-    onTypeChanged: (RepeatType) -> Unit
-) {
-    val types = listOf(
-        RepeatType.YEARLY to stringResource(R.string.repeat_type_yearly),
-        RepeatType.MONTHLY to stringResource(R.string.repeat_type_monthly),
-        RepeatType.WEEKLY to stringResource(R.string.repeat_type_weekly),
-        RepeatType.DAILY to stringResource(R.string.repeat_type_daily),
-        RepeatType.CUSTOM to stringResource(R.string.repeat_type_custom)
-    )
-
-    SingleChoiceSegmentedButtonRow(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        types.forEachIndexed { index, (type, label) ->
-            SegmentedButton(
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = types.size),
-                onClick = { onTypeChanged(type) },
-                selected = selectedType == type,
-                label = { Text(label, style = MaterialTheme.typography.labelMedium) }
-            )
-        }
-    }
-}
-
-/**
- * 星期选择器
- */
-@Composable
-private fun DayOfWeekSelector(
-    selectedDay: DayOfWeek?,
-    onDayChanged: (DayOfWeek) -> Unit
-) {
-    val days = listOf(
-        DayOfWeek.MONDAY to stringResource(R.string.day_of_week_monday_short),
-        DayOfWeek.TUESDAY to stringResource(R.string.day_of_week_tuesday_short),
-        DayOfWeek.WEDNESDAY to stringResource(R.string.day_of_week_wednesday_short),
-        DayOfWeek.THURSDAY to stringResource(R.string.day_of_week_thursday_short),
-        DayOfWeek.FRIDAY to stringResource(R.string.day_of_week_friday_short),
-        DayOfWeek.SATURDAY to stringResource(R.string.day_of_week_saturday_short),
-        DayOfWeek.SUNDAY to stringResource(R.string.day_of_week_sunday_short)
-    )
-
-    SingleChoiceSegmentedButtonRow(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        days.forEachIndexed { index, (day, label) ->
-            SegmentedButton(
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = days.size),
-                onClick = { onDayChanged(day) },
-                selected = selectedDay == day,
-                label = { Text(label, style = MaterialTheme.typography.labelMedium) }
-            )
-        }
-    }
-}
-
-/**
- * 重复次数选择器
- */
-@Composable
-private fun RepeatCountSelector(
-    enabled: Boolean,
-    count: String,
-    onEnabledChanged: (Boolean) -> Unit,
-    onCountChanged: (String) -> Unit
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
-    ) {
-        Text(
-            text = stringResource(R.string.holiday_editor_repeat_count),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            FilterChip(
-                selected = !enabled,
-                onClick = { onEnabledChanged(false) },
-                label = {
-                    Text(
-                        text = stringResource(R.string.holiday_editor_repeat_count_infinite),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-            )
-            FilterChip(
-                selected = enabled,
-                onClick = { onEnabledChanged(true) },
-                label = {
-                    Text(
-                        text = stringResource(R.string.holiday_editor_repeat_count_finite),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-            )
-        }
-
-        AnimatedVisibility(visible = enabled) {
-            AppTextField(
-                value = count,
-                onValueChange = { newValue ->
-                    if (newValue.all { it.isDigit() }) {
-                        onCountChanged(newValue)
-                    }
-                },
-                label = { Text(stringResource(R.string.holiday_editor_repeat_count_hint)) },
-                suffix = { Text(stringResource(R.string.holiday_editor_repeat_count_suffix)) }
-            )
         }
     }
 }
