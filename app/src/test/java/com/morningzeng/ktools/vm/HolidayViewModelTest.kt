@@ -110,7 +110,7 @@ class HolidayViewModelTest {
         // 设置 UseCase mock
         every { holidayFilterUseCase.filterHolidays(any(), any(), any(), any()) } returns testHolidays
         every { holidayFilterUseCase.toggleTag(any(), any()) } returns emptySet()
-        every { holidayFilterUseCase.loadHolidayTagsMap(any()) } returns emptyMap()
+        coEvery { holidayFilterUseCase.loadHolidayTagsMap(any()) } returns emptyMap()
         every { holidayFilterUseCase.getAssociatedTags(any(), any()) } returns emptyList()
         every { holidayFilterUseCase.hasUntaggedHolidays(any(), any()) } returns false
         coEvery { holidayUseCase.insertHoliday(any(), any(), any()) } just runs
