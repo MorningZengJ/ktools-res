@@ -14,8 +14,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.ui.compose.AppCard
-import com.morningzeng.ktools.ui.compose.ActionCardButton
+import com.morningzeng.ktools.ui.compose.CardComponents.AppCard
+import com.morningzeng.ktools.ui.compose.ButtonComponents.ActionCardButton
 import com.morningzeng.ktools.ui.theme.Dimens
 
 /**

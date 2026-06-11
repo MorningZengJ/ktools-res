@@ -81,7 +81,7 @@ import com.morningzeng.ktools.utils.formatDuration
 import com.morningzeng.ktools.model.seal.AppSortConfig
 import com.morningzeng.ktools.model.seal.SortDimension
 import com.morningzeng.ktools.model.seal.AppTransferState
-import com.morningzeng.ktools.ui.compose.AppCard
+import com.morningzeng.ktools.ui.compose.CardComponents.AppCard
 import com.morningzeng.ktools.ui.compose.DeviceItem
 import com.morningzeng.ktools.ui.compose.TransferActionButton
 import com.morningzeng.ktools.ui.theme.Dimens

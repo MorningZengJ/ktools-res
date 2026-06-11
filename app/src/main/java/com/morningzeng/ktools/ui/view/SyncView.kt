@@ -31,7 +31,7 @@ import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
 import com.morningzeng.ktools.model.seal.SyncState
-import com.morningzeng.ktools.ui.compose.AppCard
+import com.morningzeng.ktools.ui.compose.CardComponents.AppCard
 import com.morningzeng.ktools.ui.compose.DeviceItem
 import com.morningzeng.ktools.ui.compose.SyncDataSheet
 import com.morningzeng.ktools.ui.compose.TransferActionButton

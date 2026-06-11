@@ -42,7 +42,7 @@ import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.dto.AppInfo
 import com.morningzeng.ktools.model.seal.AppSortConfig
 import com.morningzeng.ktools.model.seal.SortDimension
-import com.morningzeng.ktools.ui.compose.AppCard
+import com.morningzeng.ktools.ui.compose.CardComponents.AppCard
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.vm.ScanState
 

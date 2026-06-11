@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.enums.TagType
-import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.seal.BatchTagState
 import com.morningzeng.ktools.model.seal.BatchTagItem
 import com.morningzeng.ktools.model.seal.UiMessage
@@ -16,8 +15,10 @@ import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.TopBarTitleData
 import com.morningzeng.ktools.service.CalendarService
 import com.morningzeng.ktools.service.repository.HolidayRepository
-import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
+import com.morningzeng.ktools.service.usecase.HolidayFilterUseCase
+import com.morningzeng.ktools.service.usecase.HolidayUseCase
+import com.morningzeng.ktools.service.usecase.TagUseCase
 import com.morningzeng.ktools.vm.helper.HolidaySelectionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -29,6 +30,9 @@ import javax.inject.Inject
 /**
  * 节假日 ViewModel
  *
+ * 负责节假日列表的状态管理和 UI 交互逻辑。
+ * 业务逻辑委托给 UseCase 类处理。
+ *
  * @author Morning Zeng
  * @since 2025-03-10
  */
@@ -37,15 +41,17 @@ class HolidayViewModel @Inject constructor(
     application: Application,
     private val holidayRepository: HolidayRepository,
     private val tagRepository: TagRepository,
-    private val preferencesRepository: PreferencesRepository,
-    private val calendarService: CalendarService
+    private val calendarService: CalendarService,
+    private val holidayUseCase: HolidayUseCase,
+    private val tagUseCase: TagUseCase,
+    private val holidayFilterUseCase: HolidayFilterUseCase
 ) : AndroidViewModel(application) {
 
     companion object {
         private const val TAG = "HolidayVM"
-        /** 未关联标签筛选的特殊 ID */
-        const val UNTAGGED_FILTER_ID = -1L
     }
+
+    // ==================== 状态定义 ====================
 
     private val _allHolidays = MutableStateFlow<List<Holiday>>(emptyList())
     val allHoliday: StateFlow<List<Holiday>> = _allHolidays
@@ -67,10 +73,7 @@ class HolidayViewModel @Inject constructor(
         _allTags,
         _holidayTagsMap
     ) { allTags, tagsMap ->
-        val associatedIds = tagsMap.values
-            .flatMap { tags -> tags.map { it.id } }
-            .toSet()
-        allTags.filter { it.id in associatedIds }
+        holidayFilterUseCase.getAssociatedTags(allTags, tagsMap)
     }
         .stateIn(
             scope = viewModelScope,
@@ -83,9 +86,7 @@ class HolidayViewModel @Inject constructor(
         _allHolidays,
         _holidayTagsMap
     ) { holidays, tagsMap ->
-        holidays.any { holiday ->
-            holiday.id > 0 && (tagsMap[holiday.id]?.isEmpty() != false)
-        }
+        holidayFilterUseCase.hasUntaggedHolidays(holidays, tagsMap)
     }
         .stateIn(
             scope = viewModelScope,
@@ -140,29 +141,7 @@ class HolidayViewModel @Inject constructor(
         _allHolidays,
         _holidayTagsMap
     ) { query, selectedTagIds, holidays, tagsMap ->
-        holidays.filter { holiday ->
-            val matchesQuery = query.isBlank() || holiday.title.contains(query, ignoreCase = true)
-            val matchesTags = selectedTagIds.isEmpty() || run {
-                val holidayTags = tagsMap[holiday.id] ?: emptyList()
-                val holidayTagIds = holidayTags.map { it.id }.toSet()
-                if (UNTAGGED_FILTER_ID in selectedTagIds) {
-                    // 选择"未关联标签"时，筛选没有任何标签的节假日
-                    holidayTagIds.isEmpty()
-                } else {
-                    selectedTagIds.any { it in holidayTagIds }
-                }
-            }
-            // 过滤掉循环已用尽的节假日（距离为 -1）
-            val isNotExhausted = if (holiday.id > 0) {
-                calendarService.calculateDistance(
-                    holiday.year, holiday.month, holiday.day,
-                    holiday.calendarType, holiday.repeatType,
-                    holiday.repeatInterval, holiday.dayOfWeek,
-                    holiday.repeatCount
-                ) >= 0
-            } else true
-            matchesQuery && matchesTags && isNotExhausted
-        }
+        holidayFilterUseCase.filterHolidays(holidays, query, selectedTagIds, tagsMap)
     }
         .stateIn(
             scope = viewModelScope,
@@ -190,6 +169,8 @@ class HolidayViewModel @Inject constructor(
         refresh()
     }
 
+    // ==================== 数据加载 ====================
+
     /**
      * 获取所有节假日
      */
@@ -203,7 +184,7 @@ class HolidayViewModel @Inject constructor(
         // 并行加载标签和节假日数据
         tagsJob = viewModelScope.launch {
             try {
-                tagRepository.getAllTags().collectLatest { tags ->
+                tagUseCase.getAllTags().collectLatest { tags ->
                     _allTags.value = tags
                 }
             } catch (e: CancellationException) {
@@ -238,31 +219,10 @@ class HolidayViewModel @Inject constructor(
      * 加载节假日标签映射
      */
     private suspend fun loadHolidayTagsMap(holidays: List<Holiday>) {
-        val tagsMap = mutableMapOf<Long, List<HolidayTag>>()
-
-        // 预加载虚拟节假日的用户配置标签
-        val solarTermTagIds = preferencesRepository.getSolarTermTagIds()
-        val chineseFestivalTagIds = preferencesRepository.getChineseFestivalTagIds()
-        val solarTermTags = solarTermTagIds.mapNotNull { tagRepository.getTag(it) }
-        val chineseFestivalTags = chineseFestivalTagIds.mapNotNull { tagRepository.getTag(it) }
-
-        for (holiday in holidays) {
-            if (holiday.id > 0) {
-                // 数据库中的节假日：从关联表加载标签
-                try {
-                    val tags = tagRepository.getTagsForHoliday(holiday.id)
-                    tagsMap[holiday.id] = tags
-                } catch (e: Exception) {
-                    Log.e(TAG, "loadTags for holiday ${holiday.id} failed", e)
-                }
-            } else {
-                // 虚拟节假日：使用用户配置的标签
-                val isSolarTerm = Constants.VirtualHolidayIds.isSolarTerm(holiday.id)
-                tagsMap[holiday.id] = if (isSolarTerm) solarTermTags else chineseFestivalTags
-            }
-        }
-        _holidayTagsMap.value = tagsMap
+        _holidayTagsMap.value = holidayFilterUseCase.loadHolidayTagsMap(holidays)
     }
+
+    // ==================== 公开方法 ====================
 
     /**
      * 刷新数据
@@ -297,21 +257,9 @@ class HolidayViewModel @Inject constructor(
 
     /**
      * 切换标签筛选
-     *
-     * "未关联标签"与普通标签互斥：选择"未关联标签"时清除其他标签，选择普通标签时清除"未关联标签"。
      */
     fun toggleTag(tagId: Long) {
-        _selectedTagIds.value = _selectedTagIds.value.let { tagIds ->
-            if (tagIds.contains(tagId)) {
-                tagIds - tagId
-            } else if (tagId == UNTAGGED_FILTER_ID) {
-                // 选择"未关联标签"时，清除其他标签
-                setOf(UNTAGGED_FILTER_ID)
-            } else {
-                // 选择普通标签时，移除"未关联标签"
-                (tagIds - UNTAGGED_FILTER_ID) + tagId
-            }
-        }
+        _selectedTagIds.value = holidayFilterUseCase.toggleTag(_selectedTagIds.value, tagId)
     }
 
     /**
@@ -325,37 +273,14 @@ class HolidayViewModel @Inject constructor(
      * 插入节假日
      */
     suspend fun insertHoliday(holiday: Holiday, tagIds: List<Long> = emptyList()) {
-        try {
-            holidayRepository.insertHoliday(holiday)
-            // 如果有标签，需要获取新插入的节假日 ID 并设置标签
-            if (tagIds.isNotEmpty()) {
-                // 通过 syncId 查找刚插入的节假日
-                val inserted = holiday.syncId.takeIf { it.isNotBlank() }?.let {
-                    holidayRepository.getAllHolidays().first().find { h -> h.syncId == it }
-                }
-                inserted?.let {
-                    holidayRepository.setTagsForHoliday(it.id, tagIds)
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "insertHoliday failed", e)
-            _error.emit(UiMessage.Resource(R.string.error_holiday_insert_failed))
-        }
+        holidayUseCase.insertHoliday(holiday, tagIds, _error)
     }
 
     /**
      * 更新节假日
      */
     suspend fun updateHoliday(holiday: Holiday, tagIds: List<Long>? = null) {
-        try {
-            holidayRepository.updateHoliday(holiday)
-            if (tagIds != null) {
-                holidayRepository.setTagsForHoliday(holiday.id, tagIds)
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "updateHoliday failed", e)
-            _error.emit(UiMessage.Resource(R.string.error_holiday_update_failed))
-        }
+        holidayUseCase.updateHoliday(holiday, tagIds, _error)
     }
 
     /**
@@ -363,12 +288,7 @@ class HolidayViewModel @Inject constructor(
      */
     fun deleteHoliday(holiday: Holiday) {
         viewModelScope.launch {
-            try {
-                holidayRepository.deleteHoliday(holiday)
-            } catch (e: Exception) {
-                Log.e(TAG, "deleteHoliday failed", e)
-                _error.emit(UiMessage.Resource(R.string.error_holiday_delete_failed))
-            }
+            holidayUseCase.deleteHoliday(holiday, _error)
         }
     }
 
@@ -410,20 +330,13 @@ class HolidayViewModel @Inject constructor(
      */
     fun getHoliday(id: Long) {
         viewModelScope.launch {
-            try {
-                val result = holidayRepository.getHoliday(id)
-                _holiday.value = result ?: Holiday()
-                // 加载该节假日的标签
-                if (result != null) {
-                    _holidayTags.value = tagRepository.getTagsForHoliday(id)
-                } else {
-                    _holidayTags.value = emptyList()
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "getHoliday failed", e)
-                _holiday.value = Holiday()
+            val result = holidayUseCase.getHoliday(id, _error)
+            _holiday.value = result ?: Holiday()
+            // 加载该节假日的标签
+            if (result != null) {
+                _holidayTags.value = holidayUseCase.getTagsForHoliday(id)
+            } else {
                 _holidayTags.value = emptyList()
-                _error.emit(UiMessage.Resource(R.string.error_holiday_fetch_failed))
             }
         }
     }
@@ -435,18 +348,7 @@ class HolidayViewModel @Inject constructor(
      */
     fun getDescriptionPair(holiday: Holiday): Pair<String, String> {
         val tags = _holidayTagsMap.value[holiday.id] ?: emptyList()
-        return calendarService.getDescriptionPair(
-            holiday.title,
-            holiday.year,
-            holiday.month,
-            holiday.day,
-            tags,
-            holiday.calendarType,
-            holiday.repeatType,
-            holiday.repeatInterval,
-            holiday.dayOfWeek,
-            holiday.repeatCount
-        )
+        return holidayUseCase.getDescriptionPair(holiday, tags)
     }
 
     /**
@@ -454,7 +356,7 @@ class HolidayViewModel @Inject constructor(
      */
     fun getNotificationEmoji(holidayId: Long): String {
         val tags = _holidayTagsMap.value[holidayId] ?: emptyList()
-        return calendarService.getNotificationEmoji(tags)
+        return holidayUseCase.getNotificationEmoji(tags)
     }
 
     /**
@@ -478,22 +380,7 @@ class HolidayViewModel @Inject constructor(
      * @return 创建的标签，如果名称已存在或为空则返回 null
      */
     suspend fun createTag(name: String, type: TagType, color: Long? = null): HolidayTag? {
-        val trimmedName = name.trim()
-        if (trimmedName.isBlank()) {
-            _error.emit(UiMessage.Resource(R.string.error_tag_empty_name))
-            return null
-        }
-        if (tagRepository.isTagNameExists(trimmedName)) {
-            _error.emit(UiMessage.Resource(R.string.error_tag_name_exists))
-            return null
-        }
-        return try {
-            tagRepository.createTag(trimmedName, type, color)
-        } catch (e: Exception) {
-            Log.e(TAG, "createTag failed", e)
-            _error.emit(UiMessage.Resource(R.string.error_tag_create_failed))
-            null
-        }
+        return tagUseCase.createTag(name, type, color, _error)
     }
 
     // ==================== CalendarService 包装方法 ====================
@@ -501,28 +388,21 @@ class HolidayViewModel @Inject constructor(
     /**
      * 计算距离节假日的天数
      */
-    fun calculateDistance(
-        year: Int?, month: Int?, day: Int?,
-        calendarType: com.morningzeng.ktools.enums.CalendarType,
-        repeatType: com.morningzeng.ktools.enums.RepeatType = com.morningzeng.ktools.enums.RepeatType.YEARLY,
-        repeatInterval: Int? = null,
-        dayOfWeek: com.morningzeng.ktools.enums.DayOfWeek? = null,
-        repeatCount: Int? = null
-    ): Int {
-        return calendarService.calculateDistance(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount)
+    fun calculateDistance(holiday: Holiday): Int {
+        return holidayUseCase.calculateDistance(holiday)
     }
 
     /**
      * 日期转字符串
      */
-    fun toDateString(year: Int?, month: Int?, day: Int?, calendarType: com.morningzeng.ktools.enums.CalendarType): String {
-        return calendarService.toDateString(year, month, day, calendarType)
+    fun toDateString(holiday: Holiday): String {
+        return holidayUseCase.toDateString(holiday)
     }
 
     /**
      * 转为公历和农历字符串
      */
-    fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: com.morningzeng.ktools.enums.CalendarType): String {
-        return calendarService.toSolarAndLunarString(year, month, day, calendarType)
+    fun toSolarAndLunarString(holiday: Holiday): String {
+        return holidayUseCase.toSolarAndLunarString(holiday)
     }
 }

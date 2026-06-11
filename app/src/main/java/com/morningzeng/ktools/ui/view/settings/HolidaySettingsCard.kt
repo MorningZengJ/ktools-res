@@ -1,0 +1,164 @@
+package com.morningzeng.ktools.ui.view.settings
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.morningzeng.ktools.R
+import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.ui.compose.CardComponents.AppCard
+import com.morningzeng.ktools.ui.compose.TagChip
+import com.morningzeng.ktools.ui.compose.TagSelectionDialog
+import com.morningzeng.ktools.ui.theme.Dimens
+
+/**
+ * 节日设置卡片
+ *
+ * @author Morning Zeng
+ * @since 2025-02-26
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun HolidaySettingsCard(
+    showSolarTerms: Boolean,
+    onShowSolarTermsChanged: (Boolean) -> Unit,
+    solarTermTags: List<HolidayTag>,
+    onSolarTermTagsChanged: (List<HolidayTag>) -> Unit,
+    showChineseFestivals: Boolean,
+    onShowChineseFestivalsChanged: (Boolean) -> Unit,
+    chineseFestivalTags: List<HolidayTag>,
+    onChineseFestivalTagsChanged: (List<HolidayTag>) -> Unit,
+    allTags: List<HolidayTag>,
+    onCreateTag: suspend (String) -> Unit,
+) {
+    val coroutineScope = rememberCoroutineScope()
+
+    AppCard(
+        title = stringResource(R.string.settings_holiday),
+        icon = Icons.Outlined.Star
+    ) {
+        Column(
+            modifier = Modifier.padding(Dimens.spacingMd),
+            verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+        ) {
+            Column {
+                SettingsSwitchRow(
+                    label = stringResource(R.string.settings_show_solar_terms),
+                    description = stringResource(R.string.settings_show_solar_terms_description),
+                    checked = showSolarTerms,
+                    onCheckedChange = onShowSolarTermsChanged
+                )
+                AnimatedVisibility(visible = showSolarTerms) {
+                    VirtualHolidayTagSelector(
+                        selectedTags = solarTermTags,
+                        allTags = allTags,
+                        onTagsChanged = onSolarTermTagsChanged,
+                        onCreateTag = { name -> coroutineScope.launch { onCreateTag(name) } },
+                        dialogTitle = stringResource(R.string.settings_tag_dialog_title_solar_term),
+                        modifier = Modifier.padding(top = Dimens.spacingSm)
+                    )
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            Column {
+                SettingsSwitchRow(
+                    label = stringResource(R.string.settings_show_chinese_festivals),
+                    description = stringResource(R.string.settings_show_chinese_festivals_description),
+                    checked = showChineseFestivals,
+                    onCheckedChange = onShowChineseFestivalsChanged
+                )
+                AnimatedVisibility(visible = showChineseFestivals) {
+                    VirtualHolidayTagSelector(
+                        selectedTags = chineseFestivalTags,
+                        allTags = allTags,
+                        onTagsChanged = onChineseFestivalTagsChanged,
+                        onCreateTag = { name -> coroutineScope.launch { onCreateTag(name) } },
+                        dialogTitle = stringResource(R.string.settings_tag_dialog_title_chinese_festival),
+                        modifier = Modifier.padding(top = Dimens.spacingSm)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 虚拟节假日标签选择器
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun VirtualHolidayTagSelector(
+    selectedTags: List<HolidayTag>,
+    allTags: List<HolidayTag>,
+    onTagsChanged: (List<HolidayTag>) -> Unit,
+    onCreateTag: (String) -> Unit,
+    dialogTitle: String,
+    modifier: Modifier = Modifier
+) {
+    var showDialog by remember { mutableStateOf(false) }
+
+    Column(modifier = modifier.padding(start = Dimens.spacingMd)) {
+        Text(
+            text = stringResource(R.string.settings_associated_tags),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(Dimens.spacingXs))
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+            verticalArrangement = Arrangement.spacedBy(Dimens.spacingXs)
+        ) {
+            selectedTags.forEach { tag ->
+                TagChip(
+                    tag = tag,
+                    isSelected = true,
+                    onRemove = { onTagsChanged(selectedTags - tag) }
+                )
+            }
+
+            AssistChip(
+                onClick = { showDialog = true },
+                label = {
+                    Text(
+                        text = stringResource(R.string.tag_selector_add),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Outlined.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(Dimens.iconXs)
+                    )
+                },
+                shape = MaterialTheme.shapes.small,
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            )
+        }
+    }
+
+    if (showDialog) {
+        TagSelectionDialog(
+            selectedTags = selectedTags,
+            allTags = allTags,
+            onConfirm = { newSelection ->
+                onTagsChanged(newSelection)
+                showDialog = false
+            },
+            onCreateTag = onCreateTag,
+            onDismiss = { showDialog = false },
+            title = dialogTitle
+        )
+    }
+}

@@ -15,8 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.ui.compose.AppCard
-import com.morningzeng.ktools.ui.compose.AppTextField
+import com.morningzeng.ktools.ui.compose.CardComponents.AppCard
+import com.morningzeng.ktools.ui.compose.InputComponents.AppTextField
 import com.morningzeng.ktools.ui.theme.Dimens
 
 /**

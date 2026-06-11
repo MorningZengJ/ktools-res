@@ -30,7 +30,7 @@ import com.morningzeng.ktools.enums.ThemeMode
 import com.morningzeng.ktools.enums.ThemePreset
 import com.morningzeng.ktools.ui.theme.PresetColors
 import com.morningzeng.ktools.ui.view.settings.theme.ColorPickerDialog
-import com.morningzeng.ktools.ui.compose.AppCard
+import com.morningzeng.ktools.ui.compose.CardComponents.AppCard
 import com.morningzeng.ktools.ui.theme.Dimens
 
 /**

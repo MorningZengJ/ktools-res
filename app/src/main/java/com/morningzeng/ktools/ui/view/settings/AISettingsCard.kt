@@ -77,7 +77,7 @@ import com.morningzeng.ktools.ui.view.settings.ai.ServiceListItem
 import com.morningzeng.ktools.enums.AIProvider
 import com.morningzeng.ktools.model.dto.AIServiceConfigDTO
 import com.morningzeng.ktools.model.seal.AITestState
-import com.morningzeng.ktools.ui.compose.AppCard
+import com.morningzeng.ktools.ui.compose.CardComponents.AppCard
 import com.morningzeng.ktools.ui.theme.Dimens
 import kotlin.math.roundToInt
 

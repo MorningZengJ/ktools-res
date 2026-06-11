@@ -3,11 +3,13 @@ package com.morningzeng.ktools.service.sync.wifi
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.os.Build
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -145,25 +147,57 @@ class NsdHelper @Inject constructor(
 
     /**
      * 解析服务地址
+     *
+     * API 34+ (Android 14): 使用 ServiceInfoCallback + Executor 新 API
+     * API 26-33: 使用传统 ResolveListener 作为向下兼容方案
      */
-    @Suppress("DEPRECATION")
     private fun resolveService(
         serviceInfo: NsdServiceInfo,
         onResolved: (NsdDiscoveredService) -> Unit
     ) {
-        nsdManager.resolveService(serviceInfo, object : NsdManager.ResolveListener {
-            override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
-                Log.e(TAG, "解析服务失败: $errorCode")
-            }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            // API 34+ (UPSIDE_DOWN_CAKE): 使用 ServiceInfoCallback + Executor 新 API
+            val executor = Executors.newSingleThreadExecutor()
+            nsdManager.resolveService(serviceInfo, NsdManager.PROTOCOL_DNS_SD, executor,
+                object : NsdManager.ServiceInfoCallback {
+                    override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {
+                        Log.e(TAG, "服务信息回调注册失败: $errorCode")
+                    }
 
-            override fun onServiceResolved(info: NsdServiceInfo) {
-                val host = info.host?.hostAddress ?: return
-                val port = info.port
-                val name = info.serviceName
-                Log.d(TAG, "服务解析成功: $name @ $host:$port")
-                onResolved(NsdDiscoveredService(host, port, name))
-            }
-        })
+                    override fun onServiceUpdated(info: NsdServiceInfo) {
+                        val host = info.host?.hostAddress ?: return
+                        val port = info.port
+                        val name = info.serviceName
+                        Log.d(TAG, "服务解析成功: $name @ $host:$port")
+                        onResolved(NsdDiscoveredService(host, port, name))
+                    }
+
+                    override fun onServiceLost() {
+                        Log.d(TAG, "服务丢失")
+                    }
+
+                    override fun onServiceInfoCallbackUnregistered() {
+                        Log.d(TAG, "服务信息回调已注销")
+                    }
+                }
+            )
+        } else {
+            // API 26-33: 使用传统 ResolveListener 作为向下兼容方案
+            @Suppress("DEPRECATION")
+            nsdManager.resolveService(serviceInfo, object : NsdManager.ResolveListener {
+                override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
+                    Log.e(TAG, "解析服务失败: $errorCode")
+                }
+
+                override fun onServiceResolved(info: NsdServiceInfo) {
+                    val host = info.host?.hostAddress ?: return
+                    val port = info.port
+                    val name = info.serviceName
+                    Log.d(TAG, "服务解析成功: $name @ $host:$port")
+                    onResolved(NsdDiscoveredService(host, port, name))
+                }
+            })
+        }
     }
 }
 
