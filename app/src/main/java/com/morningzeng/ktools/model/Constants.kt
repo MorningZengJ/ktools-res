@@ -19,6 +19,9 @@ object Constants {
     /** 数据库文件名 */
     const val DATABASE_NAME = "k_tools"
 
+    /** SQLCipher 原生库名 */
+    const val SQLCIPHER_LIBRARY_NAME = "sqlcipher"
+
     const val DEFAULT_JUST_MY_SOCKS_HOST = "justmysocks6.net"
 
     /** 网络请求超时（秒） */

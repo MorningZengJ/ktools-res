@@ -24,6 +24,12 @@ object AnimationDurations {
 
     /** 列表项动画时长 - 300ms */
     const val listItemDuration = 300
+
+    /** 瀑布入场动画延迟 - 60ms */
+    const val waterfallDelay = 60
+
+    /** 倒计时间隔 - 1000ms */
+    const val countdownInterval = 1000
 }
 
 /**

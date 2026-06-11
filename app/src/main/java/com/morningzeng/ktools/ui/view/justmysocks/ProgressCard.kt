@@ -151,7 +151,7 @@ fun ProgressCard(
             LaunchedEffect(data.reset) {
                 while (true) {
                     countdown--
-                    delay(1000)
+                    delay(AnimationDurations.countdownInterval.toLong())
                 }
             }
 

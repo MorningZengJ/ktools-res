@@ -134,7 +134,7 @@ fun SettingsView(
     var visibleSectionCount by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         repeat(6) { index ->
-            delay(60L)
+            delay(AnimationDurations.waterfallDelay.toLong())
             visibleSectionCount = index + 1
         }
     }
