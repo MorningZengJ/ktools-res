@@ -26,6 +26,8 @@ sealed class Route(
     val icon: IconType? = null,
     val showInBottomBar: Boolean = false,
     val showInDrawer: Boolean = false,
+    /** 全屏模式：隐藏 TopBar 和 BottomBar，适用于裁切、图片查看等沉浸式页面 */
+    val fullscreen: Boolean = false,
 ) {
     // ==================== 主页面 ====================
 
@@ -99,7 +101,10 @@ sealed class Route(
 
     // ==================== 裁切页面 ====================
 
-    data object ImageCrop : Route("image_crop?sourceUri={sourceUri}") {
+    data object ImageCrop : Route(
+        pattern = "image_crop?sourceUri={sourceUri}",
+        fullscreen = true,
+    ) {
         fun createRoute(sourceUri: String) =
             "image_crop?sourceUri=${URLEncoder.encode(sourceUri, "UTF-8")}"
     }
@@ -112,5 +117,22 @@ sealed class Route(
         /** 所有出现在抽屉导航中的路由 */
         val drawerRoutes: List<Route>
             get() = listOf(Holiday, TagManager, JustMySocks, Sync, AppShare, Settings)
+
+        /**
+         * 根据当前路由字符串查找匹配的 [Route] 对象。
+         *
+         * 使用 pattern 前缀匹配，支持带参数的路由（如 `image_crop?sourceUri=...`）。
+         */
+        fun findRoute(route: String?): Route? {
+            if (route == null) return null
+            return Route::class.sealedSubclasses
+                .mapNotNull { it.objectInstance }
+                .firstOrNull { candidate ->
+                    val prefix = candidate.pattern
+                        .substringBefore("{")
+                        .substringBefore("?")
+                    route.startsWith(prefix)
+                }
+        }
     }
 }

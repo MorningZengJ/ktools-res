@@ -22,6 +22,7 @@ import com.morningzeng.ktools.ui.navigation.AppNavGraph
 import com.morningzeng.ktools.ui.navigation.AppNavigationBar
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.navigation.ModernTopBar
+import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.ui.theme.KToolsTheme
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.SettingsViewModel
@@ -82,23 +83,32 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                // 全屏路由（如裁切页面）隐藏 TopBar 和 BottomBar
+                val isFullscreen = remember(currentRoute) {
+                    Route.findRoute(currentRoute)?.fullscreen == true
+                }
+
                 CompositionLocalProvider(LocalNavController provides navController) {
                     Scaffold(
                         topBar = {
-                            ModernTopBar(
-                                title = topBarTitle,
-                                titleData = topBarTitleData,
-                                currentRoute = currentRoute,
-                                profileData = profileData,
-                                onNavigate = topLevelNavigate,
-                                onSaveClick = topBarSaveCallback
-                            )
+                            if (!isFullscreen) {
+                                ModernTopBar(
+                                    title = topBarTitle,
+                                    titleData = topBarTitleData,
+                                    currentRoute = currentRoute,
+                                    profileData = profileData,
+                                    onNavigate = topLevelNavigate,
+                                    onSaveClick = topBarSaveCallback
+                                )
+                            }
                         },
                         bottomBar = {
-                            AppNavigationBar(
-                                currentRoute = currentRoute,
-                                onNavigate = topLevelNavigate
-                            )
+                            if (!isFullscreen) {
+                                AppNavigationBar(
+                                    currentRoute = currentRoute,
+                                    onNavigate = topLevelNavigate
+                                )
+                            }
                         },
                         containerColor = MaterialTheme.colorScheme.background
                     ) { innerPadding ->

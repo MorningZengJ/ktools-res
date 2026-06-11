@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,9 +38,12 @@ import com.morningzeng.ktools.ui.theme.Dimens
 /**
  * 裁切页面底部操作栏
  *
- * 暗色半透明背景 + 旋转/翻转/重置操作 + 确认裁切 FAB。
+ * 从底部边缘渐变浮现的半透明工具栏：
+ * - 左侧：旋转/翻转/重置图标按钮
+ * - 右侧：确认裁切 FAB（处理中切换为加载指示器）
+ * - 顶部边缘微光渐变，与裁切区域自然过渡
  *
- * @param isProcessing 是否正在处理裁切（显示加载指示器，禁用操作）
+ * @param isProcessing 是否正在处理裁切
  * @param onRotateLeft 向左旋转 90° 回调
  * @param onRotateRight 向右旋转 90° 回调
  * @param onFlip 水平翻转回调
@@ -59,61 +63,80 @@ fun CropToolbar(
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(Color.Black.copy(alpha = 0.6f))
-            .padding(
-                horizontal = Dimens.spacingMd,
-                vertical = Dimens.spacingSmMd
-            ),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // 操作按钮组
-        CropActionButton(
-            icon = Icons.AutoMirrored.Outlined.ArrowBack,
-            contentDescription = stringResource(R.string.crop_rotate_left),
-            enabled = !isProcessing,
-            onClick = onRotateLeft
-        )
-        CropActionButton(
-            icon = Icons.AutoMirrored.Outlined.ArrowForward,
-            contentDescription = stringResource(R.string.crop_rotate_right),
-            enabled = !isProcessing,
-            onClick = onRotateRight
-        )
-        CropActionButton(
-            icon = Icons.Outlined.Refresh,
-            contentDescription = stringResource(R.string.crop_flip),
-            enabled = !isProcessing,
-            onClick = onFlip
+    Column(modifier = modifier.fillMaxWidth()) {
+        // 顶部微光渐变 —— 从透明到 toolbar 背景色，营造浮出感
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(24.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            CropColors.toolbarBackground
+                        )
+                    )
+                )
         )
 
-        Spacer(modifier = Modifier.weight(1f))
-
-        // 确认裁切 FAB / 加载指示器
-        if (isProcessing) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(Dimens.iconXl),
-                color = Color.White,
-                strokeWidth = 2.dp
+        // 操作栏主体
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(CropColors.toolbarBackground)
+                .navigationBarsPadding()
+                .padding(
+                    horizontal = Dimens.spacingMd,
+                    vertical = Dimens.spacingSmMd
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // 左侧：操作按钮组
+            CropActionButton(
+                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                contentDescription = stringResource(R.string.crop_rotate_left),
+                enabled = !isProcessing,
+                onClick = onRotateLeft
             )
-        } else {
-            FloatingActionButton(
-                onClick = onConfirm,
-                modifier = Modifier.size(Dimens.iconXl),
-                shape = CircleShape,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                elevation = FloatingActionButtonDefaults.elevation(
-                    defaultElevation = 0.dp,
-                    pressedElevation = 0.dp
+            CropActionButton(
+                icon = Icons.AutoMirrored.Outlined.ArrowForward,
+                contentDescription = stringResource(R.string.crop_rotate_right),
+                enabled = !isProcessing,
+                onClick = onRotateRight
+            )
+            CropActionButton(
+                icon = Icons.Outlined.Refresh,
+                contentDescription = stringResource(R.string.crop_flip),
+                enabled = !isProcessing,
+                onClick = onFlip
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            // 右侧：确认裁切 FAB / 加载指示器
+            if (isProcessing) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(Dimens.iconXl),
+                    color = Color.White,
+                    strokeWidth = 2.dp
                 )
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Check,
-                    contentDescription = stringResource(R.string.crop_confirm)
-                )
+            } else {
+                FloatingActionButton(
+                    onClick = onConfirm,
+                    modifier = Modifier.size(Dimens.iconXl),
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = stringResource(R.string.crop_confirm)
+                    )
+                }
             }
         }
     }
@@ -131,7 +154,7 @@ private fun CropActionButton(
 ) {
     var isPressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.88f else 1f,
+        targetValue = if (isPressed) 0.85f else 1f,
         animationSpec = tween(durationMillis = AnimationDurations.instant),
         label = "cropButtonScale"
     )
@@ -158,11 +181,7 @@ private fun CropActionButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (enabled) {
-                Color.White.copy(alpha = 0.85f)
-            } else {
-                Color.White.copy(alpha = 0.3f)
-            },
+            tint = if (enabled) CropColors.buttonActive else CropColors.buttonDisabled,
             modifier = Modifier.size(Dimens.iconLg)
         )
     }
