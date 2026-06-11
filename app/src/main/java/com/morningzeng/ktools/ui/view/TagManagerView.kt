@@ -8,40 +8,34 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.enums.TagType
-import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.ui.compose.SelectableItem
 import com.morningzeng.ktools.ui.compose.SelectionToolbar
-import com.morningzeng.ktools.ui.compose.TagColorSelector
-import com.morningzeng.ktools.ui.compose.TagTypeSelector
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.ui.theme.Dimens
+import com.morningzeng.ktools.ui.view.tag.TagEditDialog
+import com.morningzeng.ktools.ui.view.tag.TagManagerItem
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.TagViewModel
 import kotlinx.coroutines.launch
 
 /**
  * 标签管理页面
+ *
+ * 主组件，组合各个子组件完成标签管理功能。
  *
  * @author Morning Zeng
  * @since 2026-06-04
@@ -60,8 +54,8 @@ fun TagManagerView(
     val coroutineScope = rememberCoroutineScope()
 
     var showCreateDialog by remember { mutableStateOf(false) }
-    var editingTag by remember { mutableStateOf<HolidayTag?>(null) }
-    var deletingTag by remember { mutableStateOf<HolidayTag?>(null) }
+    var editingTag by remember { mutableStateOf<com.morningzeng.ktools.model.entity.HolidayTag?>(null) }
+    var deletingTag by remember { mutableStateOf<com.morningzeng.ktools.model.entity.HolidayTag?>(null) }
 
     // 多选删除状态
     val selectedIds by viewModel.selectedIds.collectAsState()
@@ -312,171 +306,4 @@ fun TagManagerView(
             }
         )
     }
-}
-
-@Composable
-private fun TagManagerItem(
-    tag: HolidayTag,
-    holidayCount: Int,
-    isSelectionMode: Boolean,
-    onClick: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        onClick = { if (!isSelectionMode) onClick() },
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = Dimens.cardElevationLow,
-                shape = MaterialTheme.shapes.medium,
-                ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f),
-                spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.08f)
-            ),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(Dimens.spacingMd),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // 标签图标
-            val tagColor = Color(tag.effectiveColor)
-            Box(
-                modifier = Modifier
-                    .size(Dimens.cardIconContainerSize)
-                    .clip(MaterialTheme.shapes.small)
-                    .background(tagColor.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Star,
-                    contentDescription = null,
-                    tint = tagColor,
-                    modifier = Modifier.size(Dimens.iconMd)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(Dimens.spacingMd))
-
-            // 标签信息
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = tag.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = stringResource(R.string.tag_holiday_count, holidayCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            // 操作按钮（选择模式下隐藏）
-            if (!isSelectionMode) {
-                IconButton(onClick = onEdit) {
-                    Icon(
-                        imageVector = Icons.Outlined.Edit,
-                        contentDescription = stringResource(R.string.action_edit),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        imageVector = Icons.Outlined.Delete,
-                        contentDescription = stringResource(R.string.action_delete),
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TagEditDialog(
-    title: String,
-    initialName: String,
-    initialType: TagType?,
-    initialColor: Long?,
-    onConfirm: (name: String, type: TagType, color: Long?) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var name by remember { mutableStateOf(initialName) }
-    var selectedType by remember { mutableStateOf(initialType) }
-    var selectedColor by remember { mutableStateOf(initialColor) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(Dimens.spacingSmMd)
-            ) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(R.string.tag_create_hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium
-                )
-
-                // 情绪类型选择
-                Column {
-                    Text(
-                        text = stringResource(R.string.tag_type_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(Dimens.spacingXs))
-                    TagTypeSelector(
-                        selectedType = selectedType,
-                        onTypeSelected = { selectedType = it }
-                    )
-                }
-
-                // 颜色选择
-                Column {
-                    Text(
-                        text = stringResource(R.string.tag_color_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(Dimens.spacingXs))
-                    TagColorSelector(
-                        selectedColor = selectedColor,
-                        tagType = selectedType,
-                        onColorSelected = { selectedColor = it }
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val type = selectedType
-                    if (type != null) {
-                        onConfirm(name, type, selectedColor)
-                    }
-                },
-                enabled = name.isNotBlank() && selectedType != null
-            ) {
-                Text(stringResource(R.string.action_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        }
-    )
 }
