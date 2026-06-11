@@ -397,6 +397,37 @@ ui/view/settings/
 
 ---
 
+## ✅ 阶段 4：代码质量提升（已完成）
+
+### 提取的常量
+
+#### AnimationDurations 新增常量
+- `waterfallDelay` - 瀑布入场动画延迟 (60ms)
+- `countdownInterval` - 倒计时间隔 (1000ms)
+
+#### Constants 新增常量
+- `SQLCIPHER_LIBRARY_NAME` - SQLCipher 原生库名
+- `MIME_TYPE_JSON` - JSON MIME 类型
+
+### 更新的文件
+
+1. **SettingsView.kt**
+   - 使用 `AnimationDurations.waterfallDelay` 替代硬编码的 `60L`
+   - 使用 `Constants.MIME_TYPE_JSON` 替代硬编码的 `"application/json"`
+
+2. **ProgressCard.kt**
+   - 使用 `AnimationDurations.countdownInterval` 替代硬编码的 `1000`
+
+3. **AppApplication.kt**
+   - 使用 `Constants.SQLCIPHER_LIBRARY_NAME` 替代硬编码的 `"sqlcipher"`
+
+4. **DataExportService.kt**
+   - 使用 `Constants.MIME_TYPE_JSON` 替代硬编码的 `"application/json"`
+
+**状态：** ✅ 完成
+
+---
+
 ## 📅 时间记录
 
 | 阶段 | 预估时间 | 实际时间 | 状态 |
@@ -404,7 +435,8 @@ ui/view/settings/
 | 阶段 1：Deprecated API 迁移 | 2-3 小时 | ~1 小时 | ✅ 完成 |
 | 阶段 2：大文件拆分 | 4-6 小时 | ~3 小时 | ✅ 完成 |
 | 阶段 3：中型文件优化 | 持续进行 | ~2 小时 | ✅ 完成 |
-| **总计** | **6-9 小时** | **~6 小时** | **✅ 完成** |
+| 阶段 4：代码质量提升 | 3-4 小时 | ~0.5 小时 | ✅ 完成 |
+| **总计** | **9-13 小时** | **~6.5 小时** | **✅ 完成** |
 
 ---
 
