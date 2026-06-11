@@ -344,13 +344,67 @@ ui/view/settings/
 
 ---
 
+## ✅ 阶段 3：中型文件优化（已完成）
+
+### 拆分的文件
+
+| 文件 | 重构前 | 重构后 | 减少 |
+|------|--------|--------|------|
+| TagManagerView.kt | 482 行 | 309 行 | -173 (35.9%) |
+| AISettingsCard.kt | 482 行 | 149 行 | -333 (69.1%) |
+| TagHolidayListView.kt | 478 行 | 266 行 | -212 (44.4%) |
+| ThemeSettingsCard.kt | 473 行 | 85 行 | -388 (82.0%) |
+| JustMySocksView.kt | 473 行 | 181 行 | -292 (61.7%) |
+| HolidayEditorView.kt | 470 行 | 345 行 | -125 (26.6%) |
+| BatchTagSheet.kt | 428 行 | 186 行 | -242 (56.5%) |
+| **总计** | **3286 行** | **1521 行** | **-1765 (53.7%)** |
+
+### 新增文件
+
+#### TagManagerView 拆分
+- `tag/TagManagerItem.kt` (114 行) - 标签管理项组件
+- `tag/TagEditDialog.kt` (98 行) - 标签编辑对话框
+
+#### AISettingsCard 拆分
+- `ai/DraggableServiceList.kt` (143 行) - 可拖拽排序的服务列表
+- `ai/AddServiceButton.kt` (119 行) - 添加服务按钮
+
+#### TagHolidayListView 拆分
+- `tag/TagInfoHeader.kt` (55 行) - 顶部标签信息栏
+- `tag/BatchActionBar.kt` (74 行) - 底部批量操作栏
+- `tag/TagHolidayCardContent.kt` (127 行) - 节假日卡片内容
+
+#### ThemeSettingsCard 拆分
+- `theme/ThemePreviewSelector.kt` (142 行) - 主题预览选择器
+- `theme/ThemePresetSelector.kt` (247 行) - 主题预设选择器
+- `theme/SettingsSwitchRow.kt` (47 行) - 设置开关行
+
+#### JustMySocksView 拆分
+- `justmysocks/ProgressCard.kt` (231 行) - 进度卡片组件
+- `justmysocks/HistoryComponents.kt` (114 行) - 历史记录组件
+
+#### HolidayEditorView 拆分
+- `editor/RepeatTypeSelector.kt` (42 行) - 周期类型选择器
+- `editor/DayOfWeekSelector.kt` (44 行) - 星期选择器
+- `editor/RepeatCountSelector.kt` (75 行) - 重复次数选择器
+
+#### BatchTagSheet 拆分
+- `batch/BatchTagListItem.kt` (172 行) - 批量标签列表项
+- `batch/CreateTagItem.kt` (55 行) - 创建新标签列表项
+- `batch/CreateTagTypeDialog.kt` (64 行) - 创建标签类型选择对话框
+
+**状态：** ✅ 完成
+
+---
+
 ## 📅 时间记录
 
 | 阶段 | 预估时间 | 实际时间 | 状态 |
 |------|----------|----------|------|
 | 阶段 1：Deprecated API 迁移 | 2-3 小时 | ~1 小时 | ✅ 完成 |
 | 阶段 2：大文件拆分 | 4-6 小时 | ~3 小时 | ✅ 完成 |
-| **总计** | **6-9 小时** | **~4 小时** | **✅ 完成** |
+| 阶段 3：中型文件优化 | 持续进行 | ~2 小时 | ✅ 完成 |
+| **总计** | **6-9 小时** | **~6 小时** | **✅ 完成** |
 
 ---
 
