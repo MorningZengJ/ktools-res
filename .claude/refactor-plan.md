@@ -410,25 +410,25 @@ ui/view/settings/
 ### 步骤 1：准备工作
 
 1. ✅ 创建重构计划文档
-2. ⬜ 创建功能分支 `refactor/code-quality-improvement`
+2. ✅ 创建功能分支 `refactor/code-quality-improvement`
 3. ⬜ 确保所有测试通过
 4. ⬜ 备份当前代码状态
 
 ### 步骤 2：Deprecated API 迁移
 
-1. ⬜ 迁移 UsageStatsPermissionHelper.kt
-2. ⬜ 迁移 AppScannerService.kt
-3. ⬜ 验证 BleAddressResolver.kt 和 BtHelper.kt
-4. ⬜ 检查 NsdHelper.kt
+1. ✅ 迁移 UsageStatsPermissionHelper.kt
+2. ✅ 迁移 AppScannerService.kt
+3. ✅ 验证 BleAddressResolver.kt 和 BtHelper.kt
+4. ✅ 检查 NsdHelper.kt
 5. ⬜ 运行测试验证
 
 ### 步骤 3：大文件拆分（按优先级）
 
-1. ⬜ 拆分 HolidayViewModel.kt
-2. ⬜ 拆分 CommonComponents.kt
-3. ⬜ 拆分 DataSelectionContent.kt
-4. ⬜ 拆分 AIServiceEditDialog.kt
-5. ⬜ 拆分 SettingsView.kt
+1. ✅ 拆分 HolidayViewModel.kt
+2. ✅ 拆分 CommonComponents.kt
+3. ✅ 拆分 DataSelectionContent.kt
+4. ✅ 拆分 AIServiceEditDialog.kt
+5. ✅ 拆分 SettingsView.kt
 6. ⬜ 运行测试验证
 
 ### 步骤 4：中型文件优化
