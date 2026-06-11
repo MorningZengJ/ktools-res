@@ -9,6 +9,9 @@ import com.morningzeng.ktools.service.CalendarService
 import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
+import com.morningzeng.ktools.service.usecase.HolidayFilterUseCase
+import com.morningzeng.ktools.service.usecase.HolidayUseCase
+import com.morningzeng.ktools.service.usecase.TagUseCase
 import android.util.Log
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
@@ -44,6 +47,15 @@ class HolidayViewModelTest {
 
     @MockK
     private lateinit var preferencesRepository: PreferencesRepository
+
+    @MockK
+    private lateinit var holidayUseCase: HolidayUseCase
+
+    @MockK
+    private lateinit var tagUseCase: TagUseCase
+
+    @MockK
+    private lateinit var holidayFilterUseCase: HolidayFilterUseCase
 
     private lateinit var viewModel: HolidayViewModel
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -95,7 +107,10 @@ class HolidayViewModelTest {
         every { calendarService.getDescription(any(), any(), any(), any(), any()) } returns "测试描述"
         every { calendarService.calculateDistance(any(), any(), any(), any()) } returns 30
 
-        viewModel = HolidayViewModel(application, holidayRepository, tagRepository, preferencesRepository, calendarService)
+        viewModel = HolidayViewModel(
+            application, holidayRepository, tagRepository, calendarService,
+            holidayUseCase, tagUseCase, holidayFilterUseCase
+        )
     }
 
     @After

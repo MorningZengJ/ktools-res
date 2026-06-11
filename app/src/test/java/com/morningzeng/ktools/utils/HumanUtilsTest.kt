@@ -83,20 +83,20 @@ class HumanUtilsTest {
 
     @Test
     fun `formatDuration - 不到 1 分钟`() {
-        val result = 30_000L.formatDuration()
+        val result = 30_000L.formatDuration(mockk(relaxed = true))
         assertTrue(result.contains("分钟") || result.contains("1"))
     }
 
     @Test
     fun `formatDuration - 几分钟`() {
-        val result = (5 * 60 * 1000L).formatDuration()
+        val result = (5 * 60 * 1000L).formatDuration(mockk(relaxed = true))
         assertTrue(result.contains("5"))
         assertTrue(result.contains("分钟"))
     }
 
     @Test
     fun `formatDuration - 几小时`() {
-        val result = (2 * 3600 * 1000L + 30 * 60 * 1000L).formatDuration()
+        val result = (2 * 3600 * 1000L + 30 * 60 * 1000L).formatDuration(mockk(relaxed = true))
         assertTrue(result.contains("2"))
         assertTrue(result.contains("小时"))
         assertTrue(result.contains("30"))
