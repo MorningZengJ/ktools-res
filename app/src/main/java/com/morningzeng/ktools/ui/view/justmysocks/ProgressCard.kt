@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.dto.JustMySocksDTO
+import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.theme.Dimens
 import kotlinx.coroutines.delay
 
