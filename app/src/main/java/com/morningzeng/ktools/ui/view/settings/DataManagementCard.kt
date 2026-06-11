@@ -8,8 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.ui.compose.CardComponents.AppCard
-import com.morningzeng.ktools.ui.compose.CardComponents.DataActionCard
+import com.morningzeng.ktools.ui.compose.AppCard
+import com.morningzeng.ktools.ui.compose.DataActionCard
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.vm.ExportState
 import com.morningzeng.ktools.vm.ImportState

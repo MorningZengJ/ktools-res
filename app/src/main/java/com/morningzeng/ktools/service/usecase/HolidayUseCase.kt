@@ -197,7 +197,7 @@ class HolidayUseCase @Inject constructor(
      */
     fun toDateString(holiday: Holiday): String {
         return calendarService.toDateString(
-            holiday.year, holiday.month, holiday.day, holiday.calendarType
+            holiday.year ?: 0, holiday.month ?: 0, holiday.day ?: 0, holiday.calendarType
         )
     }
 
@@ -209,7 +209,7 @@ class HolidayUseCase @Inject constructor(
      */
     fun toSolarAndLunarString(holiday: Holiday): String {
         return calendarService.toSolarAndLunarString(
-            holiday.year, holiday.month, holiday.day, holiday.calendarType
+            holiday.year ?: 0, holiday.month ?: 0, holiday.day ?: 0, holiday.calendarType
         )
     }
 }

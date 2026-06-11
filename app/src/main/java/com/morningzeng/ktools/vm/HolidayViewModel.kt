@@ -395,14 +395,14 @@ class HolidayViewModel @Inject constructor(
     /**
      * 日期转字符串
      */
-    fun toDateString(holiday: Holiday): String {
-        return holidayUseCase.toDateString(holiday)
+    fun toDateString(year: Int?, month: Int?, day: Int?, calendarType: com.morningzeng.ktools.enums.CalendarType): String {
+        return calendarService.toDateString(year, month, day, calendarType)
     }
 
     /**
      * 转为公历和农历字符串
      */
-    fun toSolarAndLunarString(holiday: Holiday): String {
-        return holidayUseCase.toSolarAndLunarString(holiday)
+    fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: com.morningzeng.ktools.enums.CalendarType): String {
+        return calendarService.toSolarAndLunarString(year, month, day, calendarType)
     }
 }

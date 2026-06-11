@@ -26,6 +26,7 @@ import com.morningzeng.ktools.vm.ImportState
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.SettingsViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * 设置页面

@@ -18,8 +18,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.ui.compose.CardComponents.AppCard
-import com.morningzeng.ktools.ui.compose.LayoutComponents.InfoRow
+import com.morningzeng.ktools.ui.compose.AppCard
+import com.morningzeng.ktools.ui.compose.InfoRow
 import com.morningzeng.ktools.ui.theme.Dimens
 
 /**

@@ -12,9 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.ui.compose.InputComponents.AppTextField
-import com.morningzeng.ktools.ui.compose.CardComponents.EditorCard
-import com.morningzeng.ktools.ui.compose.ButtonComponents.EditorSaveButton
+import com.morningzeng.ktools.ui.compose.AppTextField
+import com.morningzeng.ktools.ui.compose.EditorCard
+import com.morningzeng.ktools.ui.compose.EditorSaveButton
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.theme.*
 import com.morningzeng.ktools.vm.JustMySocksViewModel
