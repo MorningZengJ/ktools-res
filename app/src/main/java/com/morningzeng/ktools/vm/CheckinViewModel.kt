@@ -1,0 +1,229 @@
+package com.morningzeng.ktools.vm
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.morningzeng.ktools.R
+import com.morningzeng.ktools.enums.LoadState
+import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.model.dto.CheckinRecord
+import com.morningzeng.ktools.model.entity.CheckinSite
+import com.morningzeng.ktools.model.seal.OperationResult
+import com.morningzeng.ktools.model.seal.UiMessage
+import com.morningzeng.ktools.service.repository.CheckinRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import javax.inject.Inject
+
+/**
+ * 单站点签到状态。
+ */
+data class SiteCheckinState(
+    val isLoggedIn: Boolean = false,
+    val checkinDays: List<CheckinRecord> = emptyList(),
+    val currentMonth: String = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM")),
+    val loadState: LoadState = LoadState.FINISH,
+    val checkedInToday: Boolean = false,
+    val checkinCount: Int = 0,
+    val totalQuota: Long = 0,
+)
+
+/**
+ * 签到页面 ViewModel（多站点支持）。
+ *
+ * 管理站点列表、各站点独立签到状态和操作。
+ *
+ * @author Morning Zeng
+ * @since 2026-06-29
+ */
+@HiltViewModel
+class CheckinViewModel @Inject constructor(
+    application: Application,
+    private val repository: CheckinRepository
+) : AndroidViewModel(application) {
+
+    // ==================== Observables ====================
+
+    private val _sites = MutableStateFlow<List<CheckinSite>>(emptyList())
+    val sites: StateFlow<List<CheckinSite>> = _sites.asStateFlow()
+
+    private val _siteStates = MutableStateFlow<Map<Long, SiteCheckinState>>(emptyMap())
+    val siteStates: StateFlow<Map<Long, SiteCheckinState>> = _siteStates.asStateFlow()
+
+    private val _expandedSiteIds = MutableStateFlow<Set<Long>>(emptySet())
+    val expandedSiteIds: StateFlow<Set<Long>> = _expandedSiteIds.asStateFlow()
+
+    private val _loginLoadState = MutableStateFlow(LoadState.FINISH)
+    val loginLoadState: StateFlow<LoadState> = _loginLoadState.asStateFlow()
+
+    /** 当前正在进行登录的站点 ID */
+    private val _loggingInSiteId = MutableStateFlow<Long?>(null)
+    val loggingInSiteId: StateFlow<Long?> = _loggingInSiteId.asStateFlow()
+
+    private val _error = MutableSharedFlow<UiMessage>()
+    val error: SharedFlow<UiMessage> = _error.asSharedFlow()
+
+    // ==================== Init ====================
+
+    init {
+        viewModelScope.launch {
+            repository.observeSites().collect { siteList ->
+                _sites.value = siteList
+                // 为新出现的站点设置初始状态并观察认证
+                siteList.forEach { site ->
+                    if (!_siteStates.value.containsKey(site.id)) {
+                        _siteStates.value = _siteStates.value + (site.id to SiteCheckinState())
+                        observeSiteAuth(site.id)
+                    }
+                }
+                // observeSiteAuth 会在 Flow 首次发射时自动触发已登录站点的状态加载
+                // 无需同步检查 isLoggedIn（Room 不允许在主线程调用同步 DAO 方法）
+            }
+        }
+    }
+
+    /** 观察指定站点的认证状态变化 */
+    private fun observeSiteAuth(siteId: Long) {
+        viewModelScope.launch {
+            repository.observeAuth(siteId).collect { auth ->
+                val loggedIn = auth?.isLoggedIn == true
+                val current = _siteStates.value[siteId] ?: SiteCheckinState()
+                _siteStates.value = _siteStates.value + (siteId to current.copy(isLoggedIn = loggedIn))
+                if (loggedIn) {
+                    loadStatus(siteId)
+                } else {
+                    _siteStates.value = _siteStates.value + (siteId to SiteCheckinState())
+                }
+            }
+        }
+    }
+
+    // ==================== Public Methods ====================
+
+    fun login(siteId: Long, username: String, password: String) {
+        if (username.isBlank() || password.isBlank()) return
+
+        viewModelScope.launch {
+            _loginLoadState.value = LoadState.LOADING
+            _loggingInSiteId.value = siteId
+            when (val result = repository.login(siteId, username, password)) {
+                is OperationResult.Success -> {
+                    _loginLoadState.value = LoadState.FINISH
+                    _loggingInSiteId.value = null
+                    val current = _siteStates.value[siteId] ?: SiteCheckinState()
+                    _siteStates.value = _siteStates.value + (siteId to current.copy(isLoggedIn = true))
+                }
+                is OperationResult.Error -> {
+                    _loginLoadState.value = LoadState.FAILED
+                    _loggingInSiteId.value = null
+                    _error.emit(UiMessage.Resource(R.string.checkin_login_error))
+                }
+                is OperationResult.Loading -> {}
+            }
+        }
+    }
+
+    fun loadStatus(siteId: Long) {
+        val current = _siteStates.value[siteId] ?: return
+        val month = current.currentMonth
+
+        viewModelScope.launch {
+            _siteStates.value = _siteStates.value + (siteId to current.copy(loadState = LoadState.LOADING))
+            when (val result = repository.getStatus(siteId, month)) {
+                is OperationResult.Success -> {
+                    _siteStates.value = _siteStates.value + (siteId to current.copy(
+                        loadState = LoadState.FINISH,
+                        checkinDays = result.data.stats.records,
+                        checkedInToday = result.data.stats.checkedInToday,
+                        checkinCount = result.data.stats.checkinCount,
+                        totalQuota = result.data.stats.totalQuota,
+                    ))
+                }
+                is OperationResult.Error -> {
+                    _siteStates.value = _siteStates.value + (siteId to current.copy(loadState = LoadState.FAILED))
+                    if (result.code == 401) {
+                        repository.logout(siteId)
+                    } else {
+                        _error.emit(UiMessage.Raw(result.message))
+                    }
+                }
+                is OperationResult.Loading -> {}
+            }
+        }
+    }
+
+    fun checkin(siteId: Long) {
+        val current = _siteStates.value[siteId] ?: return
+
+        viewModelScope.launch {
+            _siteStates.value = _siteStates.value + (siteId to current.copy(loadState = LoadState.LOADING))
+            when (val result = repository.checkin(siteId)) {
+                is OperationResult.Success -> {
+                    val rmb = Constants.Checkin.quotaToRmb(result.data.quotaAwarded)
+                    _error.emit(UiMessage.Resource(
+                        R.string.checkin_success_with_reward,
+                        listOf(rmb)
+                    ))
+                    loadStatus(siteId)
+                }
+                is OperationResult.Error -> {
+                    _siteStates.value = _siteStates.value + (siteId to current.copy(loadState = LoadState.FAILED))
+                    if (result.code == 401) {
+                        repository.logout(siteId)
+                    } else {
+                        _error.emit(UiMessage.Raw(result.message))
+                    }
+                }
+                is OperationResult.Loading -> {}
+            }
+        }
+    }
+
+    fun logout(siteId: Long) {
+        viewModelScope.launch {
+            repository.logout(siteId)
+            _siteStates.value = _siteStates.value + (siteId to SiteCheckinState())
+            _expandedSiteIds.value = _expandedSiteIds.value - siteId
+        }
+    }
+
+    /** 切换月份 */
+    fun navigateMonth(siteId: Long, delta: Int) {
+        val current = _siteStates.value[siteId] ?: return
+        val ym = YearMonth.parse(current.currentMonth, MONTH_FORMATTER)
+        val newMonth = ym.plusMonths(delta.toLong()).format(MONTH_FORMATTER)
+        _siteStates.value = _siteStates.value + (siteId to current.copy(currentMonth = newMonth))
+        loadStatus(siteId)
+    }
+
+    /** 切换卡片展开/折叠 */
+    fun toggleExpanded(siteId: Long) {
+        _expandedSiteIds.value = if (siteId in _expandedSiteIds.value) {
+            _expandedSiteIds.value - siteId
+        } else {
+            _expandedSiteIds.value + siteId
+        }
+    }
+
+    // ==================== Helper ====================
+
+    /** 获取站点状态，若不存在则返回默认 */
+    fun getSiteState(siteId: Long): SiteCheckinState {
+        return _siteStates.value[siteId] ?: SiteCheckinState()
+    }
+
+    // ==================== Companion ====================
+
+    companion object {
+        private val MONTH_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM")
+    }
+}

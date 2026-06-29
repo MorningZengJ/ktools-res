@@ -235,6 +235,7 @@
     <string name="nav_sync">Sync</string>
     <string name="nav_app_share">App Share</string>
     <string name="nav_settings">Settings</string>
+    <string name="nav_checkin">Check-in</string>
 
     <!-- Drawer -->
     <string name="drawer_username">MorningZeng</string>
@@ -781,4 +782,46 @@
     <string name="ai_provider_wenxin">Wenxin</string>
     <string name="ai_provider_kimi">Kimi</string>
     <string name="ai_provider_custom">Custom</string>
+
+    <!-- Check-in -->
+    <string name="checkin_title">Daily Check-in</string>
+    <string name="checkin_login_title">Login to Check-in</string>
+    <string name="checkin_username">Username</string>
+    <string name="checkin_password">Password</string>
+    <string name="checkin_login_button">Login</string>
+    <string name="checkin_button_today">Check In</string>
+    <string name="checkin_button_done">Checked In Today</string>
+    <string name="checkin_streak_format">%d-day streak</string>
+    <string name="checkin_month_format">%1$d/%2$d</string>
+    <string name="checkin_logout">Logout</string>
+    <string name="checkin_success">Check-in successful</string>
+    <string name="checkin_success_with_reward">Check-in successful, earned ¥%.2f</string>
+    <string name="checkin_total_quota_format">Total ¥%.2f</string>
+    <string name="checkin_network_error">Network request failed</string>
+    <string name="checkin_login_error">Login failed, please try again</string>
+    <string name="checkin_already_checked">Already checked in today</string>
+    <string name="checkin_not_logged_in">Please log in first</string>
+    <string name="cd_checkin">Check-in</string>
+
+    <!-- Check-in Site -->
+    <string name="checkin_site_no_sites">No check-in sites available</string>
+    <string name="checkin_checked_today">Checked in today</string>
+    <string name="checkin_not_checked">Not Checked In</string>
+    <string name="checkin_expand_calendar">Expand Calendar</string>
+    <string name="checkin_collapse_calendar">Collapse Calendar</string>
+    <string name="checkin_login_required">Please log in first</string>
+    <string name="checkin_detail_title">Check-in Details</string>
+
+    <!-- Calendar Weekdays -->
+    <string name="weekday_mon">Mon</string>
+    <string name="weekday_tue">Tue</string>
+    <string name="weekday_wed">Wed</string>
+    <string name="weekday_thu">Thu</string>
+    <string name="weekday_fri">Fri</string>
+    <string name="weekday_sat">Sat</string>
+    <string name="weekday_sun">Sun</string>
+
+    <!-- Content Description -->
+    <string name="cd_previous_month">Previous Month</string>
+    <string name="cd_next_month">Next Month</string>
 </resources>

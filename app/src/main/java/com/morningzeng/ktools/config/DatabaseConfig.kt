@@ -6,11 +6,15 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.morningzeng.ktools.dao.CheckinAuthDAO
+import com.morningzeng.ktools.dao.CheckinSiteDAO
 import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.dao.HolidayTagRelationDAO
 import com.morningzeng.ktools.dao.JustMySocksHistoryDAO
 import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.model.entity.CheckinAuth
+import com.morningzeng.ktools.model.entity.CheckinSite
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.entity.HolidayTagRelation
@@ -24,8 +28,8 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * @since 2025-03-10
  */
 @Database(
-    entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class, JustMySocksHistory::class],
-    version = 10,
+    entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class, JustMySocksHistory::class, CheckinAuth::class, CheckinSite::class],
+    version = 13,
     exportSchema = true
 )
 abstract class DatabaseConfig : RoomDatabase() {
@@ -33,6 +37,8 @@ abstract class DatabaseConfig : RoomDatabase() {
     abstract fun tagDAO(): TagDAO
     abstract fun holidayTagRelationDAO(): HolidayTagRelationDAO
     abstract fun justMySocksHistoryDAO(): JustMySocksHistoryDAO
+    abstract fun checkinSiteDAO(): CheckinSiteDAO
+    abstract fun checkinAuthDAO(): CheckinAuthDAO
 
     companion object {
         @Volatile
@@ -255,6 +261,100 @@ abstract class DatabaseConfig : RoomDatabase() {
             }
         }
 
+        /**
+         * 迁移 v10 → v11：签到登录会话表
+         *
+         * 创建 checkin_auth 表，用于持久化 Cookie 和用户 ID，
+         * 供 CheckinCookieInterceptor 在后续请求中注入请求头。
+         */
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS checkin_auth (
+                        id INTEGER NOT NULL PRIMARY KEY,
+                        cookie TEXT NOT NULL DEFAULT '',
+                        user_id TEXT NOT NULL DEFAULT '',
+                        is_logged_in INTEGER NOT NULL DEFAULT 0,
+                        username TEXT NOT NULL DEFAULT '',
+                        updated_at INTEGER NOT NULL DEFAULT 0
+                    )
+                """)
+            }
+        }
+
+        /**
+         * 迁移 v11 → v12：修复 checkin_auth 表（开发阶段 schema 调整）
+         *
+         * 幂等建表，确保 checkin_auth 存在且结构与当前实体一致。
+         */
+        private val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS checkin_auth (
+                        id INTEGER NOT NULL PRIMARY KEY,
+                        cookie TEXT NOT NULL DEFAULT '',
+                        user_id TEXT NOT NULL DEFAULT '',
+                        is_logged_in INTEGER NOT NULL DEFAULT 0,
+                        username TEXT NOT NULL DEFAULT '',
+                        updated_at INTEGER NOT NULL DEFAULT 0
+                    )
+                """)
+            }
+        }
+
+        /**
+         * 迁移 v12 → v13：多站点签到支持
+         *
+         * 1. 创建 checkin_site 表（站点配置）
+         * 2. 重建 checkin_auth 表以支持 site_id 复合主键
+         * 3. 插入默认 EB 站点
+         */
+        private val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val now = System.currentTimeMillis()
+
+                // 1. 创建 checkin_site 表
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS checkin_site (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        name TEXT NOT NULL,
+                        base_url TEXT NOT NULL,
+                        description TEXT NOT NULL DEFAULT '',
+                        sort_order INTEGER NOT NULL DEFAULT 0,
+                        enabled INTEGER NOT NULL DEFAULT 1,
+                        created_at INTEGER NOT NULL DEFAULT 0,
+                        updated_at INTEGER NOT NULL DEFAULT 0
+                    )
+                """)
+
+                // 2. 插入默认 EB 站点
+                db.execSQL("""
+                    INSERT INTO checkin_site (id, name, base_url, description, sort_order, enabled, created_at, updated_at)
+                    VALUES (1, 'EB', 'http://spzz.100101.cn:13000/', 'EB 签到站点', 0, 1, $now, $now)
+                """)
+
+                // 3. 重建 checkin_auth 表以支持 site_id 复合主键
+                db.execSQL("""
+                    CREATE TABLE checkin_auth_new (
+                        id INTEGER NOT NULL,
+                        site_id INTEGER NOT NULL,
+                        cookie TEXT NOT NULL DEFAULT '',
+                        user_id TEXT NOT NULL DEFAULT '',
+                        is_logged_in INTEGER NOT NULL DEFAULT 0,
+                        username TEXT NOT NULL DEFAULT '',
+                        updated_at INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY (id, site_id)
+                    )
+                """)
+                db.execSQL("""
+                    INSERT INTO checkin_auth_new (id, site_id, cookie, user_id, is_logged_in, username, updated_at)
+                    SELECT id, 1, cookie, user_id, is_logged_in, username, updated_at FROM checkin_auth
+                """)
+                db.execSQL("DROP TABLE checkin_auth")
+                db.execSQL("ALTER TABLE checkin_auth_new RENAME TO checkin_auth")
+            }
+        }
+
         fun getDatabase(context: Context, passphrase: String): DatabaseConfig {
             return INSTANCE ?: synchronized(this) {
                 val build = Room.databaseBuilder(
@@ -263,7 +363,7 @@ abstract class DatabaseConfig : RoomDatabase() {
                     Constants.DATABASE_NAME
                 )
                     .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                 INSTANCE = build

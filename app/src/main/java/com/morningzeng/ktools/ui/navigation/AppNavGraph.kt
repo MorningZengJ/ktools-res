@@ -11,6 +11,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.view.AppShareView
+import com.morningzeng.ktools.ui.view.checkin.CheckinView
 import com.morningzeng.ktools.ui.view.HolidayEditorView
 import com.morningzeng.ktools.ui.view.HolidayView
 import com.morningzeng.ktools.ui.view.holiday.report.HolidayReportView
@@ -59,6 +60,7 @@ fun AppNavGraph(
         composable(Route.Holiday.pattern) { HolidayView() }
         composable(Route.TagManager.pattern) { TagManagerView() }
         composable(Route.JustMySocks.pattern) { JustMySocksView() }
+        composable(Route.Checkin.pattern) { CheckinView() }
         composable(Route.Sync.pattern) { SyncView() }
         composable(Route.AppShare.pattern) { AppShareView() }
         composable(Route.Settings.pattern) { SettingsView(settingsViewModel) }

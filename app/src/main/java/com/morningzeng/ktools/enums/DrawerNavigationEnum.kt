@@ -15,6 +15,7 @@ enum class DrawerNavigationEnum(val routeObj: Route) {
 
     Holiday(Route.Holiday),
     TagManager(Route.TagManager),
+    Checkin(Route.Checkin),
     JustMySocks(Route.JustMySocks),
     Sync(Route.Sync),
     AppShare(Route.AppShare),

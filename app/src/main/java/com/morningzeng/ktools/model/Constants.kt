@@ -107,6 +107,20 @@ object Constants {
     }
 
     /**
+     * 签到相关常量
+     */
+    object Checkin {
+        /** API 基础地址 */
+        const val BASE_URL = "http://spzz.100101.cn:13000/"
+
+        /** 千刀点数转换为人民币的除数 */
+        const val QUOTA_TO_RMB_DIVISOR = 500000L
+
+        /** 将千刀 quota 值转换为人民币金额 */
+        fun quotaToRmb(quota: Long): Double = quota.toDouble() / QUOTA_TO_RMB_DIVISOR
+    }
+
+    /**
      * 应用传输相关常量
      */
     object AppTransfer {

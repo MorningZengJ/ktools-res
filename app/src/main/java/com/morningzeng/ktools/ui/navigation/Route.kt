@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
@@ -69,6 +70,14 @@ sealed class Route(
         showInDrawer = true,
     )
 
+    data object Checkin : Route(
+        pattern = "checkin",
+        titleRes = R.string.nav_checkin,
+        icon = IconType.VI(Icons.Outlined.CheckCircle),
+        showInBottomBar = true,
+        showInDrawer = true,
+    )
+
     data object Settings : Route(
         pattern = "settings",
         titleRes = R.string.nav_settings,
@@ -112,11 +121,11 @@ sealed class Route(
     companion object {
         /** 所有出现在底部导航栏的路由 */
         val bottomBarRoutes: List<Route>
-            get() = listOf(Holiday, AppShare, JustMySocks)
+            get() = listOf(Holiday, AppShare, Checkin, JustMySocks)
 
         /** 所有出现在抽屉导航中的路由 */
         val drawerRoutes: List<Route>
-            get() = listOf(Holiday, TagManager, JustMySocks, Sync, AppShare, Settings)
+            get() = listOf(Holiday, TagManager, Checkin, JustMySocks, Sync, AppShare, Settings)
 
         /**
          * 根据当前路由字符串查找匹配的 [Route] 对象。

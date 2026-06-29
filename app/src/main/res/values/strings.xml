@@ -240,6 +240,7 @@
     <string name="nav_sync">同步</string>
     <string name="nav_app_share">应用分享</string>
     <string name="nav_settings">设置</string>
+    <string name="nav_checkin">签到</string>
 
     <!-- Drawer -->
     <string name="drawer_username">MorningZeng</string>
@@ -812,4 +813,46 @@
 
     <!-- Action -->
     <string name="action_back">返回</string>
+
+    <!-- Check-in -->
+    <string name="checkin_title">每日签到</string>
+    <string name="checkin_login_title">登录签到</string>
+    <string name="checkin_username">用户名</string>
+    <string name="checkin_password">密码</string>
+    <string name="checkin_login_button">登录</string>
+    <string name="checkin_button_today">签到</string>
+    <string name="checkin_button_done">今日已签到</string>
+    <string name="checkin_streak_format">已连续签到 %d 天</string>
+    <string name="checkin_month_format">%1$d年%2$d月</string>
+    <string name="checkin_logout">退出登录</string>
+    <string name="checkin_success">签到成功</string>
+    <string name="checkin_success_with_reward">签到成功，获得 ¥%.2f</string>
+    <string name="checkin_total_quota_format">累计 ¥%.2f</string>
+    <string name="checkin_network_error">网络请求失败</string>
+    <string name="checkin_login_error">登录失败，请重试</string>
+    <string name="checkin_already_checked">今日已签到</string>
+    <string name="checkin_not_logged_in">请先登录</string>
+    <string name="cd_checkin">签到</string>
+
+    <!-- Check-in Site -->
+    <string name="checkin_site_no_sites">暂无签到站点</string>
+    <string name="checkin_checked_today">今日已签到</string>
+    <string name="checkin_not_checked">未签到</string>
+    <string name="checkin_expand_calendar">展开日历</string>
+    <string name="checkin_collapse_calendar">收起日历</string>
+    <string name="checkin_login_required">请先登录</string>
+    <string name="checkin_detail_title">签到详情</string>
+
+    <!-- Calendar Weekdays -->
+    <string name="weekday_mon">一</string>
+    <string name="weekday_tue">二</string>
+    <string name="weekday_wed">三</string>
+    <string name="weekday_thu">四</string>
+    <string name="weekday_fri">五</string>
+    <string name="weekday_sat">六</string>
+    <string name="weekday_sun">日</string>
+
+    <!-- Content Description -->
+    <string name="cd_previous_month">上个月</string>
+    <string name="cd_next_month">下个月</string>
 </resources>
