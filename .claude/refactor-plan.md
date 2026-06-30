@@ -19,16 +19,16 @@
 
 | 组件 | 版本 | 备注 |
 |------|------|------|
-| Kotlin | 2.1.10 | |
-| Compose BOM | 2026.05.01 | |
-| Navigation Compose | 2.9.3 | |
-| Room | 2.7.2 | |
-| Hilt | 2.58 | |
-| Retrofit | 2.11.0 | |
-| Moshi | 1.15.1 | |
-| Coil | 3.2.0 | |
-| Vico | 2.0.1 | |
-| WorkManager | 2.10.1 | |
+| Kotlin | 2.4.0 | |
+| Compose BOM | 2026.06.00 | |
+| Navigation Compose | 2.9.8 | |
+| Room | 2.8.4 | |
+| Hilt | 2.60 | |
+| Retrofit | 3.0.0 | |
+| Moshi | 1.15.2 | |
+| Coil | 3.5.0 | |
+| Vico | 2.5.2 | |
+| WorkManager | 2.11.2 | |
 
 ### 文件行数统计（超过 300 行）
 
@@ -534,4 +534,4 @@ ui/view/settings/
 
 **计划制定时间：** 2026-06-11
 **计划制定者：** Claude Code Assistant
-**最后更新：** 2026-06-11
+**最后更新：** 2026-06-30

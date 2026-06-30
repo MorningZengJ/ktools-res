@@ -196,17 +196,17 @@ ViewModel 通过 Hilt `@HiltViewModel` 注入，持有 Repository 引用。View 
 
 | 组件 | 库 | 版本 |
 |------|-----|------|
-| DI | Dagger Hilt | 2.58 |
-| 网络 | Retrofit2 + Moshi | 2.11.0 / 1.15.1 |
-| 数据库 | Room + SQLCipher | 2.7.2 / 4.6.1 |
+| DI | Dagger Hilt | 2.60 |
+| 网络 | Retrofit2 + Moshi | 3.0.0 / 1.15.2 |
+| 数据库 | Room + SQLCipher | 2.8.4 / 4.6.1 |
 | 加密 | AndroidX Security Crypto | 1.1.0 |
 | 存储 | DataStore Preferences | 1.2.1 |
-| Compose | BOM | 2026.05.01 |
-| 导航 | Navigation Compose | 2.9.3 |
-| 图表 | Vico | 2.0.1 |
-| 图片 | Coil | 3.2.0 |
-| 裁剪 | Image Cropper | 4.6.0 |
-| 后台 | WorkManager | 2.10.1 |
+| Compose | BOM | 2026.06.00 |
+| 导航 | Navigation Compose | 2.9.8 |
+| 图表 | Vico | 2.5.2 |
+| 图片 | Coil | 3.5.0 |
+| 裁剪 | Image Cropper | 4.7.0 |
+| 后台 | WorkManager | 2.11.2 |
 
 ## 构建与运行
 
