@@ -14,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import kotlin.io.path.createTempDirectory
 
 /**
  * PreferencesRepository 单元测试
@@ -31,7 +32,7 @@ class PreferencesRepositoryTest {
 
     @Before
     fun setup() {
-        tempDir = createTempDir("test_datastore")
+        tempDir = createTempDirectory(prefix = "test_datastore").toFile()
         dataStore = PreferenceDataStoreFactory.create(
             scope = testScope,
             produceFile = { File(tempDir, "test.preferences_pb") }
