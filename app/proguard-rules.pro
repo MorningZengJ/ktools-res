@@ -40,6 +40,12 @@
 -dontwarn okio.**
 -keepnames class okhttp3.internal.publicsuffix.PublicSuffixDatabase
 
+# ========== SQLCipher ==========
+-keep class net.zetetic.database.sqlcipher.** { *; }
+-keepclassmembers class * {
+    native <methods>;
+}
+
 # ========== Room ==========
 -keep class * extends androidx.room.RoomDatabase
 -dontwarn androidx.room.paging.**

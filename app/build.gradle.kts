@@ -74,6 +74,9 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.io.mockk)
     testImplementation(libs.org.jetbrains.kotlinx.coroutines.test)
+    testImplementation(libs.com.google.errorprone.annotations)
+    compileOnly(libs.com.google.errorprone.annotations)
+    testCompileOnly(libs.com.google.errorprone.annotations)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -86,7 +89,6 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
-    implementation(libs.androidx.room.ktx)
     implementation(libs.android.security.crypto)
     implementation(libs.zetetic.database.sqlcipher)
 
