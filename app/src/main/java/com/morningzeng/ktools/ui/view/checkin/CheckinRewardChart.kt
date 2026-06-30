@@ -10,14 +10,13 @@ import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.dto.CheckinRecord
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberBottom
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberStart
+import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
+import com.patrykandpatrick.vico.compose.cartesian.data.lineModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
-import com.patrykandpatrick.vico.core.cartesian.axis.HorizontalAxis
-import com.patrykandpatrick.vico.core.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.core.cartesian.data.lineSeries
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
@@ -57,7 +56,7 @@ fun CheckinRewardChart(
     val modelProducer = remember { CartesianChartModelProducer() }
     LaunchedEffect(rewardData) {
         modelProducer.runTransaction {
-            lineSeries { series(*rewardData.toTypedArray()) }
+            lineModel { series(*rewardData.toTypedArray()) }
         }
     }
 
@@ -66,7 +65,7 @@ fun CheckinRewardChart(
             rememberLineCartesianLayer(),
             startAxis = VerticalAxis.rememberStart(),
             bottomAxis = HorizontalAxis.rememberBottom(
-                valueFormatter = { _, value, _ ->
+                valueFormatter = CartesianValueFormatter { _, value, _ ->
                     val day = value.toInt() + 1 // Vico x 轴从 0 开始
                     if (day in 1..daysInMonth) day.toString() else ""
                 }

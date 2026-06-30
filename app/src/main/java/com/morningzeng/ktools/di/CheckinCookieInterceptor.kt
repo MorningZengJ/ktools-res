@@ -86,10 +86,11 @@ class CheckinCookieInterceptor @Inject constructor(
                 Log.d(TAG, "Response Body: $bodyString")
             }
 
-            // 缓冲响应体，确保下游仍可读取
+            @Suppress("DEPRECATION")
             val contentType = responseBody.contentType()
+            @Suppress("DEPRECATION")
             return response.newBuilder()
-                .body(okhttp3.ResponseBody.create(contentType, bodyString))
+                .body(okhttp3.ResponseBody.create(contentType = contentType, content = bodyString))
                 .build()
         }
 

@@ -10,14 +10,13 @@ import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.seal.MonthCount
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberBottom
-import com.patrykandpatrick.vico.compose.cartesian.axis.rememberStart
+import com.patrykandpatrick.vico.compose.cartesian.axis.HorizontalAxis
+import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModelProducer
+import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
+import com.patrykandpatrick.vico.compose.cartesian.data.columnModel
 import com.patrykandpatrick.vico.compose.cartesian.layer.rememberColumnCartesianLayer
 import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
-import com.patrykandpatrick.vico.core.cartesian.axis.HorizontalAxis
-import com.patrykandpatrick.vico.core.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.core.cartesian.data.CartesianChartModelProducer
-import com.patrykandpatrick.vico.core.cartesian.data.columnSeries
 
 /**
  * 月份分布柱状图卡片
@@ -70,7 +69,7 @@ fun MonthlyDistributionCard(
             val modelProducer = remember { CartesianChartModelProducer() }
             LaunchedEffect(monthlyData) {
                 modelProducer.runTransaction {
-                    columnSeries { series(*monthlyData.toTypedArray()) }
+                    columnModel { series(*monthlyData.toTypedArray()) }
                 }
             }
 
@@ -79,7 +78,7 @@ fun MonthlyDistributionCard(
                     rememberColumnCartesianLayer(),
                     startAxis = VerticalAxis.rememberStart(),
                     bottomAxis = HorizontalAxis.rememberBottom(
-                        valueFormatter = { _, value, _ ->
+                        valueFormatter = CartesianValueFormatter { _, value, _ ->
                             monthLabels.getOrElse(value.toInt()) { "" }
                         }
                     ),
