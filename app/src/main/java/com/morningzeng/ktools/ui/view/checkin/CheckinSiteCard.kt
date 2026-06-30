@@ -403,6 +403,7 @@ private fun MonthNavigationRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = Dimens.spacingXs, vertical = Dimens.spacingXxs)
             .clip(RoundedCornerShape(Dimens.radiusSm))
             .background(
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)

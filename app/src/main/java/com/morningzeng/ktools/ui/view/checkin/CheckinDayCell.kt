@@ -1,17 +1,13 @@
 package com.morningzeng.ktools.ui.view.checkin
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,12 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.model.Constants
-import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.theme.Dimens
 
 /**
@@ -41,9 +35,9 @@ import com.morningzeng.ktools.ui.theme.Dimens
  *
  * 四种视觉状态：
  * - 空白格（day=0）：不渲染
- * - 已签到：圆角方形 + 金额 + 勾号，scaleIn 入场动画
- * - 今天（未签到）：圆形脉冲描边
- * - 普通日：日期数字 + 微弱背景
+ * - 已签到：统一 40dp 圆角方形，有奖励时显示金额，否则显示勾号
+ * - 今天（未签到）：40dp 圆形脉冲描边
+ * - 普通日：40dp 圆角小方块 + 日期数字
  *
  * @param day 日期数字（1-31），0 表示空白格
  * @param isChecked 该日期是否已签到
@@ -88,12 +82,12 @@ fun CheckinDayCell(
                 // 脉冲描边叠加层
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(Dimens.radiusMd))
                         .border(
                             width = Dimens.borderMedium,
                             color = MaterialTheme.colorScheme.primary.copy(alpha = pulseAlpha),
-                            shape = CircleShape
+                            shape = RoundedCornerShape(Dimens.radiusMd)
                         )
                 )
             }
@@ -107,7 +101,7 @@ fun CheckinDayCell(
             isToday -> {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .background(
                             MaterialTheme.colorScheme.primary.copy(alpha = pulseAlpha * 0.08f)
@@ -133,7 +127,7 @@ fun CheckinDayCell(
             else -> {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(40.dp)
                         .clip(RoundedCornerShape(Dimens.radiusSm))
                         .background(
                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
@@ -152,53 +146,40 @@ fun CheckinDayCell(
     }
 }
 
-/** 已签到日期的内容：RMB 金额 + 圆角方形背景 + 勾号 */
+/** 已签到日期的内容：金额 或 勾号，内嵌在统一尺寸的圆角方形内 */
 @Composable
 private fun CheckedContent(quotaAwarded: Long) {
     val hasReward = quotaAwarded > 0
 
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        // RMB 金额（仅当有奖励时显示）
-        AnimatedVisibility(visible = hasReward) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .shadow(
+                elevation = Dimens.cardElevationLow,
+                shape = RoundedCornerShape(Dimens.radiusMd),
+                ambientColor = MaterialTheme.colorScheme.primaryContainer,
+                spotColor = MaterialTheme.colorScheme.primaryContainer
+            )
+            .clip(RoundedCornerShape(Dimens.radiusMd))
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        if (hasReward) {
             Text(
-                text = "¥%.2f".format(Constants.Checkin.quotaToRmb(quotaAwarded)),
+                text = "%.2f".format(Constants.Checkin.quotaToRmb(quotaAwarded)),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 textAlign = TextAlign.Center,
                 maxLines = 1
             )
-        }
-        // 圆角方形背景 + 勾号（scaleIn 入场动画）
-        AnimatedVisibility(
-            visible = true,
-            enter = scaleIn(
-                animationSpec = spring(
-                    dampingRatio = 0.5f,
-                    stiffness = 300f
-                )
+        } else {
+            Icon(
+                imageVector = Icons.Filled.Check,
+                contentDescription = null,
+                modifier = Modifier.size(Dimens.iconMd),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer
             )
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .shadow(
-                        elevation = Dimens.cardElevationLow,
-                        shape = RoundedCornerShape(Dimens.radiusMd),
-                        ambientColor = MaterialTheme.colorScheme.primaryContainer,
-                        spotColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                    .clip(RoundedCornerShape(Dimens.radiusMd))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Check,
-                    contentDescription = null,
-                    modifier = Modifier.size(Dimens.iconMd),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
         }
     }
 }

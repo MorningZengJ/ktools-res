@@ -149,7 +149,7 @@ fun CheckinCalendar(
                     }
                     // 行间距
                     if (rowIndex < rows.lastIndex) {
-                        Spacer(modifier = Modifier.height(Dimens.spacingXxs))
+                        Spacer(modifier = Modifier.height(Dimens.spacingXs))
                     }
                 }
             }
