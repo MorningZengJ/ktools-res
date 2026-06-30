@@ -96,6 +96,7 @@ class BleScanner @Inject constructor(
                 trySend(BleScanResult(device, classicAddress, name))
             }
 
+            @Suppress("DEPRECATION")
             override fun onBatchScanResults(results: List<ScanResult>) {
                 results.forEach { result ->
                     val device = result.device

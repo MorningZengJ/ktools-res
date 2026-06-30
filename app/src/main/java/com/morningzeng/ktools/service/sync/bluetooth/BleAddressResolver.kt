@@ -162,7 +162,7 @@ class BleAddressResolver @Inject constructor(
             addAction(BluetoothDevice.ACTION_FOUND)
             addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED)
         }
-        context.registerReceiver(receiver, filter)
+        context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
 
         val started = adapter.startDiscovery()
         if (!started) {

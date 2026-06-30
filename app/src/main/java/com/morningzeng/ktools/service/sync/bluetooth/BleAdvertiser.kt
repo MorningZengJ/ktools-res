@@ -208,6 +208,7 @@ class BleAdvertiser @Inject constructor(
      *
      * @return 6 字节 MAC 地址，获取失败返回 null
      */
+    @Suppress("DEPRECATION")
     private fun getClassicMacBytes(adapter: BluetoothAdapter): ByteArray? {
         val address = adapter.address ?: return null
         if (address == BleConstants.PRIVACY_MAC_ADDRESS) return null

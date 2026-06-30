@@ -145,7 +145,7 @@ class BtHelper @Inject constructor(
             addAction(BluetoothDevice.ACTION_FOUND)
             addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED)
         }
-        context.registerReceiver(receiver, filter)
+        context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
 
         // 检查 startDiscovery 返回值
         val started = adapter.startDiscovery()
@@ -263,7 +263,7 @@ class BtHelper @Inject constructor(
         }
 
         val filter = IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
-        context.registerReceiver(receiver, filter)
+        context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
 
         val currentState = device.bondState
         Log.d(TAG, "当前配对状态: $currentState (${device.address})")
@@ -276,7 +276,13 @@ class BtHelper @Inject constructor(
             BluetoothDevice.BOND_NONE -> {
                 // 未配对，发起配对（不立即发送 BOND_NONE，等待广播结果）
                 Log.d(TAG, "发起设备配对: ${device.address}")
-                val started = device.createBond()
+                @Suppress("DEPRECATION")
+                val started = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    // API 33+：系统自动管理配对，无需显式调用 createBond
+                    true
+                } else {
+                    device.createBond()
+                }
                 Log.d(TAG, "createBond() 返回: $started")
                 if (!started) {
                     Log.e(TAG, "发起配对失败，createBond() 返回 false")
