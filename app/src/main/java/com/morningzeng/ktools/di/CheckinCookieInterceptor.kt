@@ -5,7 +5,9 @@ import com.morningzeng.ktools.dao.CheckinAuthDAO
 import com.morningzeng.ktools.dao.CheckinSiteDAO
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
+import okhttp3.MediaType
 import okhttp3.Response
+import okhttp3.ResponseBody
 import okio.Buffer
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -56,8 +58,8 @@ class CheckinCookieInterceptor @Inject constructor(
             .removeHeader(HEADER_SITE_ID)
 
         if (auth != null && auth.isLoggedIn && auth.cookie.isNotBlank()) {
-            builder.addHeader(HEADER_COOKIE, auth.cookie)
-            builder.addHeader(HEADER_NEW_API_USER, auth.userId)
+            builder.header(HEADER_COOKIE, auth.cookie)
+            builder.header(HEADER_NEW_API_USER, auth.userId)
         }
 
         val request = builder.build()
@@ -87,10 +89,9 @@ class CheckinCookieInterceptor @Inject constructor(
             }
 
             @Suppress("DEPRECATION")
-            val contentType = responseBody.contentType()
-            @Suppress("DEPRECATION")
+            val newBody = ResponseBody.create(responseBody.contentType(), bodyString.toByteArray())
             return response.newBuilder()
-                .body(okhttp3.ResponseBody.create(contentType = contentType, content = bodyString))
+                .body(newBody)
                 .build()
         }
 

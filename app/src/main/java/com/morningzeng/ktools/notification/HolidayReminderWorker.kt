@@ -268,6 +268,7 @@ class HolidayReminderWorker @AssistedInject constructor(
                 .addTag(NotificationConstants.WORK_NAME)
                 .build()
 
+            @Suppress("DEPRECATION")
             WorkManager.getInstance(context).enqueueUniqueWork(
                 NotificationConstants.WORK_NAME,
                 ExistingWorkPolicy.REPLACE,
@@ -281,7 +282,8 @@ class HolidayReminderWorker @AssistedInject constructor(
          * 用于 App 启动时恢复断裂的调度链，避免覆盖已有调度。
          */
         fun scheduleIfNeeded(context: Context, hour: Int = NotificationConstants.DEFAULT_HOUR) {
-            val workInfos = WorkManager.getInstance(context)
+            val workInfos = @Suppress("DEPRECATION")
+            WorkManager.getInstance(context)
                 .getWorkInfosForUniqueWork(NotificationConstants.WORK_NAME)
                 .get()
             val hasPending = workInfos.any {
@@ -301,6 +303,7 @@ class HolidayReminderWorker @AssistedInject constructor(
                 .setInitialDelay(0, TimeUnit.MILLISECONDS)
                 .addTag(NotificationConstants.WORK_NAME)
                 .build()
+            @Suppress("DEPRECATION")
             WorkManager.getInstance(context).enqueueUniqueWork(
                 NotificationConstants.WORK_NAME,
                 ExistingWorkPolicy.REPLACE,

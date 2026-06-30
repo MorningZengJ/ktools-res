@@ -163,8 +163,8 @@ class AIService @Inject constructor(
 
             AIProvider.ANTHROPIC -> {
                 builder.url("${base}/models")
-                    .addHeader("x-api-key", apiKey)
-                    .addHeader("anthropic-version", "2023-06-01")
+                    .header("x-api-key", apiKey)
+                    .header("anthropic-version", "2023-06-01")
             }
 
             else -> {
@@ -239,7 +239,7 @@ class AIService @Inject constructor(
 
             else -> {
                 // OpenAI 兼容格式（OpenAI、DeepSeek、通义千问、Kimi、自定义）
-                builder.addHeader("Authorization", "Bearer $apiKey")
+                builder.header("Authorization", "Bearer $apiKey")
             }
         }
 

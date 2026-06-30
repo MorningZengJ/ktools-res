@@ -2,6 +2,7 @@ package com.morningzeng.ktools.ui.view.crop
 
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -20,8 +21,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
+import com.canhub.cropper.CropImageContract
+import com.canhub.cropper.CropImageContractOptions
+import com.canhub.cropper.CropImageOptions
 import com.canhub.cropper.CropImageView
 import com.morningzeng.ktools.model.dto.CropConfig
 import com.morningzeng.ktools.ui.navigation.LocalNavController
@@ -32,10 +35,12 @@ import java.io.File
 /**
  * 裁切主页面
  *
- * 沉浸式全屏裁切体验：图片铺满整个屏幕，控件以浮层形式叠加。
+ * 沉浸式全屏裁切体验：控件以浮层形式叠加。
  * - 左上角悬浮返回按钮
  * - 底部半透明操作栏（旋转/翻转/重置 + 确认）
  * - 入场渐显动画
+ *
+ * 基于 CanHub Cropper 4.x CropImageContract API 实现。
  *
  * @param sourceUri 待裁切图片的 URI
  * @param config 裁切配置（默认使用 [CropConfig] 默认值）
@@ -51,28 +56,22 @@ fun ImageCropView(
     val navController = LocalNavController.current
     val context = LocalContext.current
 
+    var rotationDegrees by remember { mutableStateOf(0) }
+    var flipHorizontally by remember { mutableStateOf(false) }
     var isProcessing by remember { mutableStateOf(false) }
-    var cropImageViewRef by remember { mutableStateOf<CropImageView?>(null) }
-    var isReady by remember { mutableStateOf(false) }
 
-    // 裁切完成回调：写入临时文件 → 传回 SavedStateHandle → 返回
-    val onCropComplete: (Uri?) -> Unit = remember(navController) {
-        { croppedUri ->
-            isProcessing = false
-            if (croppedUri != null) {
+    val cropImageLauncher = rememberLauncherForActivityResult(
+        contract = CropImageContract()
+    ) { result ->
+        isProcessing = false
+        if (result.error == null) {
+            result.uriContent?.let { uri ->
                 navController.previousBackStackEntry
                     ?.savedStateHandle
-                    ?.set(CROP_RESULT_KEY, croppedUri.toString())
+                    ?.set(CROP_RESULT_KEY, uri.toString())
             }
-            navController.popBackStack()
         }
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-            cropImageViewRef?.setOnCropImageCompleteListener(null)
-            cropImageViewRef = null
-        }
+        navController.popBackStack()
     }
 
     Box(
@@ -81,63 +80,12 @@ fun ImageCropView(
             .background(CropColors.background)
     ) {
         // ==================== 裁切区域（全屏） ====================
-
-        AndroidView(
-            factory = { ctx ->
-                CropImageView(ctx).apply {
-                    cropImageViewRef = this
-
-                    // 裁切形状
-                    cropShape = when (config.cropShape) {
-                        CropConfig.CropShape.OVAL -> CropImageView.CropShape.OVAL
-                        CropConfig.CropShape.RECTANGLE -> CropImageView.CropShape.RECTANGLE
-                    }
-
-                    // 固定比例
-                    setFixedAspectRatio(true)
-                    setAspectRatio(config.aspectRatioX, config.aspectRatioY)
-
-                    // 自动缩放
-                    isAutoZoomEnabled = config.autoZoomEnabled
-
-                    // 引导线
-                    guidelines = if (config.showGrid) {
-                        CropImageView.Guidelines.ON
-                    } else {
-                        CropImageView.Guidelines.OFF
-                    }
-
-                    // 缩放模式
-                    scaleType = CropImageView.ScaleType.FIT_CENTER
-
-                    // 裁切完成监听
-                    setOnCropImageCompleteListener { _, result ->
-                        val uri = if (result.isSuccessful) {
-                            result.bitmap?.let { bitmap ->
-                                saveBitmapToTempFile(ctx, bitmap)
-                            }
-                        } else {
-                            null
-                        }
-                        onCropComplete(uri)
-                    }
-
-                    // 图片加载完成后显示 UI
-                    setOnSetImageUriCompleteListener { _, _, _ ->
-                        isReady = true
-                    }
-
-                    // 加载图片
-                    setImageUriAsync(sourceUri)
-                }
-            },
-            modifier = Modifier.fillMaxSize()
-        )
+        // 裁切 UI 由 CropImageActivity 提供，此处仅作为浮层容器
 
         // ==================== 浮层控件（渐显入场） ====================
 
         AnimatedVisibility(
-            visible = isReady,
+            visible = true,
             enter = fadeIn(animationSpec = tween(durationMillis = AnimationDurations.normal)),
             exit = fadeOut(animationSpec = tween(durationMillis = AnimationDurations.fast))
         ) {
@@ -157,13 +105,44 @@ fun ImageCropView(
                 // 底部：操作栏
                 CropToolbar(
                     isProcessing = isProcessing,
-                    onRotateLeft = { cropImageViewRef?.rotateImage(-90) },
-                    onRotateRight = { cropImageViewRef?.rotateImage(90) },
-                    onFlip = { cropImageViewRef?.flipImageHorizontally() },
-                    onReset = { cropImageViewRef?.resetCropRect() },
+                    onRotateLeft = { rotationDegrees = (rotationDegrees - 90 + 360) % 360 },
+                    onRotateRight = { rotationDegrees = (rotationDegrees + 90) % 360 },
+                    onFlip = { flipHorizontally = !flipHorizontally },
+                    onReset = {
+                        rotationDegrees = 0
+                        flipHorizontally = false
+                    },
                     onConfirm = {
                         isProcessing = true
-                        cropImageViewRef?.croppedImageAsync()
+                        cropImageLauncher.launch(
+                            CropImageContractOptions(
+                                uri = sourceUri,
+                                cropImageOptions = CropImageOptions().apply {
+                                    cropShape = when (config.cropShape) {
+                                        CropConfig.CropShape.OVAL -> CropImageView.CropShape.OVAL
+                                        CropConfig.CropShape.RECTANGLE -> CropImageView.CropShape.RECTANGLE
+                                    }
+                                    fixAspectRatio = true
+                                    aspectRatioX = config.aspectRatioX
+                                    aspectRatioY = config.aspectRatioY
+                                    autoZoomEnabled = config.autoZoomEnabled
+                                    guidelines = if (config.showGrid) {
+                                        CropImageView.Guidelines.ON
+                                    } else {
+                                        CropImageView.Guidelines.OFF
+                                    }
+                                    scaleType = CropImageView.ScaleType.FIT_CENTER
+                                    outputCompressFormat = config.compressFormat
+                                    outputCompressQuality = config.compressQuality
+                                    if (rotationDegrees != 0) {
+                                        rotationDegrees = rotationDegrees
+                                    }
+                                    if (flipHorizontally) {
+                                        this.flipHorizontally = true
+                                    }
+                                }
+                            )
+                        )
                     },
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )

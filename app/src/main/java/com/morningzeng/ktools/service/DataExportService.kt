@@ -143,7 +143,7 @@ class DataExportService @Inject constructor(
      */
     private fun saveToExternalStorage(json: String, fileName: String): String {
         val directory = File(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
             EXPORT_DIRECTORY
         )
         if (!directory.exists()) {
