@@ -9,9 +9,11 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,10 +28,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -39,7 +44,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,6 +78,7 @@ import com.morningzeng.ktools.vm.SiteCheckinState
  * @author Morning Zeng
  * @since 2026-06-29
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CheckinSiteCard(
     site: CheckinSite,
@@ -80,8 +88,10 @@ fun CheckinSiteCard(
     onCheckin: () -> Unit,
     onLoginClick: () -> Unit,
     onLogout: () -> Unit,
+    onCopy: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showMenu by remember { mutableStateOf(false) }
     val useGlass = LocalGlassEffect.current
     val containerColor = MaterialTheme.colorScheme.surface
     val cardModifier = if (useGlass) {
@@ -103,6 +113,10 @@ fun CheckinSiteCard(
         modifier = modifier
             .then(cardModifier)
             .fillMaxWidth()
+            .combinedClickable(
+                onLongClick = { showMenu = true },
+                onClick = {}
+            )
             .animateContentSize(
                 animationSpec = spring(
                     dampingRatio = 0.6f,
@@ -334,6 +348,27 @@ fun CheckinSiteCard(
                 }
 
             }
+        }
+
+        // 长按弹出复制菜单
+        DropdownMenu(
+            expanded = showMenu,
+            onDismissRequest = { showMenu = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.checkin_copy_site)) },
+                onClick = {
+                    showMenu = false
+                    onCopy()
+                },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.checkin_copy_site),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            )
         }
     }
 }

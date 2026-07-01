@@ -152,7 +152,8 @@ fun CheckinView(
                             loggingInSiteId = site.id
                             showLoginDialog = true
                         },
-                        onLogout = { viewModel.logout(site.id) }
+                        onLogout = { viewModel.logout(site.id) },
+                        onCopy = { viewModel.copySite(site) }
                     )
                 }
 

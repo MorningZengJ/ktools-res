@@ -61,13 +61,37 @@ class CheckinRepository @Inject constructor(
     /** 获取所有站点（同步） */
     fun getAllSites(): List<CheckinSite> = siteDAO.getAll()
 
-    /** 添加或更新站点 */
-    suspend fun upsertSite(site: CheckinSite) = siteDAO.upsert(site)
+    /** 添加或更新站点，返回分配的 ID */
+    suspend fun upsertSite(site: CheckinSite): Long = siteDAO.upsert(site)
 
     /** 删除站点 */
     suspend fun deleteSite(site: CheckinSite) {
         authDAO.clearAuth(site.id)
         siteDAO.delete(site)
+    }
+
+    /** 复制站点及其认证状态，返回新站点 */
+    suspend fun copySite(sourceSite: CheckinSite): CheckinSite {
+        val sourceAuth = authDAO.getAuth(sourceSite.id)
+
+        val newSite = sourceSite.copy(
+            name = "${sourceSite.name} (副本)",
+            sortOrder = sourceSite.sortOrder + 1,
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        val newId = siteDAO.upsert(newSite)
+
+        if (sourceAuth != null && sourceAuth.isLoggedIn) {
+            authDAO.upsertAuth(
+                sourceAuth.copy(
+                    siteId = newId,
+                    updatedAt = System.currentTimeMillis()
+                )
+            )
+        }
+
+        return newSite.copy(id = newId)
     }
 
     // ==================== Auth Management ====================

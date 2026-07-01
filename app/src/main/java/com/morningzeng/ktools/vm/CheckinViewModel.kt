@@ -211,6 +211,17 @@ class CheckinViewModel @Inject constructor(
         }
     }
 
+    fun copySite(site: CheckinSite) {
+        viewModelScope.launch {
+            try {
+                val copied = repository.copySite(site)
+                _error.emit(UiMessage.Resource(R.string.checkin_site_copied, listOf(copied.name)))
+            } catch (e: Exception) {
+                _error.emit(UiMessage.Raw(e.message ?: "Copy failed"))
+            }
+        }
+    }
+
     /** 切换卡片展开/折叠 */
     fun toggleExpanded(siteId: Long) {
         _expandedSiteIds.value = if (siteId in _expandedSiteIds.value) {

@@ -844,6 +844,8 @@
     <string name="checkin_collapse_calendar">收起日历</string>
     <string name="checkin_login_required">请先登录</string>
     <string name="checkin_detail_title">签到详情</string>
+    <string name="checkin_copy_site">复制卡片</string>
+    <string name="checkin_site_copied">已复制: %1$s</string>
 
     <!-- Calendar Weekdays -->
     <string name="weekday_mon">一</string>

@@ -35,9 +35,9 @@ interface CheckinSiteDAO {
     @Query("SELECT * FROM checkin_site WHERE base_url LIKE '%' || :host || '%' LIMIT 1")
     fun getByHost(host: String): CheckinSite?
 
-    /** 插入或替换站点 */
+    /** 插入或替换站点，返回分配的 ID */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(site: CheckinSite)
+    suspend fun upsert(site: CheckinSite): Long
 
     /** 删除站点 */
     @Delete
