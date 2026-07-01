@@ -7,7 +7,7 @@ import com.morningzeng.ktools.di.CheckinCookieInterceptor.Companion.HEADER_SITE_
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.Response
-import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -88,8 +88,7 @@ class CheckinCookieInterceptor @Inject constructor(
             Log.d(TAG, "Response Body: $bodyString")
         }
 
-        @Suppress("DEPRECATION")
-        val newBody = ResponseBody.create(responseBody.contentType(), bodyString.toByteArray())
+        val newBody = bodyString.toByteArray().toResponseBody(responseBody.contentType())
         return response.newBuilder()
             .body(newBody)
             .build()

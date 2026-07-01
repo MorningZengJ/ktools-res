@@ -72,7 +72,7 @@ class CheckinRepository @Inject constructor(
 
     /** 复制站点及其认证状态，返回新站点 */
     suspend fun copySite(sourceSite: CheckinSite): CheckinSite {
-        val sourceAuth = authDAO.getAuth(sourceSite.id)
+        val sourceAuth = authDAO.getAuthAsync(sourceSite.id)
 
         val newSite = sourceSite.copy(
             name = "${sourceSite.name} (副本)",
@@ -97,7 +97,7 @@ class CheckinRepository @Inject constructor(
     // ==================== Auth Management ====================
 
     /** 当前站点是否已登录 */
-    fun isLoggedIn(siteId: Long): Boolean = authDAO.getAuth(siteId)?.isLoggedIn == true
+    suspend fun isLoggedIn(siteId: Long): Boolean = authDAO.getAuthAsync(siteId)?.isLoggedIn == true
 
     /** 观察站点登录状态 */
     fun observeAuth(siteId: Long): Flow<CheckinAuth?> = authDAO.observeAuth(siteId)

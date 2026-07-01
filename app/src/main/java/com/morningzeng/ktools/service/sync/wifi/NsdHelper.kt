@@ -3,13 +3,11 @@ package com.morningzeng.ktools.service.sync.wifi
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
-import android.os.Build
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -155,7 +153,6 @@ class NsdHelper @Inject constructor(
         serviceInfo: NsdServiceInfo,
         onResolved: (NsdDiscoveredService) -> Unit
     ) {
-        @Suppress("DEPRECATION")
         nsdManager.resolveService(serviceInfo, object : NsdManager.ResolveListener {
             override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
                 Log.e(TAG, "解析服务失败: $errorCode")

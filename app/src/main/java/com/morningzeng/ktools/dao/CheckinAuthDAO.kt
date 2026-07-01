@@ -23,6 +23,10 @@ interface CheckinAuthDAO {
     @Query("SELECT * FROM checkin_auth WHERE site_id = :siteId AND id = 0")
     fun getAuth(siteId: Long): CheckinAuth?
 
+    /** 按站点异步获取会话（供 Repository / ViewModel 使用） */
+    @Query("SELECT * FROM checkin_auth WHERE site_id = :siteId AND id = 0")
+    suspend fun getAuthAsync(siteId: Long): CheckinAuth?
+
     /** 按站点观察会话（供 ViewModel 使用） */
     @Query("SELECT * FROM checkin_auth WHERE site_id = :siteId AND id = 0")
     fun observeAuth(siteId: Long): Flow<CheckinAuth?>
