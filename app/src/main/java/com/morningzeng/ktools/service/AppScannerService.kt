@@ -1,6 +1,5 @@
 package com.morningzeng.ktools.service
 
-import android.app.usage.UsageStats
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -63,7 +62,6 @@ class AppScannerService @Inject constructor(
             pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong()))
         } else {
             // API 26-32: 使用传统 int flag 作为向下兼容方案
-            @Suppress("DEPRECATION")
             pm.getInstalledApplications(PackageManager.GET_META_DATA)
         }
 

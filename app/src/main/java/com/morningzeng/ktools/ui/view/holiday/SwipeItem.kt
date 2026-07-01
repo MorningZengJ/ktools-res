@@ -2,17 +2,38 @@ package com.morningzeng.ktools.ui.view.holiday
 
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.*
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,11 +45,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.DragAnchors
-import com.morningzeng.ktools.ui.navigation.LocalNavController
-import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
-import com.morningzeng.ktools.ui.theme.*
+import com.morningzeng.ktools.ui.navigation.LocalNavController
+import com.morningzeng.ktools.ui.navigation.Route
+import com.morningzeng.ktools.ui.theme.Dimens
 import kotlin.math.roundToInt
 
 /**
@@ -71,17 +92,9 @@ fun SwipeItem(
     }
 
     val state = remember {
-        @Suppress("DEPRECATION")
         AnchoredDraggableState(
             initialValue = DragAnchors.START,
             anchors = anchors,
-            positionalThreshold = { distance: Float -> distance * 0.5f },
-            velocityThreshold = { with(density) { 100.dp.toPx() } },
-            snapAnimationSpec = spring(
-                stiffness = Spring.StiffnessMediumLow,
-                visibilityThreshold = 0.5f
-            ),
-            decayAnimationSpec = exponentialDecay(),
         )
     }
 
@@ -154,7 +167,18 @@ fun SwipeItem(
                 .offset { IntOffset(x = state.requireOffset().roundToInt(), y = 0) }
                 .then(
                     if (isSelectionMode) Modifier
-                    else Modifier.anchoredDraggable(state, Orientation.Horizontal)
+                    else Modifier.anchoredDraggable(
+                        state = state,
+                        orientation = Orientation.Horizontal,
+                        flingBehavior = AnchoredDraggableDefaults.flingBehavior(
+                            state = state,
+                            positionalThreshold = { distance: Float -> distance * 0.5f },
+                            animationSpec = spring(
+                                stiffness = Spring.StiffnessMediumLow,
+                                visibilityThreshold = 0.5f
+                            ),
+                        )
+                    )
                 )
         )
     }
