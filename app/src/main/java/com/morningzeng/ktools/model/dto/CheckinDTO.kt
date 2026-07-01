@@ -77,3 +77,26 @@ data class CheckinResultData(
     @Json(name = "date") val date: String? = null,
     @Json(name = "quota_awarded") val quotaAwarded: Long = 0,
 )
+
+/** 用户信息查询响应 */
+@JsonClass(generateAdapter = true)
+data class UserSelfResponse(
+    @Json(name = "success") val success: Boolean = false,
+    @Json(name = "message") val message: String? = null,
+    @Json(name = "data") val data: UserSelfData? = null,
+)
+
+/** 用户信息数据 */
+@JsonClass(generateAdapter = true)
+data class UserSelfData(
+    @Json(name = "id") val id: Int = 0,
+    @Json(name = "username") val username: String? = null,
+    @Json(name = "display_name") val displayName: String? = null,
+    @Json(name = "email") val email: String? = null,
+    @Json(name = "quota") val quota: Long = 0,
+    @Json(name = "used_quota") val usedQuota: Long = 0,
+    @Json(name = "request_count") val requestCount: Int = 0,
+    @Json(name = "role") val role: Int = 0,
+    @Json(name = "status") val status: Int = 0,
+    @Json(name = "group") val group: String? = null,
+)

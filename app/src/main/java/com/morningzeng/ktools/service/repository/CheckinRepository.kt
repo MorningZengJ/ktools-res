@@ -8,6 +8,8 @@ import com.morningzeng.ktools.model.dto.CheckinResultData
 import com.morningzeng.ktools.model.dto.CheckinStatusData
 import com.morningzeng.ktools.model.dto.LoginRequestDTO
 import com.morningzeng.ktools.model.dto.LoginResponseDTO
+import com.morningzeng.ktools.model.dto.UserSelfData
+import com.morningzeng.ktools.model.dto.UserSelfResponse
 import com.morningzeng.ktools.model.entity.CheckinAuth
 import com.morningzeng.ktools.model.entity.CheckinSite
 import com.morningzeng.ktools.model.seal.OperationResult
@@ -49,6 +51,7 @@ class CheckinRepository @Inject constructor(
         )
     }
     private val loginRequestAdapter by lazy { moshi.adapter(LoginRequestDTO::class.java) }
+    private val userSelfAdapter by lazy { moshi.adapter(UserSelfResponse::class.java) }
 
     // ==================== Site Management ====================
 
@@ -190,6 +193,37 @@ class CheckinRepository @Inject constructor(
 
             val data = apiResponse.data
                 ?: return OperationResult.Error("Empty check-in result data")
+
+            OperationResult.Success(data)
+        } catch (e: Exception) {
+            OperationResult.Error(
+                e.message ?: "Network error",
+                cause = e
+            )
+        }
+    }
+
+    /** 查询当前用户信息 */
+    suspend fun getUserSelf(siteId: Long): OperationResult<UserSelfData> {
+        return try {
+            val response = service.getUserSelf(siteId)
+            if (!response.isSuccessful) {
+                return OperationResult.Error(
+                    "Request failed: ${response.code()}",
+                    code = response.code()
+                )
+            }
+
+            val bodyString = response.body()?.string() ?: ""
+            val apiResponse = userSelfAdapter.fromJson(bodyString)
+                ?: return OperationResult.Error("Failed to parse user self")
+
+            if (!apiResponse.success) {
+                return OperationResult.Error(apiResponse.message ?: "Request failed")
+            }
+
+            val data = apiResponse.data
+                ?: return OperationResult.Error("Empty user data")
 
             OperationResult.Success(data)
         } catch (e: Exception) {

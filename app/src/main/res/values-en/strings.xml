@@ -801,6 +801,8 @@
     <string name="checkin_login_error">Login failed, please try again</string>
     <string name="checkin_already_checked">Already checked in today</string>
     <string name="checkin_not_logged_in">Please log in first</string>
+    <string name="checkin_balance_label">Account Balance</string>
+    <string name="checkin_balance_format">¥%s</string>
     <string name="cd_checkin">Check-in</string>
 
     <!-- Check-in Site -->

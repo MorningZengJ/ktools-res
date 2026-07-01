@@ -39,4 +39,10 @@ interface CheckinService {
     suspend fun checkin(
         @Header("X-Checkin-Site-Id") siteId: Long,
     ): Response<ResponseBody>
+
+    /** 查询当前用户信息（余额等） */
+    @GET("api/user/self")
+    suspend fun getUserSelf(
+        @Header("X-Checkin-Site-Id") siteId: Long,
+    ): Response<ResponseBody>
 }

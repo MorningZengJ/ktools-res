@@ -18,6 +18,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import coil3.ImageLoader
+import coil3.compose.setSingletonImageLoaderFactory
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.morningzeng.ktools.ui.navigation.AppNavGraph
 import com.morningzeng.ktools.ui.navigation.AppNavigationBar
 import com.morningzeng.ktools.ui.navigation.LocalNavController
@@ -27,6 +30,9 @@ import com.morningzeng.ktools.ui.theme.KToolsTheme
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.SettingsViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import okhttp3.ConnectionPool
+import okhttp3.ConnectionSpec
+import okhttp3.OkHttpClient
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -56,6 +62,15 @@ class MainActivity : ComponentActivity() {
                 customColor = customColor,
                 glassEffect = glassEffect
             ) {
+                // 配置 Coil ImageLoader（支持 HTTP 明文传输）
+                setSingletonImageLoaderFactory { context ->
+                    ImageLoader.Builder(context)
+                        .components {
+                            add(OkHttpNetworkFetcherFactory(okHttpClient))
+                        }
+                        .build()
+                }
+
                 val viewModel = hiltViewModel<MainViewModel>()
                 val topBarTitle by viewModel.topBarTitle.collectAsState()
                 val topBarTitleData by viewModel.topBarTitleData.collectAsState()
@@ -120,6 +135,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        private val okHttpClient = OkHttpClient.Builder()
+            .connectionPool(ConnectionPool(5, 1, java.util.concurrent.TimeUnit.MINUTES))
+            .connectionSpecs(listOf(ConnectionSpec.MODERN_TLS, ConnectionSpec.CLEARTEXT))
+            .build()
     }
 
     /**

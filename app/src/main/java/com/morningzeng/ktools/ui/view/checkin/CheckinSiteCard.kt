@@ -9,6 +9,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +27,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -37,13 +37,20 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.Constants
@@ -107,7 +114,19 @@ fun CheckinSiteCard(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 站点图标（圆形头像容器）
+            // 站点图标（logo 图片 / 首字符 fallback）
+            val logoUrl = remember(site.baseUrl) {
+                site.baseUrl.trimEnd('/').let { "$it/logo.png" }
+            }
+            val logoPainter = rememberAsyncImagePainter(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(logoUrl)
+                    .crossfade(true)
+                    .size(80)
+                    .build()
+            )
+            val logoState = logoPainter.state?.value
+
             Box(
                 modifier = Modifier
                     .size(Dimens.cardIconContainerSize)
@@ -121,16 +140,28 @@ fun CheckinSiteCard(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Info,
-                    contentDescription = null,
-                    modifier = Modifier.size(Dimens.iconMd),
-                    tint = if (state.isLoggedIn) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                when (logoState) {
+                    is AsyncImagePainter.State.Success -> {
+                        Image(
+                            painter = logoPainter,
+                            contentDescription = "${site.name} logo",
+                            modifier = Modifier.size(Dimens.cardIconContainerSize),
+                            contentScale = ContentScale.Crop,
+                        )
                     }
-                )
+                    else -> {
+                        Text(
+                            text = site.name.firstOrNull()?.toString() ?: "?",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (state.isLoggedIn) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    }
+                }
             }
             Spacer(modifier = Modifier.width(Dimens.spacingSm))
 
@@ -183,6 +214,8 @@ fun CheckinSiteCard(
 
         // ===== 统计信息 / 未登录提示 =====
         if (state.isLoggedIn) {
+            BalanceBanner(balance = state.balance, modifier = Modifier.fillMaxWidth())
+            Spacer(modifier = Modifier.height(Dimens.spacingSm))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
@@ -365,6 +398,55 @@ private fun QuotaPill(
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+/** 余额横幅 */
+@Composable
+private fun BalanceBanner(
+    balance: Long,
+    modifier: Modifier = Modifier
+) {
+    val rmb = Constants.Checkin.quotaToRmb(balance)
+    val formatted = "%.2f".format(rmb)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Dimens.radiusMd))
+            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f))
+            .padding(horizontal = Dimens.spacingMd, vertical = Dimens.spacingSm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(Dimens.iconSm)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "¥",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Spacer(modifier = Modifier.width(Dimens.spacingSm))
+            Text(
+                text = stringResource(R.string.checkin_balance_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+            )
+        }
+        Text(
+            text = stringResource(R.string.checkin_balance_format, formatted),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onPrimaryContainer
         )
     }
 }

@@ -832,6 +832,8 @@
     <string name="checkin_login_error">登录失败，请重试</string>
     <string name="checkin_already_checked">今日已签到</string>
     <string name="checkin_not_logged_in">请先登录</string>
+    <string name="checkin_balance_label">账户余额</string>
+    <string name="checkin_balance_format">¥%s</string>
     <string name="cd_checkin">签到</string>
 
     <!-- Check-in Site -->

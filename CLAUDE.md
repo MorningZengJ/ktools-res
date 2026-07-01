@@ -15,7 +15,7 @@ Before writing code:
 
 ## 会话启动要求
 
-**按需读取以下文件：**
+**上下文必须包含以下文件内容：**
 
 1. `.claude/system.md` — 系统架构、模块边界、技术栈、数据流
 2. `.claude/policy.md` — 开发规范、代码组织、依赖管理

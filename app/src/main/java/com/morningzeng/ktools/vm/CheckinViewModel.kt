@@ -33,6 +33,7 @@ data class SiteCheckinState(
     val checkedInToday: Boolean = false,
     val checkinCount: Int = 0,
     val totalQuota: Long = 0,
+    val balance: Long = 0,
 )
 
 /**
@@ -144,6 +145,7 @@ class CheckinViewModel @Inject constructor(
                         checkinCount = result.data.stats.checkinCount,
                         totalQuota = result.data.stats.totalQuota,
                     ))
+                    loadBalance(siteId)
                 }
                 is OperationResult.Error -> {
                     _siteStates.value = _siteStates.value + (siteId to _siteStates.value[siteId]!!.copy(loadState = LoadState.FAILED))
@@ -152,6 +154,22 @@ class CheckinViewModel @Inject constructor(
                     } else {
                         _error.emit(UiMessage.Raw(result.message))
                     }
+                }
+                is OperationResult.Loading -> {}
+            }
+        }
+    }
+
+    /** 查询当前用户余额 */
+    fun loadBalance(siteId: Long) {
+        viewModelScope.launch {
+            when (val result = repository.getUserSelf(siteId)) {
+                is OperationResult.Success -> {
+                    val current = _siteStates.value[siteId] ?: SiteCheckinState()
+                    _siteStates.value = _siteStates.value + (siteId to current.copy(balance = result.data.quota))
+                }
+                is OperationResult.Error -> {
+                    // 静默处理，不影响其他信息展示
                 }
                 is OperationResult.Loading -> {}
             }

@@ -107,6 +107,7 @@ dependencies {
 
     implementation(libs.coil.core)
     implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
 
     implementation(libs.vico.compose.m3)
 
