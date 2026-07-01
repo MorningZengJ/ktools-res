@@ -31,7 +31,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class AppScannerService @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val usageStatsService: AppUsageStatsService
 ) {
     companion object {

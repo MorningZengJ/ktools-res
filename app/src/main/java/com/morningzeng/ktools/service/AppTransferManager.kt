@@ -42,7 +42,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class AppTransferManager @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     wifiLanTransport: WifiLanTransport,
     btTransport: BtTransport,
     bleAdvertiser: BleAdvertiser

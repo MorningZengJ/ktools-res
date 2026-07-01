@@ -33,7 +33,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class DataExportService @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val holidayDAO: HolidayDAO,
     private val tagDAO: TagDAO,
     private val holidayTagRelationDAO: HolidayTagRelationDAO,

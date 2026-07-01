@@ -25,7 +25,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class AIServiceRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val dataStore: DataStore<Preferences>,
     private val moshi: Moshi
 ) {
