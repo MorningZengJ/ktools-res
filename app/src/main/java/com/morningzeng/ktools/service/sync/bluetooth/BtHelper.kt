@@ -1,6 +1,5 @@
 package com.morningzeng.ktools.service.sync.bluetooth
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
@@ -11,7 +10,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -20,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
 import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
@@ -59,14 +58,6 @@ class BtHelper @Inject constructor(
     val bluetoothAdapter: BluetoothAdapter? get() = bluetoothManager?.adapter
 
     /**
-     * 蓝牙是否可用
-     */
-    fun isBluetoothAvailable(): Boolean {
-        val adapter = bluetoothAdapter ?: return false
-        return adapter.isEnabled
-    }
-
-    /**
      * 获取蓝牙不可用的原因
      *
      * @return null 表示可用，否则返回原因
@@ -75,98 +66,6 @@ class BtHelper @Inject constructor(
         val adapter = bluetoothAdapter ?: return "设备不支持蓝牙"
         if (!adapter.isEnabled) return "蓝牙未开启"
         return null
-    }
-
-    /**
-     * 检查是否具有蓝牙扫描权限
-     */
-    fun hasScanPermission(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            context.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) ==
-                    PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
-    }
-
-    /**
-     * 获取已配对设备列表
-     */
-    @SuppressLint("MissingPermission")
-    fun getPairedDevices(): List<BluetoothDevice> {
-        val adapter = bluetoothAdapter ?: return emptyList()
-        return adapter.bondedDevices?.toList() ?: emptyList()
-    }
-
-    /**
-     * 发现蓝牙设备
-     *
-     * @return 发现的设备流
-     * @throws IllegalStateException 蓝牙不可用时
-     * @throws SecurityException 缺少蓝牙扫描权限时
-     */
-    @SuppressLint("MissingPermission")
-    fun discoverDevices(): Flow<BluetoothDevice> = callbackFlow {
-        val adapter = bluetoothAdapter
-            ?: throw IllegalStateException("蓝牙适配器不可用")
-        if (!adapter.isEnabled) {
-            throw IllegalStateException("蓝牙未开启")
-        }
-
-        // 检查 BLUETOOTH_SCAN 权限
-        if (!hasScanPermission()) {
-            throw SecurityException("缺少蓝牙扫描权限")
-        }
-
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(ctx: Context, intent: Intent) {
-                when (intent.action) {
-                    BluetoothDevice.ACTION_FOUND -> {
-                        val device = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
-                        } else {
-                            @Suppress("DEPRECATION")
-                            intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
-                        }
-                        device?.let {
-                            Log.d(TAG, "发现设备: ${it.name} (${it.address})")
-                            trySend(it)
-                        }
-                    }
-                    BluetoothAdapter.ACTION_DISCOVERY_FINISHED -> {
-                        Log.d(TAG, "设备发现完成")
-                        close()
-                    }
-                }
-            }
-        }
-
-        val filter = IntentFilter().apply {
-            addAction(BluetoothDevice.ACTION_FOUND)
-            addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED)
-        }
-        context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
-
-        // 检查 startDiscovery 返回值
-        val started = adapter.startDiscovery()
-        if (!started) {
-            try {
-                context.unregisterReceiver(receiver)
-            } catch (e: Exception) {
-                Log.w(TAG, "注销广播接收器异常", e)
-            }
-            throw IllegalStateException("蓝牙发现启动失败，请稍后重试")
-        }
-        Log.d(TAG, "蓝牙发现已启动")
-
-        awaitClose {
-            adapter.cancelDiscovery()
-            try {
-                context.unregisterReceiver(receiver)
-            } catch (e: Exception) {
-                Log.w(TAG, "注销广播接收器异常", e)
-            }
-        }
     }
 
     /**
@@ -202,7 +101,7 @@ class BtHelper @Inject constructor(
         Log.d(TAG, "设备未配对，发起配对...")
 
         // 先注册监听器，再发起配对，避免竞态条件
-        val result = withTimeoutOrNull(timeoutMs) {
+        val result = withTimeoutOrNull(timeoutMs.milliseconds) {
             bondStateFlow(device).first { state ->
                 state == BluetoothDevice.BOND_BONDED || state == BluetoothDevice.BOND_NONE
             }
@@ -263,7 +162,12 @@ class BtHelper @Inject constructor(
         }
 
         val filter = IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
-        context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            context.registerReceiver(receiver, filter)
+        }
 
         val currentState = device.bondState
         Log.d(TAG, "当前配对状态: $currentState (${device.address})")

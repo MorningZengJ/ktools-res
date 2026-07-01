@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -57,6 +58,7 @@ class BleAddressResolver @Inject constructor(
      * @param scanResult BLE 扫描结果（含 manufacturer data）
      * @return 经典蓝牙地址，解析失败返回 null
      */
+    @SuppressLint("MissingPermission")
     suspend fun resolve(scanResult: BleScanResult): String? {
         val bleDevice = scanResult.device
         val deviceName = scanResult.deviceName ?: bleDevice.name
@@ -120,7 +122,7 @@ class BleAddressResolver @Inject constructor(
         val adapter = bluetoothAdapter ?: return null
 
         return withContext(Dispatchers.IO) {
-            withTimeoutOrNull(CLASSIC_DISCOVERY_TIMEOUT_MS) {
+            withTimeoutOrNull(CLASSIC_DISCOVERY_TIMEOUT_MS.milliseconds) {
                 val device = classicDiscoveryFlow(adapter)
                     .first { it.name == deviceName }
                 device.address
@@ -162,7 +164,12 @@ class BleAddressResolver @Inject constructor(
             addAction(BluetoothDevice.ACTION_FOUND)
             addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED)
         }
-        context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            context.registerReceiver(receiver, filter)
+        }
 
         val started = adapter.startDiscovery()
         if (!started) {

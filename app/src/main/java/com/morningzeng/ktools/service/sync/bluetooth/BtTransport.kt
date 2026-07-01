@@ -3,11 +3,9 @@ package com.morningzeng.ktools.service.sync.bluetooth
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
 import android.util.Log
-import com.morningzeng.ktools.model.dto.SyncData
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
 import com.morningzeng.ktools.service.sync.SyncConnection
-import com.morningzeng.ktools.service.sync.SyncProtocol
 import com.morningzeng.ktools.service.sync.SyncTransport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -18,6 +16,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 蓝牙同步传输
@@ -65,9 +64,11 @@ class BtTransport @Inject constructor(
                 ?: classicAddress
                 ?: scanResult.device.address
 
-            Log.d(TAG, "发现设备: $deviceName, " +
-                    "BLE=${scanResult.device.address}, " +
-                    "经典=${classicAddress ?: "待解析"}")
+            Log.d(
+                TAG, "发现设备: $deviceName, " +
+                        "BLE=${scanResult.device.address}, " +
+                        "经典=${classicAddress ?: "待解析"}"
+            )
 
             SyncDevice(
                 id = classicAddress ?: scanResult.device.address,
@@ -119,7 +120,7 @@ class BtTransport @Inject constructor(
                     lastException = e
                     Log.w(TAG, "连接失败 (第 $attempt 次): ${e.message}")
                     if (attempt < MAX_RETRY_COUNT) {
-                        delay(RETRY_DELAY_MS)
+                        delay(RETRY_DELAY_MS.milliseconds)
                     }
                 }
             }
@@ -141,10 +142,11 @@ class BtTransport @Inject constructor(
             Log.d(TAG, "RFCOMM 服务端 socket 已创建，等待连接...")
 
             try {
-                val socket = withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
+                val socket = withTimeoutOrNull(CONNECT_TIMEOUT_MS.milliseconds) {
                     Log.d(TAG, "阻塞等待 accept()...")
                     serverSocket.accept()
-                } ?: throw IOException("等待客户端连接超时: ${CONNECT_TIMEOUT_MS / 1000}秒内无设备连接")
+                }
+                    ?: throw IOException("等待客户端连接超时: ${CONNECT_TIMEOUT_MS / 1000}秒内无设备连接")
                 Log.d(TAG, "蓝牙连接已建立: ${socket.remoteDevice?.address}")
 
                 val device = SyncDevice(
@@ -159,7 +161,10 @@ class BtTransport @Inject constructor(
 
                 device to BtSyncConnection(socket) as SyncConnection
             } catch (e: Exception) {
-                try { serverSocket.close() } catch (_: Exception) {}
+                try {
+                    serverSocket.close()
+                } catch (_: Exception) {
+                }
                 throw e
             }
         }
@@ -178,7 +183,7 @@ class BtTransport @Inject constructor(
         return addressResolver.resolve(scanResult)
             ?: throw IOException(
                 "无法解析设备经典蓝牙地址。\n" +
-                "请先在系统蓝牙设置中手动配对「${target.name}」，然后重试。"
+                        "请先在系统蓝牙设置中手动配对「${target.name}」，然后重试。"
             )
     }
 
@@ -195,7 +200,7 @@ class BtTransport @Inject constructor(
         val socket = btHelper.createClientSocket(device)
         try {
             Log.d(TAG, "开始 RFCOMM 连接...")
-            val connected = withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
+            val connected = withTimeoutOrNull(CONNECT_TIMEOUT_MS.milliseconds) {
                 withContext(Dispatchers.IO) {
                     socket.connect()
                     true
@@ -208,7 +213,10 @@ class BtTransport @Inject constructor(
             Log.d(TAG, "蓝牙连接成功")
             return socket
         } catch (e: Exception) {
-            try { socket.close() } catch (_: Exception) {}
+            try {
+                socket.close()
+            } catch (_: Exception) {
+            }
             throw e
         }
     }
