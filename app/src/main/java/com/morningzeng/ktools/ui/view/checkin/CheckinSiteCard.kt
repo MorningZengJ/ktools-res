@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -125,7 +127,7 @@ fun CheckinSiteCard(
                     .size(80)
                     .build()
             )
-            val logoState = logoPainter.state?.value
+            val logoState = logoPainter.state.collectAsState().value
 
             Box(
                 modifier = Modifier
@@ -149,6 +151,7 @@ fun CheckinSiteCard(
                             contentScale = ContentScale.Crop,
                         )
                     }
+
                     else -> {
                         Text(
                             text = site.name.firstOrNull()?.toString() ?: "?",
@@ -322,6 +325,7 @@ fun CheckinSiteCard(
                             CircularProgressIndicator()
                         }
                     }
+
                     else -> {
                         CheckinCalendar(
                             days = state.checkinDays
@@ -415,7 +419,12 @@ private fun BalanceBanner(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Dimens.radiusMd))
-            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f))
+            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f))
+            .border(
+                width = 0.5.dp,
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.12f),
+                shape = RoundedCornerShape(Dimens.radiusMd)
+            )
             .padding(horizontal = Dimens.spacingMd, vertical = Dimens.spacingSm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -425,7 +434,7 @@ private fun BalanceBanner(
                 modifier = Modifier
                     .size(Dimens.iconSm)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
