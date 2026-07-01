@@ -5,7 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
@@ -73,7 +73,7 @@ sealed class Route(
     data object Checkin : Route(
         pattern = "checkin",
         titleRes = R.string.nav_checkin,
-        icon = IconType.VI(Icons.Outlined.CheckCircle),
+        icon = IconType.VI(Icons.Outlined.Edit),
         showInBottomBar = true,
         showInDrawer = true,
     )
