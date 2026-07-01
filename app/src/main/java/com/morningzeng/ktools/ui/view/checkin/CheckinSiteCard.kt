@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Star
@@ -53,14 +52,12 @@ import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.ui.theme.LocalGlassEffect
 import com.morningzeng.ktools.ui.theme.cardGlass
 import com.morningzeng.ktools.vm.SiteCheckinState
-import java.time.YearMonth
-import java.time.format.DateTimeFormatter
 
 /**
  * 签到站点卡片。
  *
  * 折叠态：站点名 + 签到状态 + 快捷操作。
- * 展开态：日历 + 月份导航 + 签到按钮。
+ * 展开态：日历 + 签到按钮。
  *
  * @author Morning Zeng
  * @since 2026-06-29
@@ -74,8 +71,6 @@ fun CheckinSiteCard(
     onCheckin: () -> Unit,
     onLoginClick: () -> Unit,
     onLogout: () -> Unit,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val useGlass = LocalGlassEffect.current
@@ -282,15 +277,6 @@ fun CheckinSiteCard(
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(Dimens.spacingSm))
 
-                // 月份导航
-                MonthNavigationRow(
-                    monthText = formatMonth(state.currentMonth),
-                    onPreviousMonth = onPreviousMonth,
-                    onNextMonth = onNextMonth
-                )
-
-                Spacer(modifier = Modifier.height(Dimens.spacingSm))
-
                 // 日历网格
                 when (state.loadState) {
                     LoadState.LOADING -> {
@@ -305,8 +291,7 @@ fun CheckinSiteCard(
                     }
                     else -> {
                         CheckinCalendar(
-                            days = state.checkinDays,
-                            selectedMonth = state.currentMonth
+                            days = state.checkinDays
                         )
                     }
                 }
@@ -315,8 +300,7 @@ fun CheckinSiteCard(
 
                 // 签到奖励趋势图
                 CheckinRewardChart(
-                    days = state.checkinDays,
-                    selectedMonth = state.currentMonth
+                    days = state.checkinDays
                 )
             }
         }
@@ -393,47 +377,6 @@ private fun QuotaPill(
 
 // ==================== Sub-Components ====================
 
-/** 月份导航行 */
-@Composable
-private fun MonthNavigationRow(
-    monthText: String,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Dimens.spacingXs, vertical = Dimens.spacingXxs)
-            .clip(RoundedCornerShape(Dimens.radiusSm))
-            .background(
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-            ),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onPreviousMonth) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = stringResource(R.string.cd_previous_month),
-                tint = MaterialTheme.colorScheme.onSurface
-            )
-        }
-        Text(
-            text = monthText,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        IconButton(onClick = onNextMonth) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = stringResource(R.string.cd_next_month),
-                tint = MaterialTheme.colorScheme.onSurface
-            )
-        }
-    }
-}
-
 // ==================== Composables borrowed from Material3 ====================
 
 @Composable
@@ -444,13 +387,4 @@ private fun HorizontalDivider(modifier: Modifier = Modifier) {
             .height(1.dp)
             .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     )
-}
-
-// ==================== Helpers ====================
-
-private val MONTH_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM")
-
-private fun formatMonth(month: String): String {
-    val ym = YearMonth.parse(month, MONTH_FORMATTER)
-    return "${ym.year}年${ym.monthValue}月"
 }

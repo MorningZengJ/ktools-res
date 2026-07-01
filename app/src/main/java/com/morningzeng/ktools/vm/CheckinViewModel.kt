@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
@@ -30,7 +29,6 @@ import javax.inject.Inject
 data class SiteCheckinState(
     val isLoggedIn: Boolean = false,
     val checkinDays: List<CheckinRecord> = emptyList(),
-    val currentMonth: String = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM")),
     val loadState: LoadState = LoadState.FINISH,
     val checkedInToday: Boolean = false,
     val checkinCount: Int = 0,
@@ -133,14 +131,13 @@ class CheckinViewModel @Inject constructor(
     }
 
     fun loadStatus(siteId: Long) {
-        val current = _siteStates.value[siteId] ?: return
-        val month = current.currentMonth
+        val month = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM"))
 
         viewModelScope.launch {
-            _siteStates.value = _siteStates.value + (siteId to current.copy(loadState = LoadState.LOADING))
+            _siteStates.value = _siteStates.value + (siteId to (_siteStates.value[siteId] ?: SiteCheckinState()).copy(loadState = LoadState.LOADING))
             when (val result = repository.getStatus(siteId, month)) {
                 is OperationResult.Success -> {
-                    _siteStates.value = _siteStates.value + (siteId to current.copy(
+                    _siteStates.value = _siteStates.value + (siteId to _siteStates.value[siteId]!!.copy(
                         loadState = LoadState.FINISH,
                         checkinDays = result.data.stats.records,
                         checkedInToday = result.data.stats.checkedInToday,
@@ -149,7 +146,7 @@ class CheckinViewModel @Inject constructor(
                     ))
                 }
                 is OperationResult.Error -> {
-                    _siteStates.value = _siteStates.value + (siteId to current.copy(loadState = LoadState.FAILED))
+                    _siteStates.value = _siteStates.value + (siteId to _siteStates.value[siteId]!!.copy(loadState = LoadState.FAILED))
                     if (result.code == 401) {
                         repository.logout(siteId)
                     } else {
@@ -196,15 +193,6 @@ class CheckinViewModel @Inject constructor(
         }
     }
 
-    /** 切换月份 */
-    fun navigateMonth(siteId: Long, delta: Int) {
-        val current = _siteStates.value[siteId] ?: return
-        val ym = YearMonth.parse(current.currentMonth, MONTH_FORMATTER)
-        val newMonth = ym.plusMonths(delta.toLong()).format(MONTH_FORMATTER)
-        _siteStates.value = _siteStates.value + (siteId to current.copy(currentMonth = newMonth))
-        loadStatus(siteId)
-    }
-
     /** 切换卡片展开/折叠 */
     fun toggleExpanded(siteId: Long) {
         _expandedSiteIds.value = if (siteId in _expandedSiteIds.value) {
@@ -219,11 +207,5 @@ class CheckinViewModel @Inject constructor(
     /** 获取站点状态，若不存在则返回默认 */
     fun getSiteState(siteId: Long): SiteCheckinState {
         return _siteStates.value[siteId] ?: SiteCheckinState()
-    }
-
-    // ==================== Companion ====================
-
-    companion object {
-        private val MONTH_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM")
     }
 }

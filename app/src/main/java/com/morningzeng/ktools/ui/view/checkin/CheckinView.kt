@@ -152,9 +152,7 @@ fun CheckinView(
                             loggingInSiteId = site.id
                             showLoginDialog = true
                         },
-                        onLogout = { viewModel.logout(site.id) },
-                        onPreviousMonth = { viewModel.navigateMonth(site.id, -1) },
-                        onNextMonth = { viewModel.navigateMonth(site.id, 1) }
+                        onLogout = { viewModel.logout(site.id) }
                     )
                 }
 

@@ -79,7 +79,7 @@ fun MonthlyDistributionCard(
                     startAxis = VerticalAxis.rememberStart(),
                     bottomAxis = HorizontalAxis.rememberBottom(
                         valueFormatter = CartesianValueFormatter { _, value, _ ->
-                            monthLabels.getOrElse(value.toInt()) { "" }
+                            monthLabels.getOrElse(value.toInt()) { " " }
                         }
                     ),
                 ),

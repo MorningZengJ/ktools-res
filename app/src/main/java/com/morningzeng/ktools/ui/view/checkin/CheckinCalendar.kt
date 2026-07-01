@@ -1,10 +1,5 @@
 package com.morningzeng.ktools.ui.view.checkin
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +22,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.dto.CheckinRecord
-import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.theme.Dimens
 import java.time.LocalDate
 import java.time.YearMonth
@@ -37,7 +31,10 @@ import java.time.format.DateTimeFormatter
  * 签到日历网格。
  *
  * 7 列布局（一~日），月份首日前的空位用 day=0 补齐。
- * 月份切换时有水平滑动过渡动画。
+ * 始终显示当前月份。
+ *
+ * @param days 当月签到记录列表
+ * @param modifier Modifier
  *
  * @author Morning Zeng
  * @since 2026-06-29
@@ -45,11 +42,10 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun CheckinCalendar(
     days: List<CheckinRecord>,
-    selectedMonth: String,
     modifier: Modifier = Modifier
 ) {
     val today = LocalDate.now()
-    val yearMonth = YearMonth.parse(selectedMonth, MONTH_FORMATTER)
+    val yearMonth = YearMonth.now()
     val daysInMonth = yearMonth.lengthOfMonth()
     val firstDayOfWeek = yearMonth.atDay(1).dayOfWeek.value // 1=Mon
 
@@ -97,67 +93,54 @@ fun CheckinCalendar(
 
         Spacer(modifier = Modifier.height(Dimens.spacingXs))
 
-        // ===== 日期网格（AnimatedContent 实现月份切换动画） =====
-        AnimatedContent(
-            targetState = selectedMonth,
-            transitionSpec = {
-                (slideInHorizontally(
-                    animationSpec = tween(AnimationDurations.normal)
-                ) { it } togetherWith slideOutHorizontally(
-                    animationSpec = tween(AnimationDurations.normal)
-                ) { -it })
-            },
-            label = "month_transition"
-        ) { _ ->
-            Column {
-                val rows = displayDays.chunked(7)
-                for (rowIndex in rows.indices) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        for (item in rows[rowIndex]) {
-                            if (item == null) {
-                                CheckinDayCell(
-                                    day = 0,
-                                    isChecked = false,
-                                    isToday = false,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            } else {
-                                val (day, isChecked, quota) = item
-                                val dateStr = yearMonth.atDay(day).format(DATE_FORMATTER)
-                                val isToday = dateStr == today.format(DATE_FORMATTER)
-                                CheckinDayCell(
-                                    day = day,
-                                    isChecked = isChecked,
-                                    isToday = isToday,
-                                    quotaAwarded = quota,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                        // 补齐不足 7 个的尾行
-                        val missing = 7 - rows[rowIndex].size
-                        repeat(missing) {
+        // ===== 日期网格 =====
+        Column {
+            val rows = displayDays.chunked(7)
+            for (rowIndex in rows.indices) {
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    for (item in rows[rowIndex]) {
+                        if (item == null) {
                             CheckinDayCell(
                                 day = 0,
                                 isChecked = false,
                                 isToday = false,
                                 modifier = Modifier.weight(1f)
                             )
+                        } else {
+                            val (day, isChecked, quota) = item
+                            val dateStr = yearMonth.atDay(day).format(DATE_FORMATTER)
+                            val isToday = dateStr == today.format(DATE_FORMATTER)
+                            CheckinDayCell(
+                                day = day,
+                                isChecked = isChecked,
+                                isToday = isToday,
+                                quotaAwarded = quota,
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     }
-                    // 行间距
-                    if (rowIndex < rows.lastIndex) {
-                        Spacer(modifier = Modifier.height(Dimens.spacingXs))
+                    // 补齐不足 7 个的尾行
+                    val missing = 7 - rows[rowIndex].size
+                    repeat(missing) {
+                        CheckinDayCell(
+                            day = 0,
+                            isChecked = false,
+                            isToday = false,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
+                }
+                // 行间距
+                if (rowIndex < rows.lastIndex) {
+                    Spacer(modifier = Modifier.height(Dimens.spacingXs))
                 }
             }
         }
     }
 }
 
-private val MONTH_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM")
 private val DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
 /** 日历格子显示项 */
