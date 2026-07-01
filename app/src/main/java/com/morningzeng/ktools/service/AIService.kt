@@ -128,7 +128,7 @@ class AIService @Inject constructor(
 
         response.use { resp ->
             if (resp.code != 200) {
-                val errorBody = resp.body?.string() ?: ""
+                val errorBody = resp.body.string()
                 throw RuntimeException(
                     when (resp.code) {
                         401, 403 -> "Invalid API Key"
@@ -138,8 +138,7 @@ class AIService @Inject constructor(
                 )
             }
 
-            val body = resp.body?.string()
-                ?: throw RuntimeException("Empty response body")
+            val body = resp.body.string()
 
             parseModelList(provider, body)
         }

@@ -13,7 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.DayOfWeek
 import com.morningzeng.ktools.enums.RepeatType
@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
  * @author Morning Zeng
  * @since 2025-03-03
  */
+@Suppress("UNNECESSARY_NOT_NULL_ASSERTION")
 @Composable
 fun HolidayEditorView(
     holidayId: Long?,
@@ -81,7 +82,7 @@ fun HolidayEditorView(
         var repeatType by remember { mutableStateOf(holiday.repeatType) }
         var repeatInterval by remember { mutableStateOf(holiday.repeatInterval?.toString() ?: "") }
         var dayOfWeek by remember { mutableStateOf(holiday.dayOfWeek) }
-        var repeatCountEnabled by remember { mutableStateOf(holiday.repeatCount != null && (holiday.repeatCount ?: 0) > 0) }
+        var repeatCountEnabled by remember { mutableStateOf(holiday.repeatCount != null && holiday.repeatCount > 0) }
         var repeatCount by remember { mutableStateOf(holiday.repeatCount?.toString() ?: "") }
         var pendingTagName by remember { mutableStateOf<String?>(null) }
 

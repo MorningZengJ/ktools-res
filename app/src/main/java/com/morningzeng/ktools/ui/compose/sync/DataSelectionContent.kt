@@ -114,7 +114,7 @@ fun DataSelectionContent(
             // JustMySocks 配置
             if (hasConfig) {
                 ConfigSection(
-                    config = data.justMySocksConfig!!,
+                    config = data.justMySocksConfig,
                     selected = configSelected.value,
                     onToggle = { configSelected.value = it }
                 )

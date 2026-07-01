@@ -48,6 +48,7 @@ import java.io.File
  * @author Morning Zeng
  * @since 2026-06-10
  */
+@Suppress("DEPRECATION")
 @Composable
 fun ImageCropView(
     sourceUri: Uri,

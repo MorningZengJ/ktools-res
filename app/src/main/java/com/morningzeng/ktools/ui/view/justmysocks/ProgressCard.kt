@@ -35,7 +35,7 @@ fun ProgressCard(
 ) {
     // 进度条动画
     val animatedProgress by animateFloatAsState(
-        targetValue = data.progress().toFloat(),
+        targetValue = data.progress(),
         animationSpec = tween(durationMillis = 600, easing = FastOutSlowInEasing),
         label = "progress_animation"
     )

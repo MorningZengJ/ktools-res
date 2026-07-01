@@ -27,6 +27,7 @@ object UsageStatsPermissionHelper {
      * @param context 上下文
      * @return true 表示已授权，false 表示未授权
      */
+    @Suppress("DEPRECATION")
     fun hasPermission(context: Context): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
         val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

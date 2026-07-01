@@ -189,7 +189,7 @@ fun ModelField(
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true),
                 shape = RoundedCornerShape(Dimens.radiusMd),
                 textStyle = MaterialTheme.typography.bodyMedium,
-                isError = errorMessage != null && modelLoadState !is AIModelLoadState.Loading
+                isError = errorMessage != null
             )
 
             // 下拉模型列表
@@ -250,7 +250,7 @@ fun ModelField(
 
         // 错误提示
         AnimatedVisibility(
-            visible = errorMessage != null && modelLoadState !is AIModelLoadState.Loading,
+            visible = errorMessage != null,
             enter = expandVertically(spring(stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
             exit = shrinkVertically(spring(stiffness = Spring.StiffnessMediumLow)) + fadeOut()
         ) {
