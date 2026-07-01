@@ -3,6 +3,7 @@ package com.morningzeng.ktools.service.sync.wifi
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.os.Build
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.awaitClose
@@ -95,6 +96,7 @@ class NsdHelper @Inject constructor(
      */
     fun discoverServices(): Flow<NsdDiscoveredService> = callbackFlow {
         val discoveredServices = mutableSetOf<String>()
+        val activeCallbacks = mutableSetOf<() -> Unit>()
 
         val discoveryListener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) {
@@ -105,11 +107,14 @@ class NsdHelper @Inject constructor(
                 Log.d(TAG, "发现服务: ${serviceInfo.serviceName}")
                 // 过滤非本应用服务
                 if (serviceInfo.serviceType.contains(SERVICE_TYPE.removeSuffix("."))) {
-                    resolveService(serviceInfo) { resolved ->
+                    val cleanup = resolveService(serviceInfo) { resolved ->
                         val key = "${resolved.host}:${resolved.port}"
                         if (discoveredServices.add(key)) {
                             trySend(resolved)
                         }
+                    }
+                    if (cleanup != null) {
+                        activeCallbacks.add(cleanup)
                     }
                 }
             }
@@ -135,6 +140,14 @@ class NsdHelper @Inject constructor(
         nsdManager.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, discoveryListener)
 
         awaitClose {
+            activeCallbacks.forEach { cleanup ->
+                try {
+                    cleanup()
+                } catch (e: Exception) {
+                    Log.w(TAG, "注销服务信息回调异常", e)
+                }
+            }
+            activeCallbacks.clear()
             try {
                 nsdManager.stopServiceDiscovery(discoveryListener)
             } catch (e: Exception) {
@@ -146,26 +159,60 @@ class NsdHelper @Inject constructor(
     /**
      * 解析服务地址
      *
-     * 使用传统 ResolveListener API，保持向下兼容性。
-     * 新版 API (ServiceInfoCallback) 在当前 SDK 版本中不可用。
+     * API 34+ 使用 [registerServiceInfoCallback][NsdManager.registerServiceInfoCallback]，
+     * API 26-33 回退至传统 ResolveListener API。
+     * 保持一次性解析行为：首次 [onServiceUpdated][NsdManager.ServiceInfoCallback.onServiceUpdated]
+     * 后立即注销回调。
      */
     private fun resolveService(
         serviceInfo: NsdServiceInfo,
         onResolved: (NsdDiscoveredService) -> Unit
-    ) {
-        nsdManager.resolveService(serviceInfo, object : NsdManager.ResolveListener {
-            override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
-                Log.e(TAG, "解析服务失败: $errorCode")
-            }
+    ): (() -> Unit)? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            // API 34+: 使用 registerServiceInfoCallback
+            val callback = object : NsdManager.ServiceInfoCallback {
+                override fun onServiceUpdated(info: NsdServiceInfo) {
+                    val host = info.hostAddresses.first().hostAddress ?: return
+                    val port = info.port
+                    val name = info.serviceName
+                    Log.d(TAG, "服务解析成功: $name @ $host:$port")
+                    onResolved(NsdDiscoveredService(host, port, name))
+                    nsdManager.unregisterServiceInfoCallback(this)
+                }
 
-            override fun onServiceResolved(info: NsdServiceInfo) {
-                val host = info.host?.hostAddress ?: return
-                val port = info.port
-                val name = info.serviceName
-                Log.d(TAG, "服务解析成功: $name @ $host:$port")
-                onResolved(NsdDiscoveredService(host, port, name))
+                override fun onServiceLost() {
+                    Log.d(TAG, "服务在解析前丢失: ${serviceInfo.serviceName}")
+                    nsdManager.unregisterServiceInfoCallback(this)
+                }
+
+                override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {
+                    Log.e(TAG, "服务信息回调注册失败: $errorCode")
+                }
+
+                override fun onServiceInfoCallbackUnregistered() {
+                    Log.d(TAG, "服务信息回调已注销: ${serviceInfo.serviceName}")
+                }
             }
-        })
+            nsdManager.registerServiceInfoCallback(serviceInfo, context.mainExecutor, callback)
+            return { nsdManager.unregisterServiceInfoCallback(callback) }
+        } else {
+            // API 26-33: 传统 ResolveListener（已弃用但保持向下兼容）
+            @Suppress("DEPRECATION")
+            nsdManager.resolveService(serviceInfo, object : NsdManager.ResolveListener {
+                override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
+                    Log.e(TAG, "解析服务失败: $errorCode")
+                }
+
+                override fun onServiceResolved(info: NsdServiceInfo) {
+                    val host = info.host?.hostAddress ?: return
+                    val port = info.port
+                    val name = info.serviceName
+                    Log.d(TAG, "服务解析成功: $name @ $host:$port")
+                    onResolved(NsdDiscoveredService(host, port, name))
+                }
+            })
+            return null
+        }
     }
 }
 
