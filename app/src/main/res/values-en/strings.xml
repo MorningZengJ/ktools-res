@@ -7,7 +7,6 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
-    <string name="action_add">Add</string>
     <string name="action_remove">Remove</string>
     <string name="action_close">Close</string>
 
@@ -19,12 +18,10 @@
     <string name="holiday_editor_title_edit">Edit Holiday</string>
     <string name="holiday_editor_title_new">New Holiday</string>
     <string name="holiday_editor_basic_info">Basic Info</string>
-    <string name="holiday_editor_type">Holiday Type</string>
     <string name="holiday_editor_solar">Solar</string>
     <string name="holiday_editor_lunar">Lunar</string>
     <string name="holiday_editor_year">Year</string>
     <string name="holiday_editor_month">Month</string>
-    <string name="holiday_editor_day">Day</string>
     <string name="holiday_editor_weekday_sun">Sun</string>
     <string name="holiday_editor_weekday_mon">Mon</string>
     <string name="holiday_editor_weekday_tue">Tue</string>
@@ -222,12 +219,9 @@
     <string name="cd_delete">Delete</string>
     <string name="cd_add">Add</string>
     <string name="cd_close">Close</string>
-    <string name="cd_menu">Menu</string>
     <string name="cd_head_image">head image</string>
     <string name="cd_search">Search</string>
     <string name="cd_clear_search">Clear search</string>
-    <string name="cd_type_filter">Type filter</string>
-
     <!-- Navigation -->
     <string name="nav_holiday">Holidays</string>
     <string name="nav_tag_manager">Tag Manager</string>
@@ -241,8 +235,6 @@
     <string name="drawer_username">MorningZeng</string>
     <string name="drawer_email">zengchennihon@gmail.com</string>
     <string name="drawer_app_version">KTools v1.0</string>
-    <string name="drawer_copyright">© 2025 Morning Zeng</string>
-
     <!-- CalendarType -->
     <string name="calendar_type_lunar">Lunar</string>
     <string name="calendar_type_solar">Solar</string>
@@ -258,16 +250,6 @@
     <string name="list_separator">, </string>
     <string name="sync_lunar_prefix_short">Lunar: </string>
     <string name="app_share_more_items">… %d more</string>
-
-    <!-- HolidayType (Legacy - kept for migration) -->
-    <string name="holiday_type_birthday">Birthday</string>
-    <string name="holiday_type_red_festival">Red Festival</string>
-    <string name="holiday_type_other_festival">Other Festival</string>
-    <string name="holiday_type_marketing_festival">Marketing Festival</string>
-    <string name="holiday_type_dead_anniversary">Death Anniversary</string>
-    <string name="holiday_type_subscription_renewal">Subscription</string>
-    <string name="holiday_type_cn">Chinese Festival</string>
-    <string name="holiday_type_memorial_festival">Memorial Festival</string>
 
     <!-- Tag Type (Emotional) -->
     <string name="tag_type_joyful">Joyful</string>
@@ -379,7 +361,6 @@
     <string name="theme_preset_slate">Slate</string>
     <string name="settings_custom_color">Custom Color</string>
     <string name="settings_custom_color_description">Choose your preferred theme color</string>
-    <string name="settings_custom_color_clear">Reset to Default</string>
     <string name="settings_glass_effect">Glass Effect</string>
     <string name="settings_glass_effect_description">Add translucent blur effect to cards and navigation bar</string>
 
@@ -485,7 +466,6 @@
 
     <!-- Today notification - by type -->
     <string name="notification_today_birthday">🎂 Today is %1$s\'s birthday! Happy birthday!</string>
-    <string name="notification_today_festival">🎉 Today is %1$s, happy holidays!</string>
     <string name="notification_today_festival_with_emoji">%1$s Today is %2$s, happy holidays!</string>
     <string name="notification_today_anniversary">🕯️ Today is %1$s anniversary</string>
     <string name="notification_today_subscription">💳 %1$s expires today, remember to renew</string>
@@ -495,11 +475,6 @@
     <string name="notification_today_memorial">%1$s Today is %2$s, in remembrance</string>
 
     <!-- Elderly festivals -->
-    <string name="notification_today_elderly">%1$s Today is %2$s, honoring the elderly</string>
-
-    <!-- Solar terms -->
-    <string name="notification_today_solar_term">%1$s Today is %2$s, wishing you well</string>
-
     <!-- Upcoming - tiered reminder -->
     <string name="notification_upcoming_tomorrow">⏰ Tomorrow is %1$s!</string>
     <string name="notification_upcoming_tomorrow_memorial">⏰ Tomorrow is %1$s</string>
@@ -643,7 +618,6 @@
     <string name="selection_tag_delete_confirm_message">Delete the selected %1$d tags?\n⚠️ They are linked to %2$d holidays, which will lose these tags.</string>
     <string name="selection_delete_success">%d items deleted</string>
     <string name="selection_delete_failed">Delete failed</string>
-    <string name="cd_select_all">Select all</string>
     <string name="cd_close_selection">Exit selection mode</string>
     <string name="cd_delete_selected">Delete selected</string>
 
@@ -792,19 +766,13 @@
     <string name="checkin_button_today">Check In</string>
     <string name="checkin_button_done">Checked In Today</string>
     <string name="checkin_streak_format">%d-day streak</string>
-    <string name="checkin_month_format">%1$d/%2$d</string>
     <string name="checkin_logout">Logout</string>
-    <string name="checkin_success">Check-in successful</string>
     <string name="checkin_success_with_reward">Check-in successful, earned ¥%.2f</string>
     <string name="checkin_total_quota_format">Total ¥%.2f</string>
-    <string name="checkin_network_error">Network request failed</string>
     <string name="checkin_login_error">Login failed, please try again</string>
-    <string name="checkin_already_checked">Already checked in today</string>
     <string name="checkin_not_logged_in">Please log in first</string>
     <string name="checkin_balance_label">Account Balance</string>
     <string name="checkin_balance_format">¥%s</string>
-    <string name="cd_checkin">Check-in</string>
-
     <!-- Check-in Site -->
     <string name="checkin_site_no_sites">No check-in sites available</string>
     <string name="checkin_checked_today">Checked in today</string>
@@ -812,7 +780,6 @@
     <string name="checkin_expand_calendar">Expand Calendar</string>
     <string name="checkin_collapse_calendar">Collapse Calendar</string>
     <string name="checkin_login_required">Please log in first</string>
-    <string name="checkin_detail_title">Check-in Details</string>
 
     <!-- Calendar Weekdays -->
     <string name="weekday_mon">Mon</string>

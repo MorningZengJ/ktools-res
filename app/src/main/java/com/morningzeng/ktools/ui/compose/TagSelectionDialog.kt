@@ -165,7 +165,7 @@ fun TagSelectionDialog(
                         .padding(horizontal = Dimens.spacingMd),
                     verticalArrangement = Arrangement.spacedBy(Dimens.spacingXs)
                 ) {
-                    items(filteredTags) { tag ->
+                    items(filteredTags, key = { it.id }) { tag ->
                         val isSelected = tempSelectedTags.contains(tag)
                         TagListItem(
                             tag = tag,

@@ -55,15 +55,34 @@ class AppShareViewModel @Inject constructor(
     private val _hasUsagePermission = MutableStateFlow(false)
     val hasUsagePermission: StateFlow<Boolean> = _hasUsagePermission.asStateFlow()
 
-    val searchQuery = MutableStateFlow("")
-    val includeSystemApps = MutableStateFlow(false)
-    val sortConfig = MutableStateFlow(AppSortConfig())
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _includeSystemApps = MutableStateFlow(false)
+    val includeSystemApps: StateFlow<Boolean> = _includeSystemApps.asStateFlow()
+
+    private val _sortConfig = MutableStateFlow(AppSortConfig())
+    val sortConfig: StateFlow<AppSortConfig> = _sortConfig.asStateFlow()
+
+    /**
+     * 更新搜索关键词
+     */
+    fun updateSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
+    /**
+     * 更新是否包含系统应用
+     */
+    fun updateIncludeSystemApps(include: Boolean) {
+        _includeSystemApps.value = include
+    }
 
     /**
      * 过滤和排序后的应用列表
      */
     val filteredApps: StateFlow<List<AppInfo>> = combine(
-        _allApps, searchQuery, includeSystemApps, sortConfig
+        _allApps, _searchQuery, _includeSystemApps, _sortConfig
     ) { apps, query, includeSystem, sort ->
         apps.filter { app ->
             (includeSystem || !app.isSystemApp) &&
@@ -188,8 +207,8 @@ class AppShareViewModel @Inject constructor(
      * - 点击同一维度：切换升序/降序
      */
     fun toggleSortDimension(dimension: SortDimension) {
-        val current = sortConfig.value
-        sortConfig.value = if (current.dimension == dimension) {
+        val current = _sortConfig.value
+        _sortConfig.value = if (current.dimension == dimension) {
             current.copy(ascending = !current.ascending)
         } else {
             AppSortConfig(dimension = dimension, ascending = true)

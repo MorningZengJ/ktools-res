@@ -175,7 +175,7 @@ class SyncManager @Inject constructor(
                     if (!bleAdvertiser.startAdvertising()) {
                         Log.w(TAG, "BLE advertising failed, but continuing to wait for RFCOMM connection")
                     }
-                    kotlinx.coroutines.delay(com.morningzeng.ktools.service.common.BleConstants.ADVERTISE_READY_DELAY_MS)
+                    kotlinx.coroutines.delay(com.morningzeng.ktools.service.sync.bluetooth.BleConstants.ADVERTISE_READY_DELAY_MS)
                     Log.d(TAG, "BLE advertising started, RFCOMM server ready")
                 }
 

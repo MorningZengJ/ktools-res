@@ -7,7 +7,6 @@
     <string name="action_cancel">取消</string>
     <string name="action_edit">编辑</string>
     <string name="action_delete">删除</string>
-    <string name="action_add">添加</string>
     <string name="action_remove">移除</string>
     <string name="action_close">关闭</string>
 
@@ -19,12 +18,10 @@
     <string name="holiday_editor_title_edit">编辑节日</string>
     <string name="holiday_editor_title_new">新建节日</string>
     <string name="holiday_editor_basic_info">基本信息</string>
-    <string name="holiday_editor_type">节日类型</string>
     <string name="holiday_editor_solar">公历</string>
     <string name="holiday_editor_lunar">农历</string>
     <string name="holiday_editor_year">年</string>
     <string name="holiday_editor_month">月</string>
-    <string name="holiday_editor_day">日</string>
     <string name="holiday_editor_weekday_sun">日</string>
     <string name="holiday_editor_weekday_mon">一</string>
     <string name="holiday_editor_weekday_tue">二</string>
@@ -227,12 +224,9 @@
     <string name="cd_delete">Delete</string>
     <string name="cd_add">Add</string>
     <string name="cd_close">Close</string>
-    <string name="cd_menu">Menu</string>
     <string name="cd_head_image">head image</string>
     <string name="cd_search">搜索</string>
     <string name="cd_clear_search">清空搜索</string>
-    <string name="cd_type_filter">类型筛选</string>
-
     <!-- Navigation -->
     <string name="nav_holiday">节假日</string>
     <string name="nav_tag_manager">标签管理</string>
@@ -246,8 +240,6 @@
     <string name="drawer_username">MorningZeng</string>
     <string name="drawer_email">zengchennihon@gmail.com</string>
     <string name="drawer_app_version">KTools v1.0</string>
-    <string name="drawer_copyright">© 2025 Morning Zeng</string>
-
     <!-- CalendarType -->
     <string name="calendar_type_lunar">阴历</string>
     <string name="calendar_type_solar">阳历</string>
@@ -262,16 +254,6 @@
     <string name="calendar_notification_upcoming">%1$s %2$s还有 %3$d 天</string>
     <string name="list_separator">、</string>
     <string name="sync_lunar_prefix_short">农历 </string>
-
-    <!-- HolidayType (Legacy - kept for migration) -->
-    <string name="holiday_type_birthday">生日</string>
-    <string name="holiday_type_red_festival">红节</string>
-    <string name="holiday_type_other_festival">其他节日</string>
-    <string name="holiday_type_marketing_festival">营销节日</string>
-    <string name="holiday_type_dead_anniversary">逝世周年纪念日</string>
-    <string name="holiday_type_subscription_renewal">续订</string>
-    <string name="holiday_type_cn">中国节日</string>
-    <string name="holiday_type_memorial_festival">祭祀节日</string>
 
     <!-- Tag Type (情绪类型) -->
     <string name="tag_type_joyful">喜庆</string>
@@ -386,7 +368,6 @@
     <string name="theme_preset_slate">石板</string>
     <string name="settings_custom_color">自定义颜色</string>
     <string name="settings_custom_color_description">选择你喜欢的主题色</string>
-    <string name="settings_custom_color_clear">恢复默认</string>
     <string name="settings_glass_effect">毛玻璃效果</string>
     <string name="settings_glass_effect_description">为卡片和导航栏添加半透明模糊效果</string>
 
@@ -467,7 +448,6 @@
     <string name="selection_tag_delete_confirm_message">确定要删除选中的 %1$d 个标签吗？\n⚠️ 共关联 %2$d 个节日，删除后这些节日将失去对应标签。</string>
     <string name="selection_delete_success">已删除 %d 项</string>
     <string name="selection_delete_failed">删除失败</string>
-    <string name="cd_select_all">全选</string>
     <string name="cd_close_selection">退出选择模式</string>
     <string name="cd_delete_selected">删除选中项</string>
     <string name="cd_tag_associate_selected">关联标签到选中项</string>
@@ -524,7 +504,6 @@
 
     <!-- 今日通知 - 按类型差异化 -->
     <string name="notification_today_birthday">🎂 今天是%1$s的生日！祝ta生日快乐～</string>
-    <string name="notification_today_festival">🎉 今天是%1$s，节日快乐！</string>
     <string name="notification_today_festival_with_emoji">%1$s 今天是%2$s，节日快乐！</string>
     <string name="notification_today_anniversary">🕯️ 今天是%1$s纪念日</string>
     <string name="notification_today_subscription">💳 %1$s今天到期，记得续费哦</string>
@@ -534,11 +513,6 @@
     <string name="notification_today_memorial">%1$s 今日%2$s，缅怀先人</string>
 
     <!-- 敬老类节日 -->
-    <string name="notification_today_elderly">%1$s 今日%2$s，敬老爱老</string>
-
-    <!-- 节气类 -->
-    <string name="notification_today_solar_term">%1$s 今日%2$s，愿您顺遂安康</string>
-
     <!-- 即将到来 - 分级提醒 -->
     <string name="notification_upcoming_tomorrow">⏰ 明天就是%1$s了！</string>
     <string name="notification_upcoming_tomorrow_memorial">⏰ 明天是%1$s</string>
@@ -823,19 +797,13 @@
     <string name="checkin_button_today">签到</string>
     <string name="checkin_button_done">今日已签到</string>
     <string name="checkin_streak_format">已连续签到 %d 天</string>
-    <string name="checkin_month_format">%1$d年%2$d月</string>
     <string name="checkin_logout">退出登录</string>
-    <string name="checkin_success">签到成功</string>
     <string name="checkin_success_with_reward">签到成功，获得 ¥%.2f</string>
     <string name="checkin_total_quota_format">累计 ¥%.2f</string>
-    <string name="checkin_network_error">网络请求失败</string>
     <string name="checkin_login_error">登录失败，请重试</string>
-    <string name="checkin_already_checked">今日已签到</string>
     <string name="checkin_not_logged_in">请先登录</string>
     <string name="checkin_balance_label">账户余额</string>
     <string name="checkin_balance_format">¥%s</string>
-    <string name="cd_checkin">签到</string>
-
     <!-- Check-in Site -->
     <string name="checkin_site_no_sites">暂无签到站点</string>
     <string name="checkin_checked_today">今日已签到</string>
@@ -843,7 +811,6 @@
     <string name="checkin_expand_calendar">展开日历</string>
     <string name="checkin_collapse_calendar">收起日历</string>
     <string name="checkin_login_required">请先登录</string>
-    <string name="checkin_detail_title">签到详情</string>
     <string name="checkin_copy_site">复制卡片</string>
     <string name="checkin_site_copied">已复制: %1$s</string>
 

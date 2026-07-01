@@ -8,12 +8,11 @@ import android.provider.MediaStore
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import com.morningzeng.ktools.dao.HolidayDAO
-import com.morningzeng.ktools.dao.HolidayTagRelationDAO
-import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.dto.BackupData
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
+import com.morningzeng.ktools.service.repository.HolidayRepository
+import com.morningzeng.ktools.service.repository.TagRepository
 import com.morningzeng.ktools.utils.MoshiUtils
 import com.morningzeng.ktools.R
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -34,9 +33,8 @@ import javax.inject.Singleton
 @Singleton
 class DataExportService @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val holidayDAO: HolidayDAO,
-    private val tagDAO: TagDAO,
-    private val holidayTagRelationDAO: HolidayTagRelationDAO,
+    private val holidayRepository: HolidayRepository,
+    private val tagRepository: TagRepository,
     private val dataStore: DataStore<Preferences>
 ) {
     companion object {
@@ -53,13 +51,13 @@ class DataExportService @Inject constructor(
     suspend fun exportAllData(): Result<String> {
         return try {
             // 1. 获取 Holiday 数据
-            val holidays = holidayDAO.getAll().first()
+            val holidays = holidayRepository.getAllSync()
 
             // 2. 获取标签数据
-            val holidayTags = tagDAO.getAll().first()
+            val holidayTags = tagRepository.getAllTagsSync()
 
             // 3. 获取标签关联数据
-            val holidayTagRelations = holidayTagRelationDAO.getAll().first()
+            val holidayTagRelations = tagRepository.getAllRelationsSync()
 
             // 4. 获取 JustMySocks 配置
             val justMySocksConfig = getJustMySocksConfig()

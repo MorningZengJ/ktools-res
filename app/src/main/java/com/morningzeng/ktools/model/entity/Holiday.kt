@@ -2,6 +2,7 @@ package com.morningzeng.ktools.model.entity
 
 import android.os.Parcel
 import android.os.Parcelable
+import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -20,6 +21,7 @@ import java.util.UUID
  * @author Morning Zeng
  * @since 2025-02-11
  */
+@Immutable
 @Entity(tableName = "holiday")
 @JsonClass(generateAdapter = true)
 data class Holiday(

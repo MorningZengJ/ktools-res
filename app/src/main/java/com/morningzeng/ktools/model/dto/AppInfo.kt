@@ -1,5 +1,6 @@
 package com.morningzeng.ktools.model.dto
 
+import androidx.compose.runtime.Immutable
 import com.squareup.moshi.JsonClass
 
 /**
@@ -10,6 +11,7 @@ import com.squareup.moshi.JsonClass
  * @author Morning Zeng
  * @since 2026-06-05
  */
+@Immutable
 @JsonClass(generateAdapter = true)
 data class AppInfo(
     /** 应用包名 */

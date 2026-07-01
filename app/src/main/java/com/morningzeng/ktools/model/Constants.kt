@@ -124,9 +124,6 @@ object Constants {
      * 应用传输相关常量
      */
     object AppTransfer {
-        /** 协议消息类型：应用传输元数据 */
-        const val MSG_TYPE_APP_TRANSFER: Byte = 0x02
-
         /** 传输缓冲区大小 */
         const val TRANSFER_BUFFER_SIZE = 8192
 

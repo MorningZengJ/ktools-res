@@ -4,9 +4,6 @@ import android.os.Build
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import com.morningzeng.ktools.dao.HolidayDAO
-import com.morningzeng.ktools.dao.HolidayTagRelationDAO
-import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
 import com.morningzeng.ktools.model.dto.SyncData
@@ -15,7 +12,9 @@ import com.morningzeng.ktools.model.dto.SyncResult
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.entity.HolidayTagRelation
 import com.morningzeng.ktools.model.seal.MergeMode
+import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
+import com.morningzeng.ktools.service.repository.TagRepository
 import kotlinx.coroutines.flow.first
 import java.util.UUID
 import javax.inject.Inject
@@ -34,9 +33,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class DataSyncService @Inject constructor(
-    private val holidayDAO: HolidayDAO,
-    private val tagDAO: TagDAO,
-    private val holidayTagRelationDAO: HolidayTagRelationDAO,
+    private val holidayRepository: HolidayRepository,
+    private val tagRepository: TagRepository,
     private val dataStore: DataStore<Preferences>,
     private val preferencesRepository: PreferencesRepository
 ) {
@@ -70,15 +68,15 @@ class DataSyncService @Inject constructor(
      * 构建本机 SyncData
      */
     suspend fun buildSyncData(): SyncData {
-        val holidays = holidayDAO.getAll().first()
+        val holidays = holidayRepository.getAllSync()
         val deviceId = getOrCreateDeviceId()
         val deviceName = getOrCreateDeviceName()
         val justMySocksConfig = getJustMySocksConfig()
 
         val holidayTags = holidays.mapNotNull { holiday ->
-            val tagIds = holidayTagRelationDAO.getTagIdsByHolidayId(holiday.id)
+            val tagIds = tagRepository.getTagIdsForHoliday(holiday.id)
             if (tagIds.isEmpty()) return@mapNotNull null
-            val tags = tagIds.mapNotNull { tagDAO.get(it) }
+            val tags = tagIds.mapNotNull { tagRepository.getTag(it) }
             if (tags.isEmpty()) return@mapNotNull null
             val tagNames = tags.map { it.name }
             val tagTypes = tags.associate { it.name to it.type.name }
@@ -158,18 +156,17 @@ class DataSyncService @Inject constructor(
                 continue
             }
 
-            val local = holidayDAO.getBySyncId(remoteHoliday.syncId)
+            val local = holidayRepository.getBySyncId(remoteHoliday.syncId)
             when {
                 local == null -> {
-                    holidayDAO.insert(remoteHoliday.copy(id = 0))
-                    val inserted = holidayDAO.getBySyncId(remoteHoliday.syncId)
+                    val inserted = holidayRepository.insertHolidayReturning(remoteHoliday)
                     if (inserted != null) {
                         holidayIdMap[remoteHoliday.syncId] = inserted.id
                     }
                     added++
                 }
                 remoteHoliday.updatedAt > local.updatedAt -> {
-                    holidayDAO.update(remoteHoliday.copy(id = local.id))
+                    holidayRepository.updateHoliday(remoteHoliday.copy(id = local.id))
                     holidayIdMap[remoteHoliday.syncId] = local.id
                     updated++
                 }
@@ -185,7 +182,7 @@ class DataSyncService @Inject constructor(
         for (syncTag in remote.holidayTags) {
             val localHolidayId = holidayIdMap[syncTag.holidaySyncId] ?: continue
             for (tagName in syncTag.tagNames) {
-                val existingTag = tagDAO.getByName(tagName)
+                val existingTag = tagRepository.getTagByName(tagName)
                 val localTagId = if (existingTag != null) {
                     existingTag.id
                 } else {
@@ -197,12 +194,12 @@ class DataSyncService @Inject constructor(
                         type = type ?: com.morningzeng.ktools.enums.TagType.JOYFUL,
                         color = color
                     )
-                    val newId = tagDAO.insert(newTag)
+                    val newId = tagRepository.insertTagDirect(newTag)
                     tagsCreated++
                     newId
                 }
-                if (!holidayTagRelationDAO.exists(localHolidayId, localTagId)) {
-                    holidayTagRelationDAO.insert(
+                if (!tagRepository.relationExists(localHolidayId, localTagId)) {
+                    tagRepository.insertRelation(
                         HolidayTagRelation(holidayId = localHolidayId, tagId = localTagId)
                     )
                     tagsLinked++
@@ -238,7 +235,6 @@ class DataSyncService @Inject constructor(
      *
      * 整个操作在一个 Room 事务中执行，确保原子性。
      */
-    @androidx.room.Transaction
     suspend fun mergeSyncDataOverwrite(
         remote: SyncData,
         includeConfig: Boolean
@@ -248,11 +244,11 @@ class DataSyncService @Inject constructor(
         }
 
         // 1. 统计本地现有数据
-        val localCount = holidayDAO.count()
+        val localCount = holidayRepository.count()
 
         // 2. 清空本地数据
-        holidayTagRelationDAO.deleteAll()
-        holidayDAO.deleteAll()
+        tagRepository.deleteAllRelations()
+        holidayRepository.deleteAll()
 
         // 3. 插入远端数据
         var added = 0
@@ -260,9 +256,7 @@ class DataSyncService @Inject constructor(
 
         for (remoteHoliday in remote.holidays) {
             if (remoteHoliday.syncId.isEmpty()) continue
-            holidayDAO.insert(remoteHoliday.copy(id = 0))
-            val inserted = holidayDAO.getBySyncId(remoteHoliday.syncId)
-            if (inserted != null) {
+            holidayRepository.insertHolidayReturning(remoteHoliday)?.let { inserted ->
                 holidayIdMap[remoteHoliday.syncId] = inserted.id
                 added++
             }
@@ -274,7 +268,7 @@ class DataSyncService @Inject constructor(
         for (syncTag in remote.holidayTags) {
             val localHolidayId = holidayIdMap[syncTag.holidaySyncId] ?: continue
             for (tagName in syncTag.tagNames) {
-                val existingTag = tagDAO.getByName(tagName)
+                val existingTag = tagRepository.getTagByName(tagName)
                 val localTagId = if (existingTag != null) {
                     existingTag.id
                 } else {
@@ -286,11 +280,11 @@ class DataSyncService @Inject constructor(
                         type = type ?: com.morningzeng.ktools.enums.TagType.JOYFUL,
                         color = color
                     )
-                    val newId = tagDAO.insert(newTag)
+                    val newId = tagRepository.insertTagDirect(newTag)
                     tagsCreated++
                     newId
                 }
-                holidayTagRelationDAO.insert(
+                tagRepository.insertRelation(
                     HolidayTagRelation(holidayId = localHolidayId, tagId = localTagId)
                 )
                 tagsLinked++

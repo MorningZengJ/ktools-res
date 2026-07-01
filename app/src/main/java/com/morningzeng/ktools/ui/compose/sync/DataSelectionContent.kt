@@ -35,7 +35,7 @@ fun DataSelectionContent(
     val hasConfig = data.justMySocksConfig != null
 
     // 各项选中状态
-    val selectedHolidays = remember {
+    val selectedHolidays = remember(holidays) {
         mutableStateMapOf<String, Boolean>().apply {
             holidays.forEach { put(it.syncId, true) }
         }

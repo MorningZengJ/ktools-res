@@ -247,9 +247,9 @@ fun AppShareView(
                     sortConfig = sortConfig,
                     scanState = scanState,
                     hasUsagePermission = hasUsagePermission,
-                    onSearchQueryChange = { appShareViewModel.searchQuery.value = it },
+                    onSearchQueryChange = appShareViewModel::updateSearchQuery,
                     onIncludeSystemChange = {
-                        appShareViewModel.includeSystemApps.value = it
+                        appShareViewModel.updateIncludeSystemApps(it)
                         appShareViewModel.scanApps()
                     },
                     onSortDimensionToggle = { appShareViewModel.toggleSortDimension(it) },

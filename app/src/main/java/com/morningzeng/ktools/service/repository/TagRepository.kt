@@ -4,6 +4,7 @@ import com.morningzeng.ktools.dao.HolidayTagRelationDAO
 import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.entity.HolidayTagRelation
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -136,6 +137,41 @@ class TagRepository @Inject constructor(
     suspend fun removeTagFromHolidays(holidayIds: List<Long>, tagId: Long) {
         relationDAO.removeTagFromHolidays(holidayIds, tagId)
     }
+
+    /**
+     * 获取所有标签及其关联的节假日数量
+     */
+    /**
+     * 直接插入标签（不进行创建校验），返回插入行 ID
+     */
+    suspend fun insertTagDirect(tag: HolidayTag): Long = tagDAO.insert(tag)
+
+    /**
+     * 获取所有标签关联关系（同步）
+     */
+    suspend fun getAllRelationsSync(): List<HolidayTagRelation> = relationDAO.getAllSync()
+
+    /**
+     * 检查标签关联是否存在
+     */
+    suspend fun relationExists(holidayId: Long, tagId: Long): Boolean =
+        relationDAO.exists(holidayId, tagId)
+
+    /**
+     * 插入单个标签关联
+     */
+    suspend fun insertRelation(relation: HolidayTagRelation) = relationDAO.insert(relation)
+
+    /**
+     * 批量插入标签关联
+     */
+    suspend fun insertAllRelations(relations: List<HolidayTagRelation>) =
+        relationDAO.insertAll(relations)
+
+    /**
+     * 删除所有标签关联
+     */
+    suspend fun deleteAllRelations() = relationDAO.deleteAll()
 
     /**
      * 获取所有标签及其关联的节假日数量

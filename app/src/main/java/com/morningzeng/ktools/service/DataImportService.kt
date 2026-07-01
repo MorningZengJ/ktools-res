@@ -6,12 +6,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.dao.HolidayDAO
-import com.morningzeng.ktools.dao.HolidayTagRelationDAO
-import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.dto.BackupData
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.service.repository.HolidayRepository
+import com.morningzeng.ktools.service.repository.TagRepository
 import com.morningzeng.ktools.utils.MoshiUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
@@ -30,9 +29,8 @@ import javax.inject.Singleton
 @Singleton
 class DataImportService @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val holidayDAO: HolidayDAO,
-    private val tagDAO: TagDAO,
-    private val holidayTagRelationDAO: HolidayTagRelationDAO,
+    private val holidayRepository: HolidayRepository,
+    private val tagRepository: TagRepository,
     private val dataStore: DataStore<Preferences>
 ) {
     /**
@@ -92,7 +90,7 @@ class DataImportService @Inject constructor(
         val oldTagIdToNewTagIdMap = mutableMapOf<Long, Long>()
         if (backupData.holidayTags.isNotEmpty()) {
             for (tag in backupData.holidayTags) {
-                val existingTag = tagDAO.getByName(tag.name)
+                val existingTag = tagRepository.getTagByName(tag.name)
                 if (existingTag != null) {
                     oldTagIdToNewTagIdMap[tag.id] = existingTag.id
                 } else {
@@ -101,7 +99,7 @@ class DataImportService @Inject constructor(
                         type = tag.type,
                         color = tag.color
                     )
-                    val id = tagDAO.insert(newTag)
+                    val id = tagRepository.insertTagDirect(newTag)
                     oldTagIdToNewTagIdMap[tag.id] = id
                     tagsImported++
                 }
@@ -119,11 +117,11 @@ class DataImportService @Inject constructor(
                     updatedAt = if (holiday.updatedAt > 0) holiday.updatedAt else now
                 )
             }
-            holidayDAO.syncMerge(holidaysToMerge)
+            holidayRepository.syncMerge(holidaysToMerge)
             holidaysImported = holidaysToMerge.size
 
             // 建立旧 ID 到新 ID 的映射
-            val mergedHolidays = holidayDAO.getAll().first()
+            val mergedHolidays = holidayRepository.getAllSync()
             val syncIdToNewId = mergedHolidays.associate { it.syncId to it.id }
             backupData.holidays.forEachIndexed { index, oldHoliday ->
                 val newHoliday = holidaysToMerge[index]
@@ -148,7 +146,7 @@ class DataImportService @Inject constructor(
                 }
             }
             if (relations.isNotEmpty()) {
-                holidayTagRelationDAO.insertAll(relations)
+                tagRepository.insertAllRelations(relations)
             }
         }
 

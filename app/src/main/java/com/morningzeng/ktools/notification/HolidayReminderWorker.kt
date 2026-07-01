@@ -20,8 +20,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.morningzeng.ktools.MainActivity
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.dao.HolidayTagRelationDAO
-import com.morningzeng.ktools.dao.TagDAO
+import com.morningzeng.ktools.service.repository.TagRepository
 import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
@@ -52,8 +51,7 @@ class HolidayReminderWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted workerParams: WorkerParameters,
     private val holidayRepository: HolidayRepository,
-    private val tagDAO: TagDAO,
-    private val relationDAO: HolidayTagRelationDAO,
+    private val tagRepository: TagRepository,
     private val calendarService: CalendarService,
     private val dataStore: DataStore<Preferences>
 ) : CoroutineWorker(appContext, workerParams) {
@@ -155,8 +153,8 @@ class HolidayReminderWorker @AssistedInject constructor(
      * 获取节假日的标签列表
      */
     private suspend fun getHolidayTags(holidayId: Long): List<HolidayTag> {
-        val tagIds = relationDAO.getTagIdsByHolidayId(holidayId)
-        return tagIds.mapNotNull { tagDAO.get(it) }
+        val tagIds = tagRepository.getTagIdsForHoliday(holidayId)
+        return tagIds.mapNotNull { tagRepository.getTag(it) }
     }
 
     /**

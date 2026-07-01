@@ -48,4 +48,7 @@ object BleConstants {
      * 在部分设备上返回此占位值。
      */
     const val PRIVACY_MAC_ADDRESS = "02:00:00:00:00:00"
+
+    /** BLE 广播启动后的等待延迟（毫秒），确保广播生效后再接受连接 */
+    const val ADVERTISE_READY_DELAY_MS = 500L
 }

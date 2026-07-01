@@ -3,6 +3,7 @@ package com.morningzeng.ktools.service.common
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
 import com.morningzeng.ktools.service.sync.bluetooth.BleAdvertiser
+import com.morningzeng.ktools.service.sync.bluetooth.BleConstants
 import com.morningzeng.ktools.service.sync.bluetooth.BtTransport
 import com.morningzeng.ktools.service.sync.SyncTransport
 import com.morningzeng.ktools.service.sync.wifi.WifiLanTransport

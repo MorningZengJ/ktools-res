@@ -199,7 +199,7 @@ class AppTransferManager @Inject constructor(
                     if (!bleAdvertiser.startAdvertising()) {
                         Log.w(TAG, "BLE advertising failed, but continuing to wait for RFCOMM connection")
                     }
-                    kotlinx.coroutines.delay(com.morningzeng.ktools.service.common.BleConstants.ADVERTISE_READY_DELAY_MS)
+                    kotlinx.coroutines.delay(com.morningzeng.ktools.service.sync.bluetooth.BleConstants.ADVERTISE_READY_DELAY_MS)
                 }
 
                 // 通过现有传输层等待连接

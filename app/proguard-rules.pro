@@ -11,7 +11,7 @@
 
 # ========== Kotlin ==========
 -keep class kotlin.Metadata { *; }
--dontwarn kotlin.**
+-dontwarn kotlin.internal.**
 
 # ========== Moshi ==========
 -keep class **JsonAdapter { *; }
@@ -61,12 +61,6 @@
 -keepclassmembers class * implements android.os.Parcelable {
     public static final ** CREATOR;
 }
-
-# ========== Google Tink / Crypto ==========
--dontwarn com.google.errorprone.annotations.**
--dontwarn com.google.api.client.**
--dontwarn org.joda.time.**
--keep class com.google.crypto.tink.** { *; }
 
 # ========== 其他 ==========
 -dontwarn org.conscrypt.**

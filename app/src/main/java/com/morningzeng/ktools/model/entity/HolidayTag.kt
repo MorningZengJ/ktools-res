@@ -1,5 +1,6 @@
 package com.morningzeng.ktools.model.entity
 
+import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
@@ -17,6 +18,7 @@ import com.squareup.moshi.JsonClass
  * @author Morning Zeng
  * @since 2026-06-04
  */
+@Immutable
 @Entity(tableName = "holiday_tag")
 @JsonClass(generateAdapter = true)
 data class HolidayTag(

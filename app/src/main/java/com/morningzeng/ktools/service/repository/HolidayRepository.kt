@@ -107,6 +107,39 @@ class HolidayRepository @Inject constructor(
     suspend fun deleteHolidaysByIds(ids: List<Long>) = holidayDAO.deleteByIds(ids)
 
     /**
+     * 获取所有节假日（同步，一次性）
+     */
+    suspend fun getAllSync(): List<Holiday> = holidayDAO.getAllSync()
+
+    /**
+     * 根据 syncId 获取节假日
+     */
+    suspend fun getBySyncId(syncId: String): Holiday? = holidayDAO.getBySyncId(syncId)
+
+    /**
+     * 统计节假日总数
+     */
+    suspend fun count(): Int = holidayDAO.count()
+
+    /**
+     * 删除所有节假日
+     */
+    suspend fun deleteAll() = holidayDAO.deleteAll()
+
+    /**
+     * 插入节假日并返回数据库实体（含生成 ID）
+     */
+    suspend fun insertHolidayReturning(holiday: Holiday): Holiday? {
+        holidayDAO.insert(holiday.copy(id = 0))
+        return holidayDAO.getBySyncId(holiday.syncId)
+    }
+
+    /**
+     * 同步合并节假日数据
+     */
+    suspend fun syncMerge(incoming: List<Holiday>) = holidayDAO.syncMerge(incoming)
+
+    /**
      * 获取指定节假日的标签 ID 列表
      */
     suspend fun getTagIdsForHoliday(holidayId: Long): List<Long> {
