@@ -296,12 +296,6 @@ fun CheckinSiteCard(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(Dimens.spacingMd))
-
-                // 签到奖励趋势图
-                CheckinRewardChart(
-                    days = state.checkinDays
-                )
             }
         }
     }

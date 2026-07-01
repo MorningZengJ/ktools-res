@@ -3,9 +3,9 @@ package com.morningzeng.ktools.di
 import android.util.Log
 import com.morningzeng.ktools.dao.CheckinAuthDAO
 import com.morningzeng.ktools.dao.CheckinSiteDAO
+import com.morningzeng.ktools.di.CheckinCookieInterceptor.Companion.HEADER_SITE_ID
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
-import okhttp3.MediaType
 import okhttp3.Response
 import okhttp3.ResponseBody
 import okio.Buffer
@@ -37,7 +37,8 @@ class CheckinCookieInterceptor @Inject constructor(
         val originalRequest = chain.request()
 
         // 仅处理携带站点 ID 请求头的签到请求
-        val siteIdHeader = originalRequest.header(HEADER_SITE_ID) ?: return chain.proceed(originalRequest)
+        val siteIdHeader =
+            originalRequest.header(HEADER_SITE_ID) ?: return chain.proceed(originalRequest)
         val siteId = siteIdHeader.toLongOrNull() ?: return chain.proceed(originalRequest)
 
         val site = siteDAO.getById(siteId) ?: return chain.proceed(originalRequest)
@@ -81,26 +82,21 @@ class CheckinCookieInterceptor @Inject constructor(
 
         // 打印响应信息
         val responseBody = response.body
-        if (responseBody != null) {
-            val bodyString = responseBody.string()
-            Log.d(TAG, "<-- ${response.code} ${response.message} (${elapsed}ms)")
-            if (bodyString.isNotBlank()) {
-                Log.d(TAG, "Response Body: $bodyString")
-            }
-
-            @Suppress("DEPRECATION")
-            val newBody = ResponseBody.create(responseBody.contentType(), bodyString.toByteArray())
-            return response.newBuilder()
-                .body(newBody)
-                .build()
+        val bodyString = responseBody.string()
+        Log.d(TAG, "<-- ${response.code} ${response.message} (${elapsed}ms)")
+        if (bodyString.isNotBlank()) {
+            Log.d(TAG, "Response Body: $bodyString")
         }
 
-        Log.d(TAG, "<-- ${response.code} ${response.message} (${elapsed}ms)")
-        return response
+        @Suppress("DEPRECATION")
+        val newBody = ResponseBody.create(responseBody.contentType(), bodyString.toByteArray())
+        return response.newBuilder()
+            .body(newBody)
+            .build()
     }
 
     companion object {
-        private const val TAG = "CheckinInterceptor"
+        private const val TAG = ""
         const val HEADER_SITE_ID = "X-Checkin-Site-Id"
         private const val HEADER_COOKIE = "Cookie"
         private const val HEADER_NEW_API_USER = "new-api-user"
