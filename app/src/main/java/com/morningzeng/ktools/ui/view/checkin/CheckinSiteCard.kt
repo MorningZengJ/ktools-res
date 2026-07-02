@@ -3,7 +3,6 @@ package com.morningzeng.ktools.ui.view.checkin
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -12,8 +11,8 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,13 +28,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,25 +44,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.LoadState
-import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.CheckinSite
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.ui.theme.LocalGlassEffect
@@ -89,9 +91,17 @@ fun CheckinSiteCard(
     onLoginClick: () -> Unit,
     onLogout: () -> Unit,
     onCopy: () -> Unit,
+    isEditMode: Boolean = false,
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
+    onDragStart: (() -> Unit)? = null,
+    onDrag: ((Float) -> Unit)? = null,
+    onDragEnd: (() -> Unit)? = null,
+    isDragged: Boolean = false,
+    dragOffsetY: androidx.compose.ui.unit.Dp = androidx.compose.ui.unit.Dp.Hairline,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    var showMenu by remember { mutableStateOf(false) }
     val useGlass = LocalGlassEffect.current
     val containerColor = MaterialTheme.colorScheme.surface
     val cardModifier = if (useGlass) {
@@ -113,8 +123,22 @@ fun CheckinSiteCard(
         modifier = modifier
             .then(cardModifier)
             .fillMaxWidth()
+            .then(
+                if (isDragged) {
+                    Modifier
+                        .offset { IntOffset(0, dragOffsetY.roundToPx()) }
+                        .zIndex(1f)
+                        .shadow(Dimens.spacingSm, RoundedCornerShape(Dimens.radiusMd))
+                        .graphicsLayer {
+                            scaleX = 1.02f
+                            scaleY = 1.02f
+                        }
+                } else {
+                    Modifier
+                }
+            )
             .combinedClickable(
-                onLongClick = { showMenu = true },
+                onLongClick = { onLongClick?.invoke() },
                 onClick = {}
             )
             .animateContentSize(
@@ -223,6 +247,74 @@ fun CheckinSiteCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
+                }
+            }
+        }
+
+        // ===== 编辑模式操作行 =====
+        if (isEditMode) {
+            Spacer(modifier = Modifier.height(Dimens.spacingSm))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // 拖拽手柄
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .then(
+                            if (onDragStart != null) {
+                                Modifier.pointerInput(Unit) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = { onDragStart() },
+                                        onDrag = { change, offset ->
+                                            change.consume()
+                                            onDrag?.invoke(offset.y)
+                                        },
+                                        onDragEnd = { onDragEnd?.invoke() },
+                                        onDragCancel = { onDragEnd?.invoke() }
+                                    )
+                                }
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.List,
+                        contentDescription = stringResource(R.string.settings_ai_drag_handle),
+                        modifier = Modifier.size(Dimens.iconMd),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Row {
+                    IconButton(onClick = { onEdit?.invoke() }) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = stringResource(R.string.action_edit),
+                            modifier = Modifier.size(Dimens.iconSm),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = { onDelete?.invoke() }) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = stringResource(R.string.action_delete),
+                            modifier = Modifier.size(Dimens.iconSm),
+                            tint = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    IconButton(onClick = { onCopy() }) {
+                        Icon(
+                            imageVector = Icons.Default.ContentCopy,
+                            contentDescription = stringResource(R.string.checkin_copy_site),
+                            modifier = Modifier.size(Dimens.iconSm),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -350,161 +442,9 @@ fun CheckinSiteCard(
             }
         }
 
-        // 长按弹出复制菜单
-        DropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false }
-        ) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.checkin_copy_site)) },
-                onClick = {
-                    showMenu = false
-                    onCopy()
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = stringResource(R.string.checkin_copy_site),
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            )
-        }
+        // 长按进入编辑模式（回调由父组件处理）
     }
 }
 
 // ==================== Stat Pills ====================
-
-/** 连续签到天数统计 pill */
-@Composable
-private fun StreakPill(
-    checkinCount: Int,
-    modifier: Modifier = Modifier
-) {
-    val animatedCount by animateIntAsState(
-        targetValue = checkinCount,
-        animationSpec = spring(stiffness = 200f),
-        label = "streak_count"
-    )
-
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(Dimens.radiusMd))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = Dimens.spacingSmMd, vertical = Dimens.spacingSm),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = Icons.Filled.CheckCircle,
-            contentDescription = null,
-            modifier = Modifier.size(Dimens.iconXs),
-            tint = MaterialTheme.colorScheme.primary
-        )
-        Spacer(modifier = Modifier.width(Dimens.spacingXs))
-        Text(
-            text = stringResource(R.string.checkin_streak_format, animatedCount),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-/** 累计金额统计 pill */
-@Composable
-private fun QuotaPill(
-    totalQuota: Long,
-    modifier: Modifier = Modifier
-) {
-    val totalRmb = Constants.Checkin.quotaToRmb(totalQuota)
-
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(Dimens.radiusMd))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = Dimens.spacingSmMd, vertical = Dimens.spacingSm),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = Icons.Filled.Star,
-            contentDescription = null,
-            modifier = Modifier.size(Dimens.iconXs),
-            tint = MaterialTheme.colorScheme.tertiary
-        )
-        Spacer(modifier = Modifier.width(Dimens.spacingXs))
-        Text(
-            text = stringResource(R.string.checkin_total_quota_format, totalRmb),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-/** 余额横幅 */
-@Composable
-private fun BalanceBanner(
-    balance: Long,
-    modifier: Modifier = Modifier
-) {
-    val rmb = Constants.Checkin.quotaToRmb(balance)
-    val formatted = "%.2f".format(rmb)
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Dimens.radiusMd))
-            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f))
-            .border(
-                width = 0.5.dp,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.12f),
-                shape = RoundedCornerShape(Dimens.radiusMd)
-            )
-            .padding(horizontal = Dimens.spacingMd, vertical = Dimens.spacingSm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(Dimens.iconSm)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "¥",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Spacer(modifier = Modifier.width(Dimens.spacingSm))
-            Text(
-                text = stringResource(R.string.checkin_balance_label),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-            )
-        }
-        Text(
-            text = stringResource(R.string.checkin_balance_format, formatted),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-    }
-}
-
-// ==================== Sub-Components ====================
-
-// ==================== Composables borrowed from Material3 ====================
-
-@Composable
-private fun HorizontalDivider(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-    )
-}
+// 已提取到 CheckinStatPills.kt

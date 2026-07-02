@@ -1,8 +1,6 @@
 package com.morningzeng.ktools.ui.view.checkin
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
@@ -27,6 +23,8 @@ import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.ui.theme.Dimens
+import com.morningzeng.ktools.ui.view.checkin.DraggableCheckinList
+import com.morningzeng.ktools.ui.view.checkin.EditSiteDialog
 import com.morningzeng.ktools.vm.CheckinViewModel
 
 /**
@@ -44,6 +42,8 @@ fun CheckinView(
     val siteStates by viewModel.siteStates.collectAsState()
     val expandedSiteIds by viewModel.expandedSiteIds.collectAsState()
     val loginLoadState by viewModel.loginLoadState.collectAsState()
+    val isEditMode by viewModel.isEditMode.collectAsState()
+    val editingSite by viewModel.editingSite.collectAsState()
 
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -92,6 +92,13 @@ fun CheckinView(
                         )
                     }
                 },
+                actions = {
+                    if (isEditMode) {
+                        TextButton(onClick = { viewModel.setEditMode(false) }) {
+                            Text(stringResource(R.string.checkin_done))
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 )
@@ -115,42 +122,43 @@ fun CheckinView(
             }
         } else {
             // ===== 站点卡片列表 =====
-            LazyColumn(
+            DraggableCheckinList(
+                sites = sites,
+                siteStates = siteStates,
+                expandedSiteIds = expandedSiteIds,
+                isEditMode = isEditMode,
+                onToggleExpand = { viewModel.toggleExpanded(it) },
+                onCheckin = { viewModel.checkin(it) },
+                onLoginClick = {
+                    loggingInSiteId = it
+                    showLoginDialog = true
+                },
+                onLogout = { viewModel.logout(it) },
+                onCopy = { viewModel.copySite(it) },
+                onEdit = { viewModel.startEdit(it) },
+                onDelete = { viewModel.deleteSite(it) },
+                onReorder = { viewModel.reorderSites(it) },
+                onLongClick = { viewModel.setEditMode(true) },
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
-                contentPadding = PaddingValues(
-                    horizontal = Dimens.spacingMd,
-                    vertical = Dimens.spacingSm
-                ),
-                verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
-            ) {
-                items(
-                    items = sites,
-                    key = { it.id }
-                ) { site ->
-                    val state = siteStates[site.id] ?: return@items
-                    val isExpanded = site.id in expandedSiteIds
-
-                    CheckinSiteCard(
-                        site = site,
-                        state = state,
-                        isExpanded = isExpanded,
-                        onToggleExpand = { viewModel.toggleExpanded(site.id) },
-                        onCheckin = { viewModel.checkin(site.id) },
-                        onLoginClick = {
-                            loggingInSiteId = site.id
-                            showLoginDialog = true
-                        },
-                        onLogout = { viewModel.logout(site.id) },
-                        onCopy = { viewModel.copySite(site) }
-                    )
-                }
-
-                // 底部间距
-                item { Spacer(modifier = Modifier.height(Dimens.spacingBottomBar)) }
-            }
+                    .padding(innerPadding)
+            )
         }
+    }
+
+    // 编辑站点对话框
+    if (editingSite != null) {
+        var name by remember(editingSite) { mutableStateOf(editingSite!!.name) }
+        var baseUrl by remember(editingSite) { mutableStateOf(editingSite!!.baseUrl) }
+        var description by remember(editingSite) { mutableStateOf(editingSite!!.description) }
+
+        EditSiteDialog(
+            initialName = name,
+            initialBaseUrl = baseUrl,
+            initialDescription = description,
+            onDismiss = { viewModel.cancelEdit() },
+            onConfirm = { n, u, d -> viewModel.saveEdit(n, u, d) }
+        )
     }
 
     // 登录对话框

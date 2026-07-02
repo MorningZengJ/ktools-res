@@ -70,11 +70,17 @@ class CheckinRepository @Inject constructor(
         siteDAO.delete(site)
     }
 
+    /** 持久化站点排序顺序 */
+    suspend fun reorderSites(sites: List<CheckinSite>) {
+        sites.forEach { siteDAO.updateSortOrder(it.id, it.sortOrder, it.updatedAt) }
+    }
+
     /** 复制站点及其认证状态，返回新站点 */
     suspend fun copySite(sourceSite: CheckinSite): CheckinSite {
         val sourceAuth = authDAO.getAuthAsync(sourceSite.id)
 
         val newSite = sourceSite.copy(
+            id = 0,
             name = "${sourceSite.name} (副本)",
             sortOrder = sourceSite.sortOrder + 1,
             createdAt = System.currentTimeMillis(),

@@ -42,4 +42,8 @@ interface CheckinSiteDAO {
     /** 删除站点 */
     @Delete
     suspend fun delete(site: CheckinSite)
+
+    /** 更新单个站点的排序权重 */
+    @Query("UPDATE checkin_site SET sort_order = :sortOrder, updated_at = :updatedAt WHERE id = :id")
+    suspend fun updateSortOrder(id: Long, sortOrder: Int, updatedAt: Long = System.currentTimeMillis())
 }

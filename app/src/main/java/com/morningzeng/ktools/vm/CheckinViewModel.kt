@@ -71,6 +71,14 @@ class CheckinViewModel @Inject constructor(
     private val _error = MutableSharedFlow<UiMessage>()
     val error: SharedFlow<UiMessage> = _error.asSharedFlow()
 
+    // ==================== Edit Mode ====================
+
+    private val _isEditMode = MutableStateFlow(false)
+    val isEditMode: StateFlow<Boolean> = _isEditMode.asStateFlow()
+
+    private val _editingSite = MutableStateFlow<CheckinSite?>(null)
+    val editingSite: StateFlow<CheckinSite?> = _editingSite.asStateFlow()
+
     // ==================== Init ====================
 
     init {
@@ -121,11 +129,13 @@ class CheckinViewModel @Inject constructor(
                     val current = _siteStates.value[siteId] ?: SiteCheckinState()
                     _siteStates.value = _siteStates.value + (siteId to current.copy(isLoggedIn = true))
                 }
+
                 is OperationResult.Error -> {
                     _loginLoadState.value = LoadState.FAILED
                     _loggingInSiteId.value = null
                     _error.emit(UiMessage.Resource(R.string.checkin_login_error))
                 }
+
                 is OperationResult.Loading -> {}
             }
         }
@@ -135,7 +145,9 @@ class CheckinViewModel @Inject constructor(
         val month = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM"))
 
         viewModelScope.launch {
-            _siteStates.value = _siteStates.value + (siteId to (_siteStates.value[siteId] ?: SiteCheckinState()).copy(loadState = LoadState.LOADING))
+            _siteStates.value = _siteStates.value + (siteId to (_siteStates.value[siteId] ?: SiteCheckinState()).copy(
+                loadState = LoadState.LOADING
+            ))
             when (val result = repository.getStatus(siteId, month)) {
                 is OperationResult.Success -> {
                     _siteStates.value = _siteStates.value + (siteId to _siteStates.value[siteId]!!.copy(
@@ -147,14 +159,17 @@ class CheckinViewModel @Inject constructor(
                     ))
                     loadBalance(siteId)
                 }
+
                 is OperationResult.Error -> {
-                    _siteStates.value = _siteStates.value + (siteId to _siteStates.value[siteId]!!.copy(loadState = LoadState.FAILED))
+                    _siteStates.value =
+                        _siteStates.value + (siteId to _siteStates.value[siteId]!!.copy(loadState = LoadState.FAILED))
                     if (result.code == 401) {
                         repository.logout(siteId)
                     } else {
                         _error.emit(UiMessage.Raw(result.message))
                     }
                 }
+
                 is OperationResult.Loading -> {}
             }
         }
@@ -168,9 +183,11 @@ class CheckinViewModel @Inject constructor(
                     val current = _siteStates.value[siteId] ?: SiteCheckinState()
                     _siteStates.value = _siteStates.value + (siteId to current.copy(balance = result.data.quota))
                 }
+
                 is OperationResult.Error -> {
                     // 静默处理，不影响其他信息展示
                 }
+
                 is OperationResult.Loading -> {}
             }
         }
@@ -184,12 +201,15 @@ class CheckinViewModel @Inject constructor(
             when (val result = repository.checkin(siteId)) {
                 is OperationResult.Success -> {
                     val rmb = Constants.Checkin.quotaToRmb(result.data.quotaAwarded)
-                    _error.emit(UiMessage.Resource(
-                        R.string.checkin_success_with_reward,
-                        listOf(rmb)
-                    ))
+                    _error.emit(
+                        UiMessage.Resource(
+                            R.string.checkin_success_with_reward,
+                            listOf(rmb)
+                        )
+                    )
                     loadStatus(siteId)
                 }
+
                 is OperationResult.Error -> {
                     _siteStates.value = _siteStates.value + (siteId to current.copy(loadState = LoadState.FAILED))
                     if (result.code == 401) {
@@ -198,6 +218,7 @@ class CheckinViewModel @Inject constructor(
                         _error.emit(UiMessage.Raw(result.message))
                     }
                 }
+
                 is OperationResult.Loading -> {}
             }
         }
@@ -228,6 +249,65 @@ class CheckinViewModel @Inject constructor(
             _expandedSiteIds.value - siteId
         } else {
             _expandedSiteIds.value + siteId
+        }
+    }
+
+    // ==================== Edit Mode ====================
+
+    /** 进入/退出编辑模式 */
+    fun setEditMode(enabled: Boolean) {
+        _isEditMode.value = enabled
+    }
+
+    /** 打开站点编辑对话框 */
+    fun startEdit(site: CheckinSite) {
+        _editingSite.value = site
+    }
+
+    /** 保存站点编辑 */
+    fun saveEdit(name: String, baseUrl: String, description: String) {
+        val site = _editingSite.value ?: return
+        if (name.isBlank() || baseUrl.isBlank()) return
+        viewModelScope.launch {
+            val updated = site.copy(
+                name = name.trim(),
+                baseUrl = baseUrl.trim(),
+                description = description.trim(),
+                updatedAt = System.currentTimeMillis()
+            )
+            repository.upsertSite(updated)
+            _editingSite.value = null
+            _error.emit(UiMessage.Resource(R.string.checkin_site_updated))
+            _isEditMode.value = false
+        }
+    }
+
+    /** 取消编辑 */
+    fun cancelEdit() {
+        _editingSite.value = null
+    }
+
+    /** 删除站点（至少保留一个） */
+    fun deleteSite(site: CheckinSite) {
+        viewModelScope.launch {
+            val currentSites = _sites.value
+            if (currentSites.size <= 1) {
+                _error.emit(UiMessage.Resource(R.string.checkin_delete_last_site_error))
+                return@launch
+            }
+            repository.deleteSite(site)
+            _error.emit(UiMessage.Resource(R.string.checkin_site_deleted))
+        }
+    }
+
+    /** 拖拽排序后持久化新顺序 */
+    fun reorderSites(newSites: List<CheckinSite>) {
+        val withNewOrder = newSites.mapIndexed { index, site ->
+            site.copy(sortOrder = index, updatedAt = System.currentTimeMillis())
+        }
+        _sites.value = withNewOrder
+        viewModelScope.launch {
+            repository.reorderSites(withNewOrder)
         }
     }
 
