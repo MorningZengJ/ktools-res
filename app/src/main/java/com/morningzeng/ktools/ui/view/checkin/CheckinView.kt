@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.LoadState
+import com.morningzeng.ktools.model.entity.CheckinSite
 import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.ui.view.checkin.DraggableCheckinList
@@ -51,6 +52,10 @@ fun CheckinView(
     // 登录对话框本地状态
     var showLoginDialog by remember { mutableStateOf(false) }
     var loggingInSiteId by remember { mutableStateOf<Long?>(null) }
+
+    // 删除确认对话框本地状态
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var siteToDelete by remember { mutableStateOf<CheckinSite?>(null) }
 
     // 错误消息处理
     LaunchedEffect(Unit) {
@@ -136,7 +141,7 @@ fun CheckinView(
                 onLogout = { viewModel.logout(it) },
                 onCopy = { viewModel.copySite(it) },
                 onEdit = { viewModel.startEdit(it) },
-                onDelete = { viewModel.deleteSite(it) },
+                onDelete = { siteToDelete = it; showDeleteConfirm = true },
                 onReorder = { viewModel.reorderSites(it) },
                 onLongClick = { viewModel.setEditMode(true) },
                 modifier = Modifier
@@ -174,6 +179,35 @@ fun CheckinView(
                 viewModel.login(siteId, username, password)
             }
         )
+    }
+
+    // 删除站点确认对话框
+    if (showDeleteConfirm) {
+        val site = siteToDelete
+        if (site != null) {
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirm = false },
+                title = { Text(stringResource(R.string.checkin_delete_title)) },
+                text = { Text(stringResource(R.string.checkin_delete_confirm, site.name)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showDeleteConfirm = false
+                            siteToDelete = null
+                            viewModel.deleteSite(site)
+                        },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        )
+                    ) { Text(stringResource(R.string.checkin_delete_button)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteConfirm = false }) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                }
+            )
+        }
     }
 
 }
