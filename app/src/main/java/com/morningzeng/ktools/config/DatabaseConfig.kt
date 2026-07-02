@@ -330,7 +330,7 @@ abstract class DatabaseConfig : RoomDatabase() {
                 // 2. 插入默认 EB 站点
                 db.execSQL("""
                     INSERT INTO checkin_site (id, name, base_url, description, sort_order, enabled, created_at, updated_at)
-                    VALUES (1, 'EB', 'http://spzz.100101.cn:13000/', 'EB 签到站点', 0, 1, $now, $now)
+                    VALUES (1, 'EB', 'https://spzz.100101.cn:13000/', 'EB 签到站点', 0, 1, $now, $now)
                 """)
 
                 // 3. 重建 checkin_auth 表以支持 site_id 复合主键

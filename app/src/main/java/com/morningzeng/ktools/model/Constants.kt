@@ -111,7 +111,7 @@ object Constants {
      */
     object Checkin {
         /** API 基础地址 */
-        const val BASE_URL = "http://spzz.100101.cn:13000/"
+        const val BASE_URL = "https://spzz.100101.cn:13000/"
 
         /** 千刀点数转换为人民币的除数 */
         const val QUOTA_TO_RMB_DIVISOR = 500000L
