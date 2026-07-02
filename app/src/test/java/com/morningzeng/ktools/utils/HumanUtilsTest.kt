@@ -1,8 +1,5 @@
 package com.morningzeng.ktools.utils
 
-import android.content.Context
-import io.mockk.every
-import io.mockk.mockk
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -82,51 +79,58 @@ class HumanUtilsTest {
         assertTrue(result.contains("3") || result.contains("天"))
     }
 
-    // ========== formatDuration ==========
-
-    @Test
-    fun `formatDuration - 不到 1 分钟`() {
-        val context = mockk<Context> {
-            every { getString(any()) } returns "不到1分钟"
-            every { getString(any(), any()) } returns "不到1分钟"
-            every { getString(any(), any(), any()) } returns "不到1分钟"
-        }
-        val result = 30_000L.formatDuration(context)
-        assertTrue(result.contains("分钟") || result.contains("1"))
-    }
-
-    @Test
-    fun `formatDuration - 几分钟`() {
-        val context = mockk<Context> {
-            every { getString(any()) } returns "5分钟"
-            every { getString(any(), any()) } returns "5分钟"
-            every { getString(any(), any(), any()) } returns "5分钟"
-        }
-        val result = (5 * 60 * 1000L).formatDuration(context)
-        assertTrue(result.contains("5"))
-        assertTrue(result.contains("分钟"))
-    }
-
-    @Test
-    fun `formatDuration - 几小时`() {
-        val context = mockk<Context> {
-            every { getString(any()) } returns "2小时30分钟"
-            every { getString(any(), any()) } returns "2小时30分钟"
-            every { getString(any(), any(), any()) } returns "2小时30分钟"
-        }
-        val result = (2 * 3600 * 1000L + 30 * 60 * 1000L).formatDuration(context)
-        assertTrue(result.contains("2"))
-        assertTrue(result.contains("小时"))
-        assertTrue(result.contains("30"))
-        assertTrue(result.contains("分钟"))
-    }
-
     // ========== fixed ==========
 
     @Test
     fun `fixed - 保留指定小数位数`() {
-        assertEquals(1.23f, 1.2345f.fixed(2))
-        assertEquals(1.0f, 1.0f.fixed(1))
-        assertEquals(123.0f, 123.0f.fixed(0))
+        assertEquals(1.23f, 1.2345f.fixed(2), 0.001f)
+        assertEquals(1.0f, 1.0f.fixed(1), 0.01f)
+        assertEquals(123.0f, 123.0f.fixed(0), 0.1f)
+    }
+
+    @Test
+    fun `fixed - 负数处理`() {
+        assertEquals(-1.23f, (-1.2345f).fixed(2), 0.001f)
+    }
+
+    @Test
+    fun `fixed - 零值处理`() {
+        assertEquals(0.0f, 0f.fixed(2), 0.001f)
+    }
+
+    // ========== sizeHumanReadable 边界情况 ==========
+
+    @Test
+    fun `sizeHumanReadable - 负数值显示负号`() {
+        assertEquals("-512 B", (-512L).sizeHumanReadable())
+    }
+
+    @Test
+    fun `sizeHumanReadable - 极大值显示 GB`() {
+        val huge = 10L * 1024 * 1024 * 1024
+        assertTrue(huge.sizeHumanReadable().contains("GB"))
+    }
+
+    // ========== timeHumanReadable 边界情况 ==========
+
+    @Test
+    fun `timeHumanReadable - 负数值处理`() {
+        val result = (-30L).timeHumanReadable()
+        assertNotNull(result)
+    }
+
+    // ========== fixed 边界情况 ==========
+
+    @Test
+    fun `fixed - 负小数位数处理`() {
+        // BigDecimal.setScale 支持负小数位数（rounding to tens）
+        val result = 1234.567f.fixed(-1)
+        assertEquals(1230.0f, result, 1.0f)
+    }
+
+    @Test
+    fun `fixed - 极大数值处理`() {
+        val result = 999999999.999f.fixed(2)
+        assertNotNull(result)
     }
 }

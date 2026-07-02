@@ -226,12 +226,15 @@ class TagRepositoryTest {
     @Test
     fun `updateTag - updates timestamp`() = runTest {
         val tag = HolidayTag(id = 1, name = "生日", type = TagType.JOYFUL)
+        val now = System.currentTimeMillis()
         coEvery { tagDAO.update(any()) } returns Unit
 
         repository.updateTag(tag)
 
         coVerify {
-            tagDAO.update(match { it.id == 1L && it.updatedAt > 0 })
+            tagDAO.update(match { actual ->
+                actual.id == 1L && actual.updatedAt >= now
+            })
         }
     }
 }

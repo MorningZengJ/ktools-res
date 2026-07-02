@@ -5,6 +5,8 @@ import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.seal.BatchTagState
+import com.morningzeng.ktools.model.seal.BatchTagItem
 import com.morningzeng.ktools.service.CalendarService
 import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
@@ -18,6 +20,7 @@ import io.mockk.impl.annotations.MockK
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.*
 import org.junit.After
 import org.junit.Assert.*
@@ -183,12 +186,15 @@ class HolidayViewModelTest {
 
         // Then
         assertEquals("生日", viewModel.searchQuery.value)
+        // isSearching 是派生状态，通过 first 触发上游 collection 后验证
+        assertTrue(viewModel.isSearching.first { it })
     }
 
     @Test
     fun `isSearching - 无搜索关键词时为 false`() = runTest {
         // Then
-        assertEquals("", viewModel.searchQuery.value)
+        assertTrue(viewModel.searchQuery.value.isBlank())
+        assertFalse(viewModel.isSearching.first { !it })
     }
 
     // ========== 标签筛选测试 ==========
@@ -242,6 +248,14 @@ class HolidayViewModelTest {
 
         // Then
         assertTrue(viewModel.selectedTagIds.value.contains(1L))
+        // isFiltering 是派生状态，通过 first 触发上游 collection 后验证
+        assertTrue(viewModel.isFiltering.first { it })
+    }
+
+    @Test
+    fun `isFiltering - 无筛选时为 false`() = runTest {
+        // Then - 初始值即为 false
+        assertFalse(viewModel.isFiltering.value)
     }
 
     // ========== CRUD 操作测试 ==========
@@ -325,5 +339,90 @@ class HolidayViewModelTest {
         // Then
         assertNotNull(result)
         assertTrue(result.first.isNotBlank())
+    }
+
+    @Test
+    fun `getDescriptionPair - 传入实际标签列表`() = runTest {
+        // Given
+        val holiday = testHolidays[0]
+        val tags = listOf(HolidayTag(id = 1, name = "生日"))
+        coEvery { holidayFilterUseCase.loadHolidayTagsMap(any()) } returns mapOf(holiday.id to tags)
+        every { holidayUseCase.getDescriptionPair(holiday, tags) } returns Pair("6月15日", "距离生日还有30天")
+
+        // When - 重新加载标签映射
+        viewModel.refresh()
+
+        // Then
+        val result = viewModel.getDescriptionPair(holiday)
+        assertEquals("6月15日", result.first)
+        assertEquals("距离生日还有30天", result.second)
+    }
+
+    // ========== 批量标签测试 ==========
+
+    @Test
+    fun `loadBatchTagItems - 加载批量标签关联状态`() = runTest {
+        // Given
+        viewModel.selectAll(listOf(1L, 2L))
+        val allTags = listOf(
+            HolidayTag(id = 1, name = "生日"),
+            HolidayTag(id = 2, name = "纪念日")
+        )
+        coEvery { tagRepository.getAllTagsSync() } returns allTags
+        coEvery { tagRepository.getTagIdsForHoliday(1L) } returns listOf(1L)
+        coEvery { tagRepository.getTagIdsForHoliday(2L) } returns listOf(1L, 2L)
+
+        // When
+        viewModel.loadBatchTagItems()
+
+        // Then
+        val items = viewModel.batchTagItems.value
+        assertEquals(2, items.size)
+        // 两个节假日都有关联标签1，所以标签1状态为 All
+        assertEquals(BatchTagState.All, items.find { it.tag.id == 1L }?.state)
+        // 只有第二个节假日有关联标签2，所以标签2状态为 Partial
+        assertEquals(BatchTagState.Partial, items.find { it.tag.id == 2L }?.state)
+    }
+
+    @Test
+    fun `applyBatchTagChange - 批量关联标签到选中节假日`() = runTest {
+        // Given
+        viewModel.selectAll(listOf(1L, 2L))
+        coEvery { tagRepository.addTagToHolidays(any(), any()) } just runs
+        coEvery { tagRepository.getTagIdsForHoliday(any()) } returns emptyList()
+        coEvery { tagRepository.getAllTagsSync() } returns emptyList()
+
+        // When
+        viewModel.applyBatchTagChange(1L, BatchTagState.All)
+
+        // Then
+        coVerify { tagRepository.addTagToHolidays(listOf(1L, 2L), 1L) }
+    }
+
+    @Test
+    fun `applyBatchTagChange - 批量取消标签关联`() = runTest {
+        // Given
+        viewModel.selectAll(listOf(1L, 2L))
+        coEvery { tagRepository.removeTagFromHolidays(any(), any()) } just runs
+        coEvery { tagRepository.getTagIdsForHoliday(any()) } returns emptyList()
+        coEvery { tagRepository.getAllTagsSync() } returns emptyList()
+
+        // When
+        viewModel.applyBatchTagChange(1L, BatchTagState.None)
+
+        // Then
+        coVerify { tagRepository.removeTagFromHolidays(listOf(1L, 2L), 1L) }
+    }
+
+    @Test
+    fun `applyBatchTagChange - 无选中时不做操作`() = runTest {
+        // Given - 无选中
+        coEvery { tagRepository.addTagToHolidays(any(), any()) } just runs
+
+        // When
+        viewModel.applyBatchTagChange(1L, BatchTagState.All)
+
+        // Then
+        coVerify(exactly = 0) { tagRepository.addTagToHolidays(any(), any()) }
     }
 }

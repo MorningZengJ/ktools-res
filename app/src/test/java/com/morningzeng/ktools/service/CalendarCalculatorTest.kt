@@ -369,4 +369,51 @@ class CalendarCalculatorTest {
         )
         assertEquals(2025, result)
     }
+
+    // ========== calculateDistance null year for CUSTOM ==========
+
+    @Test
+    fun `calculateDistance - null year returns -1 for CUSTOM`() {
+        val result = calculator.calculateDistance(
+            null, 6, 25, CalendarType.SOLAR,
+            RepeatType.CUSTOM, repeatInterval = 10,
+            now = LocalDate.of(2025, 6, 25)
+        )
+        assertEquals(-1, result)
+    }
+
+    // ========== WEEKLY day matching edge cases ==========
+
+    @Test
+    fun `calculateDistance - WEEKLY Sunday returns correct distance`() {
+        // 2025-06-25 is Wednesday, next Sunday is 4 days away
+        val result = calculator.calculateDistance(
+            2025, 6, 25, CalendarType.SOLAR,
+            RepeatType.WEEKLY, dayOfWeek = DayOfWeek.SUNDAY,
+            now = LocalDate.of(2025, 6, 25)
+        )
+        assertEquals(4, result)
+    }
+
+    // ========== Lunar month boundary ==========
+
+    @Test
+    fun `calculateLunarMonthlyDistance - current day past target looks to next month`() {
+        // 如果当前农历日期大于目标日期，应该计算到下个月
+        val result = calculator.calculateDistance(
+            2025, 6, 15, CalendarType.LUNAR,
+            RepeatType.MONTHLY, now = LocalDate.of(2025, 7, 20)
+        )
+        // 7月20日，农历六月十五已过，应返回到下个月农历六月十五的距离
+        assertTrue(result > 0)
+    }
+
+    @Test
+    fun `calculateLunarMonthlyDistance - current day before target returns positive`() {
+        val result = calculator.calculateDistance(
+            2025, 6, 20, CalendarType.LUNAR,
+            RepeatType.MONTHLY, now = LocalDate.of(2025, 6, 10)
+        )
+        assertTrue(result > 0)
+    }
 }

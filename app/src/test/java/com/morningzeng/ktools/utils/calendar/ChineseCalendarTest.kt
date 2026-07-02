@@ -36,12 +36,12 @@ class ChineseCalendarTest {
 
     @Test
     fun `solar to lunar - 2024 Leap Month`() {
-        // 2024年有闰四月
+        // 2024年有闰四月，验证闰年转换不崩溃且日期正确
         val calendar = ChineseCalendar(2024, 5, 26, CalendarType.SOLAR)
         assertEquals(2024, calendar.lunar.year)
         assertNotNull(calendar.lunar)
         assertNotNull(calendar.solar)
-        // 验证转换成功
+        // 验证转换成功：公历5月26日对应农历四月廿七（非闰月）
         assertEquals(2024, calendar.solar.year)
         assertEquals(5, calendar.solar.month)
         assertEquals(26, calendar.solar.day)
@@ -240,11 +240,18 @@ class LunarTest {
  * @since 2025-07-21
  */
 class ChineseFestivalTest {
+    companion object {
+        private const val TEST_YEAR = 2025
+        private val FROM_JAN = LocalDate.of(TEST_YEAR, 1, 15)
+        private val FROM_JAN_1 = LocalDate.of(TEST_YEAR, 1, 1)
+        private val FROM_JUNE = LocalDate.of(TEST_YEAR, 6, 1)
+        private val FROM_APRIL = LocalDate.of(TEST_YEAR, 4, 1)
+    }
 
     @Test
     fun `小年 - 年初查询应返回当年日期`() {
         // 2025年小年是公历1月22日（农历2024年12月23日）
-        val fromDate = LocalDate.of(2025, 1, 15)
+        val fromDate = FROM_JAN
         val result = ChineseFestival.getAllNextOccurrences(fromDate)
         val littleNewYear = result.find { it.festival == ChineseFestival.LITTLE_NEW_YEAR }
 
@@ -257,7 +264,7 @@ class ChineseFestivalTest {
     @Test
     fun `腊八节 - 年初查询应返回当年日期`() {
         // 2025年腊八节是公历1月7日（农历2024年12月8日）
-        val fromDate = LocalDate.of(2025, 1, 1)
+        val fromDate = FROM_JAN_1
         val result = ChineseFestival.getAllNextOccurrences(fromDate)
         val laba = result.find { it.festival == ChineseFestival.LABA_FESTIVAL }
 
@@ -270,7 +277,7 @@ class ChineseFestivalTest {
     @Test
     fun `除夕 - 年初查询应返回当年日期`() {
         // 2025年除夕是公历1月29日（农历2024年12月30日）
-        val fromDate = LocalDate.of(2025, 1, 15)
+        val fromDate = FROM_JAN
         val result = ChineseFestival.getAllNextOccurrences(fromDate)
         val chineseNewYearEve = result.find { it.festival == ChineseFestival.CHINESE_NEW_YEAR_EVE }
 
@@ -283,7 +290,7 @@ class ChineseFestivalTest {
     @Test
     fun `春节 - 年初查询应返回当年日期`() {
         // 2025年春节是公历1月29日
-        val fromDate = LocalDate.of(2025, 1, 15)
+        val fromDate = FROM_JAN
         val result = ChineseFestival.getAllNextOccurrences(fromDate)
         val springFestival = result.find { it.festival == ChineseFestival.SPRING_FESTIVAL }
 
@@ -296,7 +303,7 @@ class ChineseFestivalTest {
     @Test
     fun `中秋节 - 年中查询应返回当年日期`() {
         // 2025年中秋节是公历10月6日
-        val fromDate = LocalDate.of(2025, 6, 1)
+        val fromDate = FROM_JUNE
         val result = ChineseFestival.getAllNextOccurrences(fromDate)
         val midAutumn = result.find { it.festival == ChineseFestival.MID_AUTUMN_FESTIVAL }
 
@@ -309,7 +316,7 @@ class ChineseFestivalTest {
     @Test
     fun `端午节 - 年中查询应返回当年日期`() {
         // 2025年端午节是公历5月31日
-        val fromDate = LocalDate.of(2025, 4, 1)
+        val fromDate = FROM_APRIL
         val result = ChineseFestival.getAllNextOccurrences(fromDate)
         val dragonBoat = result.find { it.festival == ChineseFestival.DRAGON_BOAT_FESTIVAL }
 

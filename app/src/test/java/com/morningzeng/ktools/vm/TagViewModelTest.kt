@@ -143,7 +143,7 @@ class TagViewModelTest {
     @Test
     fun `updateTag - 名称已存在时返回 false`() = runTest {
         // Given
-        coEvery { tagRepository.isTagNameExists("中国节假日", excludeId = 1) } returns true
+        coEvery { tagRepository.isTagNameExists("中国节假日", excludeId = 1L) } returns true
 
         // When
         val result = viewModel.updateTag(testTags[0], "中国节假日", TagType.WARM)
@@ -256,5 +256,43 @@ class TagViewModelTest {
         assertEquals(5, viewModel.getHolidayCount(1))
         assertEquals(3, viewModel.getHolidayCount(2))
         assertEquals(0, viewModel.getHolidayCount(999))
+    }
+
+    // ========== 错误流测试 ==========
+
+    @Test
+    fun `createTag - 名称为空时发射错误消息`() = runTest {
+        // When
+        val result = viewModel.createTag("", TagType.JOYFUL)
+
+        // Then
+        assertNull(result)
+        coVerify(exactly = 0) { tagRepository.createTag(any(), any()) }
+    }
+
+    @Test
+    fun `createTag - 名称已存在时发射错误消息`() = runTest {
+        // Given
+        coEvery { tagRepository.isTagNameExists("生日", any()) } returns true
+
+        // When
+        val result = viewModel.createTag("生日", TagType.JOYFUL)
+
+        // Then
+        assertNull(result)
+        coVerify(exactly = 0) { tagRepository.createTag(any(), any()) }
+    }
+
+    @Test
+    fun `updateTag - 名称已存在时返回 false 且不调用 update`() = runTest {
+        // Given
+        coEvery { tagRepository.isTagNameExists("中国节假日", excludeId = 1L) } returns true
+
+        // When
+        val result = viewModel.updateTag(testTags[0], "中国节假日", TagType.WARM)
+
+        // Then
+        assertFalse(result)
+        coVerify(exactly = 0) { tagRepository.updateTag(any()) }
     }
 }

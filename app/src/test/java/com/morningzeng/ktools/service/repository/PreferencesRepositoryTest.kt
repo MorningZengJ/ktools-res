@@ -3,14 +3,22 @@ package com.morningzeng.ktools.service.repository
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.morningzeng.ktools.enums.ThemeMode
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import java.io.File
@@ -106,5 +114,49 @@ class PreferencesRepositoryTest {
         assertEquals("example.com", result.host)
         assertEquals("service_123", result.serviceId)
         assertEquals("sub_456", result.subscriptionId)
+    }
+
+    // ========== 异常回退测试 ==========
+
+    @Test
+    fun `getThemeMode - DataStore 异常时返回默认值 SYSTEM`() = runTest {
+        // Given — 创建一个收集时立即抛异常的 Flow
+        val badDataStore = mockk<DataStore<Preferences>>()
+        every { badDataStore.data } returns kotlinx.coroutines.flow.flow { throw RuntimeException("DataStore corruption") }
+        val badRepo = PreferencesRepository(badDataStore)
+
+        // When
+        val result = badRepo.getThemeMode()
+
+        // Then — 异常应被 catch 并返回默认值
+        assertEquals(ThemeMode.SYSTEM, result)
+    }
+
+    @Test
+    fun `getShowSolarTerms - DataStore 异常时返回默认值 false`() = runTest {
+        // Given
+        val badDataStore = mockk<DataStore<Preferences>>()
+        every { badDataStore.data } returns kotlinx.coroutines.flow.flow { throw RuntimeException("DataStore corruption") }
+        val badRepo = PreferencesRepository(badDataStore)
+
+        // When
+        val result = badRepo.getShowSolarTerms()
+
+        // Then
+        assertEquals(false, result)
+    }
+
+    @Test
+    fun `getJustMySocksHost - DataStore 异常时返回默认值`() = runTest {
+        // Given
+        val badDataStore = mockk<DataStore<Preferences>>()
+        every { badDataStore.data } returns kotlinx.coroutines.flow.flow { throw RuntimeException("DataStore corruption") }
+        val badRepo = PreferencesRepository(badDataStore)
+
+        // When
+        val result = badRepo.getJustMySocksHost()
+
+        // Then
+        assertEquals("justmysocks6.net", result)
     }
 }

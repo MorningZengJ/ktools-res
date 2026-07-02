@@ -76,6 +76,16 @@ class JustMySocksDTOTest {
         assertTrue(dto.progress() < 0)
     }
 
+    @Test
+    fun `progress with zero total returns Infinity`() {
+        val dto = JustMySocksDTO(
+            total = 0,
+            counter = 500,
+            reset = 1
+        )
+        assertEquals(Float.POSITIVE_INFINITY, dto.progress())
+    }
+
     // ========== total 测试 ==========
 
     @Test
