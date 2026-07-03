@@ -28,6 +28,9 @@
                      android:maxSdkVersion="28"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
+    <!-- 允许安装 APK（Android 8.0+ PackageInstaller Session API 需要） -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- 蓝牙同步权限（Android 12+） -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
                      android:usesPermissionFlags="neverForLocation" />
@@ -67,6 +70,15 @@
                     android:name="android.support.FILE_PROVIDER_PATHS"
                     android:resource="@xml/file_paths"/>
         </provider>
+
+        <!-- APK 安装结果广播接收器 -->
+        <receiver
+                android:name=".receiver.InstallResultReceiver"
+                android:exported="false">
+            <intent-filter>
+                <action android:name="com.morningzeng.ktools.INSTALL_RESULT" />
+            </intent-filter>
+        </receiver>
 
         <activity
                 android:name=".MainActivity"

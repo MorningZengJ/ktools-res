@@ -26,6 +26,8 @@ data class AppInfo(
     val apkSize: Long,
     /** APK 文件路径（发送方本地路径，接收方可忽略） */
     val apkPath: String = "",
+    /** Split APK 文件路径列表（AAB 应用的 config splits，发送方本地路径，接收方可忽略） */
+    val splitPaths: List<String> = emptyList(),
     /** 应用图标 Base64 编码 */
     val iconBase64: String = "",
     /** 是否为系统应用 */

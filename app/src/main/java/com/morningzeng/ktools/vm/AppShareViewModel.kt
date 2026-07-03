@@ -2,8 +2,11 @@ package com.morningzeng.ktools.vm
 
 import android.app.Application
 import android.content.Intent
+import android.util.Log
+import android.os.Environment
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.dto.AppInfo
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
@@ -13,6 +16,7 @@ import com.morningzeng.ktools.model.seal.AppTransferState
 import com.morningzeng.ktools.service.AppInstallerService
 import com.morningzeng.ktools.service.AppScannerService
 import com.morningzeng.ktools.service.AppTransferManager
+import com.morningzeng.ktools.service.InstallPermissionRequiredException
 import com.morningzeng.ktools.service.AppUsageStatsService
 import com.morningzeng.ktools.service.sync.bluetooth.BtHelper
 import com.morningzeng.ktools.utils.UsageStatsPermissionHelper
@@ -44,6 +48,10 @@ class AppShareViewModel @Inject constructor(
     private val btHelper: BtHelper,
     private val usageStatsService: AppUsageStatsService
 ) : AndroidViewModel(application) {
+
+    companion object {
+        private const val TAG = "AppShareViewModel"
+    }
 
     // ==================== 应用列表 ====================
 
@@ -130,6 +138,24 @@ class AppShareViewModel @Inject constructor(
     ) { apps, selected ->
         apps.filter { it.packageName in selected }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** 是否需要引导用户授予"安装未知应用"权限 */
+    private val _installPermissionRequired = MutableStateFlow(false)
+    val installPermissionRequired: StateFlow<Boolean> = _installPermissionRequired.asStateFlow()
+
+    /** 暂存待安装的文件列表，用于权限授权后自动重试 */
+    private var _pendingInstallFiles: List<File> = emptyList()
+
+    /** 待安装标记文件（磁盘持久化，应对进程被系统回收） */
+    private val pendingInstallMarker: File
+        get() = File(apkTransferDir, ".pending_install")
+
+    /** APK 接收目录（Download/KTools，与导入导出保持一致） */
+    private val apkTransferDir: File
+        get() = File(
+            getApplication<Application>().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
+            Constants.AppTransfer.APK_TRANSFER_DIR
+        )
 
     // ==================== 传输 ====================
 
@@ -318,27 +344,114 @@ class AppShareViewModel @Inject constructor(
     fun installReceivedApks() {
         val files = appTransferManager.lastReceivedFiles
         if (files.isEmpty()) return
+        _pendingInstallFiles = files
 
-        viewModelScope.launch {
-            try {
-                appInstallerService.installApks(files)
-            } catch (_: Exception) {
-                // 安装失败由系统安装界面处理
-            }
+        if (!appInstallerService.canInstallPackages()) {
+            pendingInstallMarker.parentFile?.mkdirs()
+            pendingInstallMarker.createNewFile()
+            _installPermissionRequired.value = true
+            return
         }
+        doInstall(files)
     }
 
     /**
      * 安装单个 APK
      */
     fun installSingleApk(file: File) {
+        _pendingInstallFiles = listOf(file)
+
+        if (!appInstallerService.canInstallPackages()) {
+            pendingInstallMarker.parentFile?.mkdirs()
+            pendingInstallMarker.createNewFile()
+            _installPermissionRequired.value = true
+            return
+        }
+        doInstall(listOf(file))
+    }
+
+    /**
+     * 执行安装（内部方法）
+     *
+     * 将接收到的文件按 {pkg}_{ver} 前缀分组（同一前缀 = 同一 App 的 base + splits），
+     * 每组调用 [AppInstallerService.installApkGroup] 写入同一个 PackageInstaller Session。
+     *
+     * 调用前应通过 [AppInstallerService.canInstallPackages] 预检权限。
+     */
+    private fun doInstall(files: List<File>) {
+        appTransferManager.setTransferState(AppTransferState.Installing(files))
+
+        // 按 {pkg}_{ver} 前缀分组，组内按 index 排序（0=base, 1..N=splits）
+        val groups = files
+            .groupBy { it.name.substringBeforeLast("_") }
+            .mapValues { (_, groupFiles) ->
+                groupFiles.sortedBy { f ->
+                    f.name.removeSuffix(".apk").substringAfterLast("_").toIntOrNull() ?: 0
+                }
+            }
+
         viewModelScope.launch {
             try {
-                appInstallerService.installApk(file)
-            } catch (_: Exception) {
-                // 安装失败由系统安装界面处理
+                groups.values.forEach { group ->
+                    appInstallerService.installApkGroup(group)
+                }
+                appTransferManager.resetState()
+                _pendingInstallFiles = emptyList()
+            } catch (e: InstallPermissionRequiredException) {
+                // 理论上不会走到这里（入口已预检），作为安全网
+                Log.w(TAG, "Permission lost mid-install, redirecting to settings")
+                _installPermissionRequired.value = true
+            } catch (e: Exception) {
+                Log.e(TAG, "Install failed", e)
+                _pendingInstallFiles = emptyList()
+                appTransferManager.setTransferState(
+                    AppTransferState.Error(com.morningzeng.ktools.R.string.error_install_failed)
+                )
             }
         }
+    }
+
+    /**
+     * 创建跳转到"安装未知应用"设置的 Intent
+     */
+    fun createInstallPermissionIntent(): Intent {
+        return appInstallerService.createInstallPermissionIntent()
+    }
+
+    /**
+     * 从安装权限设置页返回后调用，检查权限并自动重试安装
+     */
+    fun onReturnFromInstallPermissionSettings() {
+        _installPermissionRequired.value = false
+        pendingInstallMarker.delete()
+        val files = _pendingInstallFiles
+        if (files.isEmpty()) return
+
+        _pendingInstallFiles = emptyList()
+        if (appInstallerService.canInstallPackages()) {
+            doInstall(files)
+        }
+    }
+
+    /**
+     * 检查进程重建后是否有待安装的 APK（磁盘标记文件 + 缓存目录中的 APK）
+     *
+     * 当用户跳转到设置页授权"安装未知应用"时，Android 可能回收应用进程。
+     * 进程重建后通过磁盘上的标记文件恢复安装流程。
+     */
+    fun checkAndRetryPendingInstall() {
+        if (!pendingInstallMarker.exists()) return
+
+        pendingInstallMarker.delete()
+        if (!appInstallerService.canInstallPackages()) return
+
+        val apkFiles = apkTransferDir.listFiles()?.filter {
+            it.name.endsWith(".apk") && it.length() > 0
+        } ?: emptyList()
+        if (apkFiles.isEmpty()) return
+
+        Log.d(TAG, "Found ${apkFiles.size} pending APK(s), resuming install after process restart")
+        doInstall(apkFiles)
     }
 
     // ==================== Tab 切换 ====================

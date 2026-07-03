@@ -120,6 +120,7 @@ fun AppShareView(
     val sortConfig by appShareViewModel.sortConfig.collectAsState()
     val scanState by appShareViewModel.scanState.collectAsState()
     val hasUsagePermission by appShareViewModel.hasUsagePermission.collectAsState()
+    val installPermissionRequired by appShareViewModel.installPermissionRequired.collectAsState()
 
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -190,6 +191,7 @@ fun AppShareView(
     LaunchedEffect(Unit) {
         mainViewModel.modifyTopBarTitle(appShareTitle)
         appShareViewModel.scanApps()
+        appShareViewModel.checkAndRetryPendingInstall()
     }
 
     LaunchedEffect(transferState) {
@@ -206,6 +208,20 @@ fun AppShareView(
         snackbarMessage?.let {
             snackbarHostState.showSnackbar(it)
             snackbarMessage = null
+        }
+    }
+
+    // 安装未知应用权限引导
+    val installPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        appShareViewModel.onReturnFromInstallPermissionSettings()
+    }
+
+    LaunchedEffect(installPermissionRequired) {
+        if (installPermissionRequired) {
+            val intent = appShareViewModel.createInstallPermissionIntent()
+            installPermissionLauncher.launch(intent)
         }
     }
 

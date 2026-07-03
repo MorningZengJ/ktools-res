@@ -1,6 +1,7 @@
 package com.morningzeng.ktools.service
 
 import android.content.Context
+import android.os.Environment
 import android.util.Log
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.Constants
@@ -65,6 +66,13 @@ class AppTransferManager @Inject constructor(
     /** 最近一次接收的文件列表 */
     private var _lastReceivedFiles: List<File> = emptyList()
     val lastReceivedFiles: List<File> get() = _lastReceivedFiles
+
+    /**
+     * 供外部设置传输状态（如安装进度切换）
+     */
+    fun setTransferState(state: AppTransferState) {
+        _transferState.value = state
+    }
 
     private val deviceId: String
         get() = android.provider.Settings.Secure.getString(
@@ -218,7 +226,10 @@ class AppTransferManager @Inject constructor(
                     currentAppName = ""
                 )
 
-                val targetDir = File(context.cacheDir, Constants.AppTransfer.APK_TRANSFER_DIR)
+                val targetDir = File(
+                    context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
+                    Constants.AppTransfer.APK_TRANSFER_DIR
+                )
                 if (targetDir.exists()) {
                     targetDir.listFiles()?.forEach { it.delete() }
                 }

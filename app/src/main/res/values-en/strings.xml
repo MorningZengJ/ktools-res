@@ -669,6 +669,10 @@
     <string name="app_share_system_app">System</string>
     <string name="app_share_bluetooth_slow_hint">Bluetooth is slow for large files, consider using WiFi</string>
 
+    <!-- App Share Install -->
+    <string name="error_install_failed">Installation failed. Please check permission settings.</string>
+    <string name="error_install_no_permission">"Install unknown apps" permission is required. Please grant it in Settings.</string>
+
     <!-- Profile -->
     <string name="nav_profile">Profile</string>
     <string name="profile_title">Profile</string>

@@ -127,7 +127,7 @@ object Constants {
         /** 传输缓冲区大小 */
         const val TRANSFER_BUFFER_SIZE = 8192
 
-        /** APK 临时存储目录 */
-        const val APK_TRANSFER_DIR = "apk_transfer"
+        /** APK 临时存储目录（Download/KTools，与 DataExportService 保持一致） */
+        const val APK_TRANSFER_DIR = "KTools"
     }
 }

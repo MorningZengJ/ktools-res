@@ -133,6 +133,8 @@ class AppScannerService @Inject constructor(
         return try {
             val packageInfo = pm.getPackageInfo(appInfo.packageName, 0)
             val apkFile = java.io.File(appInfo.sourceDir)
+            val splits = appInfo.splitSourceDirs?.toList() ?: emptyList()
+            val totalSize = apkFile.length() + splits.sumOf { java.io.File(it).length() }
             val packageName = appInfo.packageName
 
             AppInfo(
@@ -140,8 +142,9 @@ class AppScannerService @Inject constructor(
                 appName = pm.getApplicationLabel(appInfo).toString(),
                 versionName = packageInfo.versionName ?: "",
                 versionCode = PackageInfoCompat.getLongVersionCode(packageInfo),
-                apkSize = apkFile.length(),
+                apkSize = totalSize,
                 apkPath = appInfo.sourceDir,
+                splitPaths = splits,
                 iconBase64 = encodeIcon(pm.getApplicationIcon(appInfo)),
                 isSystemApp = isSystemApp(appInfo),
                 firstInstallTime = packageInfo.firstInstallTime,

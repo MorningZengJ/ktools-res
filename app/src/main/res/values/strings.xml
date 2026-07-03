@@ -667,6 +667,10 @@
     <string name="app_share_usage_today">今日: %s</string>
     <string name="app_share_usage_weekly">本周: %s</string>
 
+    <!-- App Share Install -->
+    <string name="error_install_failed">安装失败，请检查权限设置</string>
+    <string name="error_install_no_permission">需要"安装未知应用"权限，请在设置中授权</string>
+
     <!-- Profile -->
     <string name="nav_profile">个人信息</string>
     <string name="profile_title">个人信息</string>

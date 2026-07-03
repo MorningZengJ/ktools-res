@@ -44,6 +44,14 @@ class AppTransferConnection(
     }
 
     /**
+     * 发送 Int (4 bytes, big-endian)
+     */
+    private fun writeInt(value: Int) {
+        val buffer = ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(value).array()
+        output.write(buffer)
+    }
+
+    /**
      * 发送 Long (8 bytes, big-endian)
      */
     private fun writeLong(value: Long) {
@@ -79,30 +87,35 @@ class AppTransferConnection(
         output.write(payload)
         output.flush()
 
-        // 2. 逐个发送 APK 文件
+        // 2. 逐个发送 APK 文件（含 split APK）
         val totalSize = apps.sumOf { it.apkSize }
         var sentTotal = 0L
 
         for (app in apps) {
-            val file = File(app.apkPath)
-            if (!file.exists()) {
-                writeLong(0L)
-                output.flush()
-                continue
-            }
+            val allPaths = listOf(app.apkPath) + app.splitPaths
+            writeInt(app.splitPaths.size)
 
-            writeLong(file.length())
-
-            file.inputStream().use { fis ->
-                val buffer = ByteArray(BUFFER_SIZE)
-                var bytesRead: Int
-                while (fis.read(buffer).also { bytesRead = it } != -1) {
-                    output.write(buffer, 0, bytesRead)
-                    sentTotal += bytesRead
-                    onProgress(app.appName, sentTotal, totalSize)
+            for (path in allPaths) {
+                val file = File(path)
+                if (!file.exists()) {
+                    writeLong(0L)
+                    output.flush()
+                    continue
                 }
+
+                writeLong(file.length())
+
+                file.inputStream().use { fis ->
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    var bytesRead: Int
+                    while (fis.read(buffer).also { bytesRead = it } != -1) {
+                        output.write(buffer, 0, bytesRead)
+                        sentTotal += bytesRead
+                        onProgress(app.appName, sentTotal, totalSize)
+                    }
+                }
+                output.flush()
             }
-            output.flush()
         }
 
         // 3. 发送结束标记
@@ -157,33 +170,49 @@ class AppTransferConnection(
             targetDir.mkdirs()
         }
 
-        // 3. 逐个接收文件
+        // 3. 逐个接收文件（含 split APK）
         val totalSize = request.apps.sumOf { it.apkSize }
         var receivedTotal = 0L
         val receivedFiles = mutableListOf<File>()
 
         for (expectedApp in request.apps) {
-            val fileSize = readLong()
-            if (fileSize == 0L) continue
+            val splitCount = readInt()
+            val totalFiles = 1 + splitCount
 
-            val targetFile = File(targetDir, "${expectedApp.packageName}_${expectedApp.versionCode}.apk")
-            targetFile.outputStream().use { fos ->
-                var remaining = fileSize
-                val buffer = ByteArray(BUFFER_SIZE)
-                while (remaining > 0) {
-                    val toRead = minOf(buffer.size.toLong(), remaining).toInt()
-                    val read = input.read(buffer, 0, toRead)
-                    if (read == -1) throw IOException("Connection interrupted, file reception incomplete")
-                    fos.write(buffer, 0, read)
-                    remaining -= read
-                    receivedTotal += read
-                    onProgress(expectedApp.appName, receivedTotal, totalSize)
+            for (i in 0 until totalFiles) {
+                val fileSize = readLong()
+                if (fileSize == 0L) continue
+
+                val targetFile = File(targetDir,
+                    "${expectedApp.packageName}_${expectedApp.versionCode}_$i.apk")
+                targetFile.outputStream().use { fos ->
+                    var remaining = fileSize
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    while (remaining > 0) {
+                        val toRead = minOf(buffer.size.toLong(), remaining).toInt()
+                        val read = input.read(buffer, 0, toRead)
+                        if (read == -1) throw IOException("Connection interrupted, file reception incomplete")
+                        fos.write(buffer, 0, read)
+                        remaining -= read
+                        receivedTotal += read
+                        onProgress(expectedApp.appName, receivedTotal, totalSize)
+                    }
                 }
+                receivedFiles.add(targetFile)
             }
-            receivedFiles.add(targetFile)
         }
 
         return request to receivedFiles
+    }
+
+    /**
+     * 读取 Int (4 bytes, big-endian)
+     */
+    private fun readInt(): Int {
+        val buffer = ByteArray(4)
+        val read = ProtocolIO.readFully(input, buffer)
+        if (read != 4) throw IOException("Failed to read Int: expected 4 bytes, got $read")
+        return ByteBuffer.wrap(buffer).order(ByteOrder.BIG_ENDIAN).int
     }
 
     /**
