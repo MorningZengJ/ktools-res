@@ -6,7 +6,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.R
-import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.model.entity.Holiday
@@ -15,9 +14,6 @@ import com.morningzeng.ktools.service.CalendarService
 import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
-import com.morningzeng.ktools.utils.calendar.ChineseFestival
-import com.morningzeng.ktools.utils.calendar.SolarTermCalculator
-import java.time.LocalDate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -101,7 +97,7 @@ class TagHolidayListViewModel @Inject constructor(
     /**
      * 加载该标签关联的节假日列表
      *
-     * 合并数据库中真实节假日和 DataStore 中虚拟节假日的关联。
+     * 从数据库加载真实节假日，根据标签配置决定是否追加虚拟节假日（节气、中国节日）。
      */
     fun loadHolidays() {
         viewModelScope.launch {
@@ -112,36 +108,12 @@ class TagHolidayListViewModel @Inject constructor(
                 // 检查该标签是否关联了虚拟节假日
                 val solarTermTagIds = preferencesRepository.getSolarTermTagIds()
                 val chineseFestivalTagIds = preferencesRepository.getChineseFestivalTagIds()
-                val today = LocalDate.now()
 
                 if (tagId in solarTermTagIds) {
-                    holidayList.addAll(
-                        SolarTermCalculator.getAllNextOccurrences(today).map { termDate ->
-                            Holiday(
-                                id = -(termDate.term.ordinal.toLong() + Constants.VirtualHolidayIds.SOLAR_TERM_ID_OFFSET),
-                                title = getApplication<Application>().getString(termDate.term.nameResId),
-                                year = null,
-                                month = termDate.date.monthValue,
-                                day = termDate.date.dayOfMonth,
-                                calendarType = CalendarType.SOLAR
-                            )
-                        }
-                    )
+                    holidayList.addAll(holidayRepository.buildSolarTermHolidays())
                 }
-
                 if (tagId in chineseFestivalTagIds) {
-                    holidayList.addAll(
-                        ChineseFestival.getAllNextOccurrences(today).map { festivalDate ->
-                            Holiday(
-                                id = -(festivalDate.festival.ordinal.toLong() + Constants.VirtualHolidayIds.FESTIVAL_ID_OFFSET),
-                                title = getApplication<Application>().getString(festivalDate.festival.nameResId),
-                                year = null,
-                                month = festivalDate.date.monthValue,
-                                day = festivalDate.date.dayOfMonth,
-                                calendarType = CalendarType.SOLAR
-                            )
-                        }
-                    )
+                    holidayList.addAll(holidayRepository.buildChineseFestivalHolidays())
                 }
 
                 // 按距离排序

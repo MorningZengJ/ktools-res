@@ -30,6 +30,105 @@ class HolidayDescriptionBuilder @Inject constructor(
     private val calculator: CalendarCalculator
 ) {
 
+    // ==================== 情境文案资源映射 ====================
+
+    /**
+     * 每个 TagType 对应的 6 个情境文案资源 ID
+     */
+    private data class TagContextResIds(
+        @androidx.annotation.StringRes val today: Int,
+        @androidx.annotation.StringRes val tomorrow: Int,
+        @androidx.annotation.StringRes val days3: Int,
+        @androidx.annotation.StringRes val days7: Int,
+        @androidx.annotation.StringRes val days30: Int,
+        @androidx.annotation.StringRes val default: Int,
+    )
+
+    private val tagContextResIdsMap: Map<TagType, TagContextResIds> = mapOf(
+        TagType.JOYFUL to TagContextResIds(
+            R.string.context_joyful_today,
+            R.string.context_joyful_tomorrow,
+            R.string.context_joyful_3days,
+            R.string.context_joyful_7days,
+            R.string.context_joyful_30days,
+            R.string.context_joyful_default,
+        ),
+        TagType.SOLEMN to TagContextResIds(
+            R.string.context_solemn_today,
+            R.string.context_solemn_tomorrow,
+            R.string.context_solemn_3days,
+            R.string.context_solemn_7days,
+            R.string.context_solemn_30days,
+            R.string.context_solemn_default,
+        ),
+        TagType.SORROWFUL to TagContextResIds(
+            R.string.context_sorrowful_today,
+            R.string.context_sorrowful_tomorrow,
+            R.string.context_sorrowful_3days,
+            R.string.context_sorrowful_7days,
+            R.string.context_sorrowful_30days,
+            R.string.context_sorrowful_default,
+        ),
+        TagType.WARM to TagContextResIds(
+            R.string.context_warm_today,
+            R.string.context_warm_tomorrow,
+            R.string.context_warm_3days,
+            R.string.context_warm_7days,
+            R.string.context_warm_30days,
+            R.string.context_warm_default,
+        ),
+        TagType.GRATEFUL to TagContextResIds(
+            R.string.context_grateful_today,
+            R.string.context_grateful_tomorrow,
+            R.string.context_grateful_3days,
+            R.string.context_grateful_7days,
+            R.string.context_grateful_30days,
+            R.string.context_grateful_default,
+        ),
+        TagType.ROMANTIC to TagContextResIds(
+            R.string.context_romantic_today,
+            R.string.context_romantic_tomorrow,
+            R.string.context_romantic_3days,
+            R.string.context_romantic_7days,
+            R.string.context_romantic_30days,
+            R.string.context_romantic_default,
+        ),
+        TagType.DIGNIFIED to TagContextResIds(
+            R.string.context_dignified_today,
+            R.string.context_dignified_tomorrow,
+            R.string.context_dignified_3days,
+            R.string.context_dignified_7days,
+            R.string.context_dignified_30days,
+            R.string.context_dignified_default,
+        ),
+        TagType.RELAXED to TagContextResIds(
+            R.string.context_relaxed_today,
+            R.string.context_relaxed_tomorrow,
+            R.string.context_relaxed_3days,
+            R.string.context_relaxed_7days,
+            R.string.context_relaxed_30days,
+            R.string.context_relaxed_default,
+        ),
+        TagType.NOSTALGIC to TagContextResIds(
+            R.string.context_nostalgic_today,
+            R.string.context_nostalgic_tomorrow,
+            R.string.context_nostalgic_3days,
+            R.string.context_nostalgic_7days,
+            R.string.context_nostalgic_30days,
+            R.string.context_nostalgic_default,
+        ),
+        TagType.ANTICIPATING to TagContextResIds(
+            R.string.context_anticipating_today,
+            R.string.context_anticipating_tomorrow,
+            R.string.context_anticipating_3days,
+            R.string.context_anticipating_7days,
+            R.string.context_anticipating_30days,
+            R.string.context_anticipating_default,
+        ),
+    )
+
+    // ==================== 公开方法 ====================
+
     /**
      * 获取描述（无 Context 版本，仅用于日志等非 UI 场景）
      */
@@ -221,21 +320,17 @@ class HolidayDescriptionBuilder @Inject constructor(
     ): String {
         val primaryType = tags.firstOrNull()?.type
             ?: return buildDefaultContext(distance)
-        return when (primaryType) {
-            TagType.JOYFUL -> buildJoyfulContext(distance)
-            TagType.SOLEMN -> buildSolemnContext(distance)
-            TagType.SORROWFUL -> buildSorrowfulContext(distance)
-            TagType.WARM -> buildWarmContext(distance)
-            TagType.GRATEFUL -> buildGratefulContext(distance)
-            TagType.ROMANTIC -> buildRomanticContext(distance)
-            TagType.DIGNIFIED -> buildDignifiedContext(distance)
-            TagType.RELAXED -> buildRelaxedContext(distance)
-            TagType.NOSTALGIC -> buildNostalgicContext(distance)
-            TagType.ANTICIPATING -> buildAnticipatingContext(distance)
+        val resIds = tagContextResIdsMap[primaryType]
+            ?: return buildDefaultContext(distance)
+        return when (distance) {
+            0 -> context.getString(resIds.today, primaryType.emoji)
+            1 -> context.getString(resIds.tomorrow, primaryType.emoji)
+            in 2..3 -> context.getString(resIds.days3, primaryType.emoji, distance)
+            in 4..7 -> context.getString(resIds.days7, primaryType.emoji, distance)
+            in 8..30 -> context.getString(resIds.days30, primaryType.emoji, distance)
+            else -> context.getString(resIds.default, primaryType.emoji, distance)
         }
     }
-
-    // ==================== 情绪化文案构建器 ====================
 
     private fun buildDefaultContext(distance: Int): String {
         return when (distance) {
@@ -244,126 +339,6 @@ class HolidayDescriptionBuilder @Inject constructor(
             in 2..7 -> context.getString(R.string.context_default_3days, distance)
             in 8..30 -> context.getString(R.string.context_default_30days, distance)
             else -> context.getString(R.string.context_default_default, distance)
-        }
-    }
-
-    private fun buildJoyfulContext(distance: Int): String {
-        val emoji = TagType.JOYFUL.emoji
-        return when (distance) {
-            0 -> context.getString(R.string.context_joyful_today, emoji)
-            1 -> context.getString(R.string.context_joyful_tomorrow, emoji)
-            in 2..3 -> context.getString(R.string.context_joyful_3days, emoji, distance)
-            in 4..7 -> context.getString(R.string.context_joyful_7days, emoji, distance)
-            in 8..30 -> context.getString(R.string.context_joyful_30days, emoji, distance)
-            else -> context.getString(R.string.context_joyful_default, emoji, distance)
-        }
-    }
-
-    private fun buildSolemnContext(distance: Int): String {
-        val emoji = TagType.SOLEMN.emoji
-        return when (distance) {
-            0 -> context.getString(R.string.context_solemn_today, emoji)
-            1 -> context.getString(R.string.context_solemn_tomorrow, emoji)
-            in 2..3 -> context.getString(R.string.context_solemn_3days, emoji, distance)
-            in 4..7 -> context.getString(R.string.context_solemn_7days, emoji, distance)
-            in 8..30 -> context.getString(R.string.context_solemn_30days, emoji, distance)
-            else -> context.getString(R.string.context_solemn_default, emoji, distance)
-        }
-    }
-
-    private fun buildSorrowfulContext(distance: Int): String {
-        val emoji = TagType.SORROWFUL.emoji
-        return when (distance) {
-            0 -> context.getString(R.string.context_sorrowful_today, emoji)
-            1 -> context.getString(R.string.context_sorrowful_tomorrow, emoji)
-            in 2..3 -> context.getString(R.string.context_sorrowful_3days, emoji, distance)
-            in 4..7 -> context.getString(R.string.context_sorrowful_7days, emoji, distance)
-            in 8..30 -> context.getString(R.string.context_sorrowful_30days, emoji, distance)
-            else -> context.getString(R.string.context_sorrowful_default, emoji, distance)
-        }
-    }
-
-    private fun buildWarmContext(distance: Int): String {
-        val emoji = TagType.WARM.emoji
-        return when (distance) {
-            0 -> context.getString(R.string.context_warm_today, emoji)
-            1 -> context.getString(R.string.context_warm_tomorrow, emoji)
-            in 2..3 -> context.getString(R.string.context_warm_3days, emoji, distance)
-            in 4..7 -> context.getString(R.string.context_warm_7days, emoji, distance)
-            in 8..30 -> context.getString(R.string.context_warm_30days, emoji, distance)
-            else -> context.getString(R.string.context_warm_default, emoji, distance)
-        }
-    }
-
-    private fun buildGratefulContext(distance: Int): String {
-        val emoji = TagType.GRATEFUL.emoji
-        return when (distance) {
-            0 -> context.getString(R.string.context_grateful_today, emoji)
-            1 -> context.getString(R.string.context_grateful_tomorrow, emoji)
-            in 2..3 -> context.getString(R.string.context_grateful_3days, emoji, distance)
-            in 4..7 -> context.getString(R.string.context_grateful_7days, emoji, distance)
-            in 8..30 -> context.getString(R.string.context_grateful_30days, emoji, distance)
-            else -> context.getString(R.string.context_grateful_default, emoji, distance)
-        }
-    }
-
-    private fun buildRomanticContext(distance: Int): String {
-        val emoji = TagType.ROMANTIC.emoji
-        return when (distance) {
-            0 -> context.getString(R.string.context_romantic_today, emoji)
-            1 -> context.getString(R.string.context_romantic_tomorrow, emoji)
-            in 2..3 -> context.getString(R.string.context_romantic_3days, emoji, distance)
-            in 4..7 -> context.getString(R.string.context_romantic_7days, emoji, distance)
-            in 8..30 -> context.getString(R.string.context_romantic_30days, emoji, distance)
-            else -> context.getString(R.string.context_romantic_default, emoji, distance)
-        }
-    }
-
-    private fun buildDignifiedContext(distance: Int): String {
-        val emoji = TagType.DIGNIFIED.emoji
-        return when (distance) {
-            0 -> context.getString(R.string.context_dignified_today, emoji)
-            1 -> context.getString(R.string.context_dignified_tomorrow, emoji)
-            in 2..3 -> context.getString(R.string.context_dignified_3days, emoji, distance)
-            in 4..7 -> context.getString(R.string.context_dignified_7days, emoji, distance)
-            in 8..30 -> context.getString(R.string.context_dignified_30days, emoji, distance)
-            else -> context.getString(R.string.context_dignified_default, emoji, distance)
-        }
-    }
-
-    private fun buildRelaxedContext(distance: Int): String {
-        val emoji = TagType.RELAXED.emoji
-        return when (distance) {
-            0 -> context.getString(R.string.context_relaxed_today, emoji)
-            1 -> context.getString(R.string.context_relaxed_tomorrow, emoji)
-            in 2..3 -> context.getString(R.string.context_relaxed_3days, emoji, distance)
-            in 4..7 -> context.getString(R.string.context_relaxed_7days, emoji, distance)
-            in 8..30 -> context.getString(R.string.context_relaxed_30days, emoji, distance)
-            else -> context.getString(R.string.context_relaxed_default, emoji, distance)
-        }
-    }
-
-    private fun buildNostalgicContext(distance: Int): String {
-        val emoji = TagType.NOSTALGIC.emoji
-        return when (distance) {
-            0 -> context.getString(R.string.context_nostalgic_today, emoji)
-            1 -> context.getString(R.string.context_nostalgic_tomorrow, emoji)
-            in 2..3 -> context.getString(R.string.context_nostalgic_3days, emoji, distance)
-            in 4..7 -> context.getString(R.string.context_nostalgic_7days, emoji, distance)
-            in 8..30 -> context.getString(R.string.context_nostalgic_30days, emoji, distance)
-            else -> context.getString(R.string.context_nostalgic_default, emoji, distance)
-        }
-    }
-
-    private fun buildAnticipatingContext(distance: Int): String {
-        val emoji = TagType.ANTICIPATING.emoji
-        return when (distance) {
-            0 -> context.getString(R.string.context_anticipating_today, emoji)
-            1 -> context.getString(R.string.context_anticipating_tomorrow, emoji)
-            in 2..3 -> context.getString(R.string.context_anticipating_3days, emoji, distance)
-            in 4..7 -> context.getString(R.string.context_anticipating_7days, emoji, distance)
-            in 8..30 -> context.getString(R.string.context_anticipating_30days, emoji, distance)
-            else -> context.getString(R.string.context_anticipating_default, emoji, distance)
         }
     }
 }

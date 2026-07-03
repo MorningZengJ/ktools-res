@@ -43,6 +43,8 @@ class HolidayRepository @Inject constructor(
     private val calendarService: CalendarService
 ) {
 
+    // ==================== 基础数据访问 ====================
+
     /**
      * 获取所有节假日（数据库）
      */
@@ -55,11 +57,10 @@ class HolidayRepository @Inject constructor(
     fun getHolidaysWithVirtual(): Flow<List<Holiday>> {
         return combine(
             holidayDAO.getAll(),
-            dataStore.data,
             dataStore.data
-        ) { holidays, prefs1, prefs2 ->
-            val showSolarTerms = prefs1[Constants.Settings.showSolarTermsKey] ?: false
-            val showChineseFestivals = prefs2[Constants.Settings.showChineseFestivalsKey] ?: false
+        ) { holidays, prefs ->
+            val showSolarTerms = prefs[Constants.Settings.showSolarTermsKey] ?: false
+            val showChineseFestivals = prefs[Constants.Settings.showChineseFestivalsKey] ?: false
 
             val allHolidays = holidays.toMutableList()
 
@@ -171,6 +172,8 @@ class HolidayRepository @Inject constructor(
         return commonHolidayIds.mapNotNull { holidayDAO.get(it) }
     }
 
+    // ==================== 报表数据 ====================
+
     /**
      * 获取全量报表数据
      */
@@ -184,22 +187,7 @@ class HolidayRepository @Inject constructor(
 
         // 全年时间线：获取所有有日期的节假日，计算距今距离
         val holidaysWithDate = holidayDAO.getAllWithDate()
-        val yearlyTimeline = holidaysWithDate
-            .map { holiday ->
-                val distance = calendarService.calculateDistance(
-                    holiday.year, holiday.month, holiday.day,
-                    holiday.calendarType, holiday.repeatType,
-                    holiday.repeatInterval, holiday.dayOfWeek,
-                    holiday.repeatCount
-                )
-                val tags = getTagsForHoliday(holiday.id)
-                val dateLine = calendarService.toDateString(
-                    holiday.year, holiday.month, holiday.day,
-                    holiday.calendarType
-                )
-                HolidayDistance(holiday, tags, distance, dateLine)
-            }
-            .sortedBy { it.distance }
+        val yearlyTimeline = buildYearlyTimeline(holidaysWithDate)
 
         return HolidayReportData(
             totalCount = totalCount,
@@ -224,8 +212,7 @@ class HolidayRepository @Inject constructor(
         }
         val filteredHolidayIds = holidayIdSets.reduce { acc, set -> acc.intersect(set) }
 
-        val allHolidays = holidayDAO.getAllSync()
-        val filteredHolidays = allHolidays.filter { it.id in filteredHolidayIds }
+        val filteredHolidays = holidayDAO.getAllSync().filter { it.id in filteredHolidayIds }
 
         val totalCount = filteredHolidays.size
         val monthDistribution = filteredHolidays
@@ -246,7 +233,6 @@ class HolidayRepository @Inject constructor(
         val tagIdsInFilter = filteredRelations.map { it.tagId }.distinct()
         val tagCount = tagIdsInFilter.size
 
-        // 按 TagType 分组计数
         val emotionSpectrum = filteredRelations
             .groupBy { it.tagId }
             .flatMap { (tagId, _) ->
@@ -257,7 +243,34 @@ class HolidayRepository @Inject constructor(
             .map { (type, list) -> TagTypeCount(type, list.size) }
 
         // 全年时间线
-        val yearlyTimeline = filteredHolidays
+        val yearlyTimeline = buildYearlyTimeline(filteredHolidays)
+
+        return HolidayReportData(
+            totalCount = totalCount,
+            tagCount = tagCount,
+            monthDistribution = monthDistribution,
+            calendarTypeDistribution = calendarTypeDistribution,
+            repeatTypeDistribution = repeatTypeDistribution,
+            emotionSpectrum = emotionSpectrum,
+            yearlyTimeline = yearlyTimeline,
+        )
+    }
+
+    // ==================== 标签辅助方法 ====================
+
+    /**
+     * 获取指定节假日关联的标签列表
+     */
+    private suspend fun getTagsForHoliday(holidayId: Long): List<HolidayTag> {
+        val tagIds = relationDAO.getTagIdsByHolidayId(holidayId)
+        return tagIds.mapNotNull { tagDAO.get(it) }
+    }
+
+    /**
+     * 构建全年时间线（通用逻辑）
+     */
+    private suspend fun buildYearlyTimeline(holidays: List<Holiday>): List<HolidayDistance> {
+        return holidays
             .filter { it.month != null && it.day != null }
             .map { holiday ->
                 val distance = calendarService.calculateDistance(
@@ -274,30 +287,14 @@ class HolidayRepository @Inject constructor(
                 HolidayDistance(holiday, tags, distance, dateLine)
             }
             .sortedBy { it.distance }
-
-        return HolidayReportData(
-            totalCount = totalCount,
-            tagCount = tagCount,
-            monthDistribution = monthDistribution,
-            calendarTypeDistribution = calendarTypeDistribution,
-            repeatTypeDistribution = repeatTypeDistribution,
-            emotionSpectrum = emotionSpectrum,
-            yearlyTimeline = yearlyTimeline,
-        )
     }
 
-    /**
-     * 获取指定节假日关联的标签列表
-     */
-    private suspend fun getTagsForHoliday(holidayId: Long): List<HolidayTag> {
-        val tagIds = relationDAO.getTagIdsByHolidayId(holidayId)
-        return tagIds.mapNotNull { tagDAO.get(it) }
-    }
+    // ==================== 虚拟节假日构建 ====================
 
     /**
      * 构建24节气虚拟节假日列表
      */
-    private fun buildSolarTermHolidays(): List<Holiday> {
+    fun buildSolarTermHolidays(): List<Holiday> {
         val today = LocalDate.now()
         return SolarTermCalculator.getAllNextOccurrences(today).map { termDate ->
             Holiday(
@@ -314,7 +311,7 @@ class HolidayRepository @Inject constructor(
     /**
      * 构建中国节日虚拟节假日列表
      */
-    private fun buildChineseFestivalHolidays(): List<Holiday> {
+    fun buildChineseFestivalHolidays(): List<Holiday> {
         val today = LocalDate.now()
         return ChineseFestival.getAllNextOccurrences(today).map { festivalDate ->
             Holiday(

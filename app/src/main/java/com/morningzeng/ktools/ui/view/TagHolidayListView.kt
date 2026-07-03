@@ -23,7 +23,7 @@ import com.morningzeng.ktools.ui.compose.TagSelectionDialog
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.ui.view.tag.BatchActionBar
-import com.morningzeng.ktools.ui.view.tag.TagHolidayCardContent
+import com.morningzeng.ktools.ui.view.holiday.HolidayCardContent
 import com.morningzeng.ktools.ui.view.tag.TagInfoHeader
 import com.morningzeng.ktools.vm.TagHolidayListViewModel
 import kotlinx.coroutines.launch
@@ -167,13 +167,14 @@ fun TagHolidayListView(
                                     val tags = holidayTagsMap[holiday.id] ?: emptyList()
                                     val distance = viewModel.calculateDistance(holiday)
                                     val (dateLine, secondaryDateLine, contextLine) = viewModel.getDescriptionPair(holiday)
-                                    TagHolidayCardContent(
+                                    HolidayCardContent(
                                         holiday = holiday,
                                         tags = tags,
                                         distance = distance,
                                         dateLine = dateLine,
                                         secondaryDateLine = secondaryDateLine,
-                                        contextLine = contextLine
+                                        contextLine = contextLine,
+                                        showTagIcon = false
                                     )
                                 }
                             }

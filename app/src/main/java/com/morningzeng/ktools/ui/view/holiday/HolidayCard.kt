@@ -36,6 +36,7 @@ import com.morningzeng.ktools.ui.theme.*
  * @param contextLine 情境行文案
  * @param distance 距离天数（-1 表示已用尽）
  * @param modifier Modifier
+ * @param showTagIcon 是否显示左侧标签图标（TagHolidayList 场景设为 false）
  *
  * @author Morning Zeng
  * @since 2025-07-22
@@ -48,6 +49,7 @@ fun HolidayCardContent(
     secondaryDateLine: String,
     contextLine: String,
     distance: Int,
+    showTagIcon: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -65,24 +67,26 @@ fun HolidayCardContent(
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 标签图标
-        val primaryTagColor = tags.firstOrNull()?.let { Color(it.effectiveColor) }
-        Box(
-            modifier = Modifier
-                .size(Dimens.avatarSize)
-                .clip(RoundedCornerShape(Dimens.radiusMd))
-                .background(primaryTagColor?.copy(alpha = 0.15f) ?: MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = getTagIcon(tags),
-                contentDescription = getTagDescription(tags),
-                tint = primaryTagColor ?: MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(Dimens.iconLg)
-            )
-        }
+        // 标签图标（可选）
+        if (showTagIcon) {
+            val primaryTagColor = tags.firstOrNull()?.let { Color(it.effectiveColor) }
+            Box(
+                modifier = Modifier
+                    .size(Dimens.avatarSize)
+                    .clip(RoundedCornerShape(Dimens.radiusMd))
+                    .background(primaryTagColor?.copy(alpha = 0.15f) ?: MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = getTagIcon(tags),
+                    contentDescription = getTagDescription(tags),
+                    tint = primaryTagColor ?: MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(Dimens.iconLg)
+                )
+            }
 
-        Spacer(modifier = Modifier.width(Dimens.spacingMd))
+            Spacer(modifier = Modifier.width(Dimens.spacingMd))
+        }
 
         // 文字内容（双行）
         Column(
