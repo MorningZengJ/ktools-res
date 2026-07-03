@@ -162,9 +162,9 @@ class HolidayUseCase @Inject constructor(
      *
      * @param holiday 节假日实体
      * @param tags 关联的标签列表
-     * @return Pair<第一行日期, 第二行情境文案>
+     * @return Triple<主日期, 副日期, 情境文案>
      */
-    fun getDescriptionPair(holiday: Holiday, tags: List<HolidayTag>): Pair<String, String> {
+    fun getDescriptionPair(holiday: Holiday, tags: List<HolidayTag>): Triple<String, String, String> {
         return calendarService.getDescriptionPair(
             holiday.title,
             holiday.year,

@@ -91,7 +91,7 @@ class CalendarService @Inject constructor(
         repeatInterval: Int? = null,
         dayOfWeek: DayOfWeek? = null,
         repeatCount: Int? = null
-    ): Pair<String, String> = descriptionBuilder.getDescriptionPair(title, year, month, day, tags, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount)
+    ): Triple<String, String, String> = descriptionBuilder.getDescriptionPair(title, year, month, day, tags, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount)
 
     fun getNotificationEmoji(tags: List<HolidayTag>): String =
         descriptionBuilder.getNotificationEmoji(tags)

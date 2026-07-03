@@ -75,6 +75,7 @@ fun SwipeItem(
     holiday: Holiday,
     tags: List<HolidayTag>,
     dateLine: String,
+    secondaryDateLine: String,
     contextLine: String,
     distance: Int,
     onDelete: (Holiday) -> Unit,
@@ -160,6 +161,7 @@ fun SwipeItem(
             holiday = holiday,
             tags = tags,
             dateLine = dateLine,
+            secondaryDateLine = secondaryDateLine,
             contextLine = contextLine,
             distance = distance,
             modifier = Modifier
@@ -203,6 +205,7 @@ fun VirtualHolidayItem(
     holiday: Holiday,
     tags: List<HolidayTag>,
     dateLine: String,
+    secondaryDateLine: String,
     contextLine: String,
     distance: Int
 ) {
@@ -210,6 +213,7 @@ fun VirtualHolidayItem(
         holiday = holiday,
         tags = tags,
         dateLine = dateLine,
+        secondaryDateLine = secondaryDateLine,
         contextLine = contextLine,
         distance = distance
     )

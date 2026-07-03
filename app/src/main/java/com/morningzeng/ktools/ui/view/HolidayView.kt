@@ -215,7 +215,7 @@ fun HolidayView(
                         )
                     ) {
                         val tags = holidayTagsMap[holiday.id] ?: emptyList()
-                        val (dateLine, contextLine) = viewModel.getDescriptionPair(holiday)
+                        val (dateLine, secondaryDateLine, contextLine) = viewModel.getDescriptionPair(holiday)
                         val distance = viewModel.calculateDistance(holiday)
 
                         if (holiday.id < 0) {
@@ -223,6 +223,7 @@ fun HolidayView(
                                 holiday = holiday,
                                 tags = tags,
                                 dateLine = dateLine,
+                                secondaryDateLine = secondaryDateLine,
                                 contextLine = contextLine,
                                 distance = distance
                             )
@@ -237,6 +238,7 @@ fun HolidayView(
                                     holiday = holiday,
                                     tags = tags,
                                     dateLine = dateLine,
+                                    secondaryDateLine = secondaryDateLine,
                                     contextLine = contextLine,
                                     distance = distance,
                                     onDelete = { viewModel.deleteHoliday(it) },

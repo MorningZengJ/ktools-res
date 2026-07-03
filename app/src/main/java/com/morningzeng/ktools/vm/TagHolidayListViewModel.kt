@@ -209,8 +209,10 @@ class TagHolidayListViewModel @Inject constructor(
 
     /**
      * 获取描述（双行情境化）
+     *
+     * @return Triple<主日期, 副日期, 情境文案>
      */
-    fun getDescriptionPair(holiday: Holiday): Pair<String, String> {
+    fun getDescriptionPair(holiday: Holiday): Triple<String, String, String> {
         val tags = _holidayTagsMap.value[holiday.id] ?: emptyList()
         return calendarService.getDescriptionPair(
             holiday.title,

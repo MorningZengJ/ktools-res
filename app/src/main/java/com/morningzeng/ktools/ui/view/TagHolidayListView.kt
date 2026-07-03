@@ -166,12 +166,13 @@ fun TagHolidayListView(
                                 ) {
                                     val tags = holidayTagsMap[holiday.id] ?: emptyList()
                                     val distance = viewModel.calculateDistance(holiday)
-                                    val (dateLine, contextLine) = viewModel.getDescriptionPair(holiday)
+                                    val (dateLine, secondaryDateLine, contextLine) = viewModel.getDescriptionPair(holiday)
                                     TagHolidayCardContent(
                                         holiday = holiday,
                                         tags = tags,
                                         distance = distance,
                                         dateLine = dateLine,
+                                        secondaryDateLine = secondaryDateLine,
                                         contextLine = contextLine
                                     )
                                 }

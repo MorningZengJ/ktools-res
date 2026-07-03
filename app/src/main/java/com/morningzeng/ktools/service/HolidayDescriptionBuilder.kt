@@ -86,7 +86,7 @@ class HolidayDescriptionBuilder @Inject constructor(
     /**
      * 获取描述（双行情境化）
      *
-     * @return Pair<第一行日期, 第二行情境文案>
+     * @return Triple<主日期, 副日期, 情境文案>
      */
     fun getDescriptionPair(
         title: String,
@@ -97,18 +97,19 @@ class HolidayDescriptionBuilder @Inject constructor(
         repeatInterval: Int? = null,
         dayOfWeek: DayOfWeek? = null,
         repeatCount: Int? = null
-    ): Pair<String, String> {
+    ): Triple<String, String, String> {
         val now = LocalDate.now()
         val distance = calculator.calculateDistance(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount, now)
-        val dateLine = buildDateLine(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount)
+        val (primaryDate, secondaryDate) = buildDateLine(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount)
         val contextLine = buildContextLine(tags, distance)
-        return dateLine to contextLine
+        return Triple(primaryDate, secondaryDate, contextLine)
     }
 
     /**
      * 构建日期行
      *
-     * 日期行由 repeatType 驱动，与 TagType 无关。
+     * 返回 Pair<主日期, 副日期>。主日期基于节假日的 calendarType；副日期为对侧日历日期。
+     * WEEKLY/DAILY/CUSTOM 类型仅返回主日期，副日期为空。
      */
     fun buildDateLine(
         year: Int?, month: Int?, day: Int?,
@@ -117,10 +118,10 @@ class HolidayDescriptionBuilder @Inject constructor(
         repeatInterval: Int?,
         dayOfWeek: DayOfWeek?,
         repeatCount: Int?
-    ): String {
-        val base = when (repeatType) {
+    ): Pair<String, String> {
+        val primary = when (repeatType) {
             RepeatType.YEARLY -> {
-                if (month == null || day == null) return ""
+                if (month == null || day == null) return "" to ""
                 if (calendarType == CalendarType.LUNAR) {
                     val calendar = ChineseCalendar(Year.now().value, month, day, calendarType)
                     calendar.lunar.toString(false)
@@ -129,7 +130,7 @@ class HolidayDescriptionBuilder @Inject constructor(
                 }
             }
             RepeatType.MONTHLY -> {
-                if (day == null) return ""
+                if (day == null) return "" to ""
                 if (calendarType == CalendarType.LUNAR) {
                     context.getString(R.string.holiday_date_monthly_lunar_format, day)
                 } else if (month != null) {
@@ -139,17 +140,47 @@ class HolidayDescriptionBuilder @Inject constructor(
                 }
             }
             RepeatType.WEEKLY -> {
-                if (dayOfWeek == null) return ""
+                if (dayOfWeek == null) return "" to ""
                 context.getString(R.string.holiday_date_weekly_format, getDayOfWeekName(dayOfWeek))
             }
             RepeatType.DAILY -> context.getString(R.string.holiday_date_daily)
             RepeatType.CUSTOM -> {
-                if (repeatInterval == null) return ""
+                if (repeatInterval == null) return "" to ""
                 context.getString(R.string.holiday_date_custom_format, repeatInterval)
             }
         }
 
-        return appendRepeatCountSuffix(base, repeatCount)
+        val secondary = if (repeatType == RepeatType.YEARLY && month != null && day != null) {
+            buildSecondaryDate(year, month, day, calendarType)
+        } else {
+            ""
+        }
+
+        return appendRepeatCountSuffix(primary, repeatCount) to secondary
+    }
+
+    /**
+     * 构建副日期（对侧日历）
+     *
+     * 给定一个基于某日历类型的日期，返回另一日历系统的对应日期字符串。
+     */
+    private fun buildSecondaryDate(
+        year: Int?, month: Int, day: Int, calendarType: CalendarType
+    ): String {
+        val targetYear = year ?: Year.now().value
+        return if (calendarType == CalendarType.SOLAR) {
+            // 阳历 → 副日期为阴历
+            val calendar = ChineseCalendar(targetYear, month, day, CalendarType.SOLAR)
+            calendar.lunar.toString(false)
+        } else {
+            // 阴历 → 副日期为阳历
+            val calendar = ChineseCalendar(targetYear, month, day, CalendarType.LUNAR)
+            context.getString(
+                R.string.holiday_date_monthly_format_no_prefix,
+                calendar.solar.month,
+                calendar.solar.day
+            )
+        }
     }
 
     /**

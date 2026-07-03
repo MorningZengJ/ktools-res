@@ -122,7 +122,7 @@ class HolidayViewModelTest {
         coEvery { holidayUseCase.getHoliday(any(), any()) } returns null
         coEvery { holidayUseCase.getTagsForHoliday(any()) } returns emptyList()
         every { holidayUseCase.calculateDistance(any()) } returns 30
-        every { holidayUseCase.getDescriptionPair(any(), any()) } returns Pair("日期", "描述")
+        every { holidayUseCase.getDescriptionPair(any(), any()) } returns Triple("日期", "副日期", "描述")
         every { holidayUseCase.getNotificationEmoji(any()) } returns "🎉"
         every { holidayUseCase.toDateString(any()) } returns "2024-01-01"
         every { holidayUseCase.toSolarAndLunarString(any()) } returns "2024年1月1日"
@@ -324,21 +324,18 @@ class HolidayViewModelTest {
     // ========== 描述测试 ==========
 
     @Test
-    fun `getDescriptionPair - 调用 calendarService`() = runTest {
+    fun `getDescriptionPair - 调用 holidayUseCase 返回 Triple`() = runTest {
         // Given
         val holiday = testHolidays[0]
-        every {
-            calendarService.getDescriptionPair(
-                "生日", 1990, 6, 15, any(), CalendarType.SOLAR, any(), any(), any(), any()
-            )
-        } returns Pair("6月15日", "距离生日还有30天")
 
         // When
         val result = viewModel.getDescriptionPair(holiday)
 
-        // Then
+        // Then - 验证返回 Triple 格式（第一、二、三元素均非空）
         assertNotNull(result)
         assertTrue(result.first.isNotBlank())
+        assertTrue(result.second.isNotBlank())
+        assertTrue(result.third.isNotBlank())
     }
 
     @Test
@@ -347,7 +344,7 @@ class HolidayViewModelTest {
         val holiday = testHolidays[0]
         val tags = listOf(HolidayTag(id = 1, name = "生日"))
         coEvery { holidayFilterUseCase.loadHolidayTagsMap(any()) } returns mapOf(holiday.id to tags)
-        every { holidayUseCase.getDescriptionPair(holiday, tags) } returns Pair("6月15日", "距离生日还有30天")
+        every { holidayUseCase.getDescriptionPair(holiday, tags) } returns Triple("6月15日", "四月二十", "距离生日还有30天")
 
         // When - 重新加载标签映射
         viewModel.refresh()
@@ -355,7 +352,8 @@ class HolidayViewModelTest {
         // Then
         val result = viewModel.getDescriptionPair(holiday)
         assertEquals("6月15日", result.first)
-        assertEquals("距离生日还有30天", result.second)
+        assertEquals("四月二十", result.second)
+        assertEquals("距离生日还有30天", result.third)
     }
 
     // ========== 批量标签测试 ==========

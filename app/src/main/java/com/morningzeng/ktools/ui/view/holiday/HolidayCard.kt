@@ -45,6 +45,7 @@ fun HolidayCardContent(
     holiday: Holiday,
     tags: List<HolidayTag>,
     dateLine: String,
+    secondaryDateLine: String,
     contextLine: String,
     distance: Int,
     modifier: Modifier = Modifier
@@ -99,15 +100,38 @@ fun HolidayCardContent(
 
             Spacer(modifier = Modifier.height(Dimens.spacingXxs))
 
-            // 第一行：日期
+            // 第一行：日期（主日期 + 副日期内联显示）
             if (dateLine.isNotBlank()) {
-                Text(
-                    text = dateLine,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = dateLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    if (secondaryDateLine.isNotBlank()) {
+                        Spacer(modifier = Modifier.width(Dimens.spacingXxs))
+                        Text(
+                            text = "·",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                            maxLines = 1
+                        )
+                        Spacer(modifier = Modifier.width(Dimens.spacingXxs))
+                        Text(
+                            text = secondaryDateLine,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            fontWeight = FontWeight.Light,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(Dimens.spacingXxs))

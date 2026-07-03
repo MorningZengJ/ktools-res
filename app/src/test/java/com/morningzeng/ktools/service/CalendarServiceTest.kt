@@ -134,19 +134,20 @@ class CalendarServiceTest {
     @Test
     fun `getDescriptionPair - delegates to descriptionBuilder`() {
         // Given
-        val expectedPair: Pair<String, String> = "6月25日" to "距离测试还有10天"
+        val expectedTriple = Triple("6月25日", "五月三十", "距离测试还有10天")
         every {
             descriptionBuilder.getDescriptionPair(
                 "测试", null, 6, 25, emptyList(), CalendarType.SOLAR
             )
-        } returns expectedPair
+        } returns expectedTriple
 
         // When
         val result = calendarService.getDescriptionPair("测试", null, 6, 25, emptyList(), CalendarType.SOLAR)
 
         // Then
         assertEquals("6月25日", result.first)
-        assertEquals("距离测试还有10天", result.second)
+        assertEquals("五月三十", result.second)
+        assertEquals("距离测试还有10天", result.third)
         verify {
             descriptionBuilder.getDescriptionPair(
                 "测试", null, 6, 25, emptyList(), CalendarType.SOLAR
