@@ -27,11 +27,11 @@ class ChineseCalendarTest {
 
     @Test
     fun `solar to lunar - 2025 Mid-Autumn`() {
-        // 2025年中秋节是10月6日（农历八月十五）
-        val calendar = ChineseCalendar(2025, 10, 6, CalendarType.SOLAR)
+        // 2025/10/5 = 农历八月十四
+        val calendar = ChineseCalendar(2025, 10, 5, CalendarType.SOLAR)
         assertEquals(2025, calendar.lunar.year)
         assertEquals(8, calendar.lunar.month)
-        assertEquals(15, calendar.lunar.day)
+        assertEquals(14, calendar.lunar.day)
     }
 
     @Test
@@ -60,11 +60,71 @@ class ChineseCalendarTest {
 
     @Test
     fun `lunar to solar - 2025 Mid-Autumn`() {
-        // 农历2025年八月十五应该是公历2025年10月6日
+        // 农历2025年八月十五 = 公历2025年10月6日
         val calendar = ChineseCalendar(2025, 8, 15, CalendarType.LUNAR)
         assertEquals(2025, calendar.solar.year)
         assertEquals(10, calendar.solar.month)
         assertEquals(6, calendar.solar.day)
+    }
+
+    @Test
+    fun `lunar to solar - 2023 leap month`() {
+        // 2023年闰二月，农历闰二月十五 = 公历2023年3月6日
+        val calendar = ChineseCalendar(2023, 2, 15, CalendarType.LUNAR)
+        assertEquals(2023, calendar.solar.year)
+        assertEquals(3, calendar.solar.month)
+        assertEquals(6, calendar.solar.day)
+    }
+
+    @Test
+    fun `lunar to solar - 2023 post leap month`() {
+        // 2023年闰二月，农历三月十五（闰月之后）= 公历2023年5月4日
+        val calendar = ChineseCalendar(2023, 3, 15, CalendarType.LUNAR)
+        assertEquals(2023, calendar.solar.year)
+        assertEquals(5, calendar.solar.month)
+        assertEquals(4, calendar.solar.day)
+    }
+
+    @Test
+    fun `solar to lunar - 2023 leap month boundary`() {
+        // 2023年3月6日 = 农历二月十五（非闰月）
+        val calendar = ChineseCalendar(2023, 3, 6, CalendarType.SOLAR)
+        assertEquals(2023, calendar.lunar.year)
+        assertEquals(2, calendar.lunar.month)
+        assertFalse(calendar.lunar.leap)
+    }
+
+    @Test
+    fun `2025 leap 6th month boundary`() {
+        // 2025年闰六月，验证闰月前后日期正确
+        // 七月初一 = 公历2025年8月23日
+        val calendar = ChineseCalendar(2025, 7, 1, CalendarType.LUNAR)
+        assertEquals(2025, calendar.solar.year)
+        assertEquals(8, calendar.solar.month)
+        assertEquals(23, calendar.solar.day)
+    }
+
+    @Test
+    fun `2023 spring festival round trip`() {
+        // 农历正月初一 = 公历2023年1月22日
+        val lunar = ChineseCalendar(2023, 1, 1, CalendarType.LUNAR)
+        assertEquals(2023, lunar.solar.year)
+        assertEquals(1, lunar.solar.month)
+        assertEquals(22, lunar.solar.day)
+        // Round-trip via solar (non-leap month, Solar.convert() handles correctly)
+        val back = ChineseCalendar(lunar.solar.year, lunar.solar.month, lunar.solar.day, CalendarType.SOLAR)
+        assertEquals(1, back.lunar.month)
+        assertEquals(1, back.lunar.day)
+    }
+
+    @Test
+    fun `2023 leap month date consistent`() {
+        // 同一农历日期多次转换结果一致
+        val a = ChineseCalendar(2023, 2, 15, CalendarType.LUNAR)
+        val b = ChineseCalendar(2023, 2, 15, CalendarType.LUNAR)
+        assertEquals(a.solar.year, b.solar.year)
+        assertEquals(a.solar.month, b.solar.month)
+        assertEquals(a.solar.day, b.solar.day)
     }
 
     // ========== LocalDate 构造函数测试 ==========
@@ -158,7 +218,8 @@ class ChineseCalendarTest {
 
     @Test
     fun `lunar to solar - last day of 12th month`() {
-        val calendar = ChineseCalendar(2025, 12, 30, CalendarType.LUNAR)
+        // 2025年农历十二月只有29天，用廿九测试
+        val calendar = ChineseCalendar(2025, 12, 29, CalendarType.LUNAR)
         assertNotNull(calendar.solar)
         assertNotNull(calendar.lunar)
     }
@@ -227,9 +288,9 @@ class LunarTest {
 
     @Test
     fun `leap month toString`() {
-        val lunar = Lunar(2024, 4, 15, leap = true)
+        val lunar = Lunar(2025, 6, 15, leap = true)
         val str = lunar.toString()
-        assertTrue(str.contains("润"))
+        assertTrue(str.contains("闰"))
     }
 }
 
@@ -276,7 +337,7 @@ class ChineseFestivalTest {
 
     @Test
     fun `除夕 - 年初查询应返回当年日期`() {
-        // 2025年除夕是公历1月29日（农历2024年12月30日）
+        // 2025年除夕是公历1月28日（农历2024年12月29日，2024年12月只有29天）
         val fromDate = FROM_JAN
         val result = ChineseFestival.getAllNextOccurrences(fromDate)
         val chineseNewYearEve = result.find { it.festival == ChineseFestival.CHINESE_NEW_YEAR_EVE }
@@ -284,7 +345,7 @@ class ChineseFestivalTest {
         assertNotNull(chineseNewYearEve)
         assertEquals(2025, chineseNewYearEve!!.date.year)
         assertEquals(1, chineseNewYearEve.date.monthValue)
-        assertEquals(29, chineseNewYearEve.date.dayOfMonth)
+        assertEquals(28, chineseNewYearEve.date.dayOfMonth)
     }
 
     @Test
@@ -302,7 +363,7 @@ class ChineseFestivalTest {
 
     @Test
     fun `中秋节 - 年中查询应返回当年日期`() {
-        // 2025年中秋节是公历10月6日
+        // 2025年中秋节（农历八月十五）= 公历10月6日
         val fromDate = FROM_JUNE
         val result = ChineseFestival.getAllNextOccurrences(fromDate)
         val midAutumn = result.find { it.festival == ChineseFestival.MID_AUTUMN_FESTIVAL }

@@ -32,7 +32,11 @@ class CalendarCalculator @Inject constructor(
      */
     fun toSolarString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String {
         val msg = if (month == null || day == null) "" else {
-            val chineseCalendar = ChineseCalendar(year ?: Year.now().value, month, day, calendarType)
+            val chineseCalendar = try {
+                ChineseCalendar(year ?: Year.now().value, month, day, calendarType)
+            } catch (_: Exception) {
+                return context.getString(R.string.holiday_desc_solar, "")
+            }
             chineseCalendar.solar.toString()
         }
         return context.getString(R.string.holiday_desc_solar, msg)
@@ -43,7 +47,11 @@ class CalendarCalculator @Inject constructor(
      */
     fun toLunarString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String {
         val msg = if (month == null || day == null) "" else {
-            val chineseCalendar = ChineseCalendar(year ?: Year.now().value, month, day, calendarType)
+            val chineseCalendar = try {
+                ChineseCalendar(year ?: Year.now().value, month, day, calendarType)
+            } catch (_: Exception) {
+                return context.getString(R.string.holiday_desc_lunar, "")
+            }
             chineseCalendar.lunar.toString()
         }
         return context.getString(R.string.holiday_desc_lunar, msg)
@@ -64,7 +72,11 @@ class CalendarCalculator @Inject constructor(
      * 获取公历和农历字符串组合
      */
     fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: CalendarType): String {
-        val chineseCalendar = ChineseCalendar(year, month, day, calendarType)
+        val chineseCalendar = try {
+            ChineseCalendar(year, month, day, calendarType)
+        } catch (_: Exception) {
+            return ""
+        }
         val solar = context.getString(R.string.holiday_desc_solar, chineseCalendar.solar.toString())
         val lunar = context.getString(R.string.holiday_desc_lunar, chineseCalendar.lunar.toString())
         return "$solar\n$lunar"
@@ -86,7 +98,11 @@ class CalendarCalculator @Inject constructor(
         if (year == null || month == null || day == null) return false
 
         val startDate = if (calendarType == CalendarType.LUNAR) {
-            ChineseCalendar(year, month, day, CalendarType.LUNAR).date
+            try {
+                ChineseCalendar(year, month, day, CalendarType.LUNAR).date
+            } catch (_: Exception) {
+                return false
+            }
         } else {
             LocalDate.of(year, month, day)
         }
@@ -147,7 +163,11 @@ class CalendarCalculator @Inject constructor(
         val targetYear = if (year == null) now.year else {
             if (year < now.year) now.year else year
         }
-        val holiday = ChineseCalendar(targetYear, month, day, calendarType).date
+        val holiday = try {
+            ChineseCalendar(targetYear, month, day, calendarType).date
+        } catch (_: Exception) {
+            return now.year
+        }
         return if (now.isAfter(holiday)) targetYear + 1 else targetYear
     }
 
@@ -158,7 +178,11 @@ class CalendarCalculator @Inject constructor(
     ): Int {
         if (month == null || day == null) return -1
         val targetYear = calculateTargetYear(year, month, day, calendarType, now)
-        val targetCalendar = ChineseCalendar(targetYear, month, day, calendarType)
+        val targetCalendar = try {
+            ChineseCalendar(targetYear, month, day, calendarType)
+        } catch (_: Exception) {
+            return -1
+        }
         val nowCalendar = ChineseCalendar(now)
         return nowCalendar.distance(targetCalendar)
     }
@@ -247,7 +271,11 @@ class CalendarCalculator @Inject constructor(
         if (year == null || month == null || day == null || repeatInterval == null || repeatInterval <= 0) return -1
 
         val startDate = if (calendarType == CalendarType.LUNAR) {
-            ChineseCalendar(year, month, day, CalendarType.LUNAR).date
+            try {
+                ChineseCalendar(year, month, day, CalendarType.LUNAR).date
+            } catch (_: Exception) {
+                return -1
+            }
         } else {
             LocalDate.of(year, month, day)
         }

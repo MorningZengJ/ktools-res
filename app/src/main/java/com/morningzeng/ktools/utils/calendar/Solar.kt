@@ -1,16 +1,24 @@
 package com.morningzeng.ktools.utils.calendar
 
+import com.nlf.calendar.Lunar as LibLunar
+import com.nlf.calendar.Solar as LibSolar
+
 /**
  * 公历日期表示
  *
  * @author Morning Zeng
  * @since 2025-07-21
  */
-data class Solar(override val year: Int, override val month: Int, override val day: Int) :
-    BaseCalendar(year, month, day) {
+data class Solar(
+    val year: Int,
+    val month: Int,
+    val day: Int
+) {
 
     init {
-        validateYear(year)
+        require(year in 1900..2100) { "公历年份超出支持范围：$year，支持范围为 1900-2100" }
+        require(month in 1..12) { "月份必须在 1-12 之间：$month" }
+        require(day in 1..31) { "日期必须在 1-31 之间：$day" }
     }
 
     /**
@@ -19,42 +27,15 @@ data class Solar(override val year: Int, override val month: Int, override val d
      * @return 对应的农历日期
      */
     fun convert(): Lunar {
-        var index = year - solar11[0]
-        val data = (year shl 9) or (month shl 5) or day
-        if (data < solar11[index]) {
-            index--
-        }
-        val solar11Value: Int = solar11[index]
-        val y = getBitInt(solar11Value, 12, 9)
-        val m = getBitInt(solar11Value, 4, 5)
-        val d = getBitInt(solar11Value, 5, 0)
-
-        var offset = solarToInt(year, month, day) - solarToInt(y, m, d)
-        val days = lunarMonthDays[index]
-        val leap = getBitInt(days, 4, 13)
-
-        val lunarY = index + solar11[0]
-        var lunarM = 1
-
-        offset += 1
-        (0..12).forEach {
-            val dm = if (getBitInt(days, 1, 12 - it) == 1) 30 else 29
-            if (offset > dm) {
-                lunarM++
-                offset -= dm
-            } else {
-                return@forEach
-            }
-        }
-        val lunarD: Int = offset.toInt()
-
-        if (leap != 0 && lunarM > leap) {
-            lunarM -= 1
-            if (lunarM == leap) {
-                return Lunar(lunarY, lunarM, lunarD, true)
-            }
-        }
-        return Lunar(lunarY, lunarM, lunarD)
+        val libSolar = LibSolar.fromYmd(year, month, day)
+        val libLunar = libSolar.lunar
+        val libMonth = libLunar.month
+        return Lunar(
+            year = libLunar.year,
+            month = if (libMonth < 0) -libMonth else libMonth,
+            day = libLunar.day,
+            leap = libMonth < 0
+        )
     }
 
     override fun toString(): String {

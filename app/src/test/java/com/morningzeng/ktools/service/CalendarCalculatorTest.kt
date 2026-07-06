@@ -4,7 +4,9 @@ import android.content.Context
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.DayOfWeek
 import com.morningzeng.ktools.enums.RepeatType
+import com.morningzeng.ktools.utils.calendar.ChineseCalendar
 import io.mockk.MockKAnnotations
+import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import org.junit.Assert.*
 import org.junit.Before
@@ -415,5 +417,239 @@ class CalendarCalculatorTest {
             RepeatType.MONTHLY, now = LocalDate.of(2025, 6, 10)
         )
         assertTrue(result > 0)
+    }
+
+    // ========== Invalid lunar date edge cases (crash prevention) ==========
+
+    @Test
+    fun `calculateDistance - YEARLY invalid lunar date does not crash`() {
+        // 2026年农历8月只有29天，存储的30日不存在
+        // year=2025, month=8, day=30, calendarType=LUNAR, now=2026-07-06
+        // calculateTargetYear will advance year to 2026, then ChineseCalendar(2026, 8, 30, LUNAR) throws
+        val result = calculator.calculateDistance(
+            2025, 8, 30, CalendarType.LUNAR,
+            RepeatType.YEARLY, now = LocalDate.of(2026, 7, 6)
+        )
+        // Should not throw; should return -1 as fallback
+        assertEquals(-1, result)
+    }
+
+    @Test
+    fun `calculateDistance - YEARLY valid lunar date returns positive distance`() {
+        // 2025年农历8月有30天，8月15是有效日期
+        val result = calculator.calculateDistance(
+            2025, 8, 15, CalendarType.LUNAR,
+            RepeatType.YEARLY, now = LocalDate.of(2025, 7, 6)
+        )
+        assertTrue(result > 0)
+    }
+
+    @Test
+    fun `calculateTargetYear - invalid lunar date returns safe year`() {
+        // 2026年农历8月只有29天，30日无效
+        val result = calculator.calculateTargetYear(
+            2025, 8, 30, CalendarType.LUNAR,
+            LocalDate.of(2026, 7, 6)
+        )
+        // Should not throw; should return now.year as fallback
+        assertEquals(2026, result)
+    }
+
+    @Test
+    fun `isRepeatExhausted - invalid lunar date returns false`() {
+        // 2026年农历8月只有29天，30日无效
+        val result = calculator.isRepeatExhausted(
+            2025, 8, 30, CalendarType.LUNAR,
+            RepeatType.YEARLY, null, 3,
+            LocalDate.of(2026, 7, 6)
+        )
+        // Should not throw; should return false (not exhausted)
+        assertFalse(result)
+    }
+
+    @Test
+    fun `calculateCustomDistance - invalid lunar date returns -1`() {
+        val result = calculator.calculateDistance(
+            2025, 8, 30, CalendarType.LUNAR,
+            RepeatType.CUSTOM, repeatInterval = 10,
+            now = LocalDate.of(2026, 7, 6)
+        )
+        // Should not throw; should return -1
+        assertEquals(-1, result)
+    }
+
+    @Test
+    fun `toSolarString - invalid lunar date does not crash`() {
+        every { context.getString(any(), any()) } returns "2026-1-1"
+        val result = calculator.toSolarString(
+            2026, 8, 30, CalendarType.LUNAR
+        )
+        assertTrue(result.isNotEmpty())
+    }
+
+    @Test
+    fun `toLunarString - invalid lunar date does not crash`() {
+        every { context.getString(any(), any()) } returns "八月初一"
+        val result = calculator.toLunarString(
+            2026, 8, 30, CalendarType.LUNAR
+        )
+        assertTrue(result.isNotEmpty())
+    }
+
+    @Test
+    fun `toSolarAndLunarString - invalid lunar date returns empty string`() {
+        val result = calculator.toSolarAndLunarString(
+            2026, 8, 30, CalendarType.LUNAR
+        )
+        // Should not throw; should return empty string
+        assertEquals("", result)
+    }
+
+    // ========== SOLAR type: secondary date shows same solar date ==========
+
+    @Test
+    fun `toSolarString - SOLAR type returns same solar date`() {
+        every { context.getString(any<Int>(), any<String>()) } answers {
+            val vararg = invocation.args[1]
+            val dateStr = when (vararg) {
+                is Array<*> -> vararg.firstOrNull() as? String ?: ""
+                is String -> vararg
+                else -> ""
+            }
+            String.format("阳历：%s", dateStr)
+        }
+        val result = calculator.toSolarString(2026, 5, 26, CalendarType.SOLAR)
+        assertEquals("阳历：2026-5-26", result)
+    }
+
+    // ========== LUNAR type: secondary date shows solar conversion ==========
+
+    @Test
+    fun `toSolarString - LUNAR 2026-5-26 converts to solar 7-10`() {
+        every { context.getString(any<Int>(), any<String>()) } answers {
+            val vararg = invocation.args[1]
+            val dateStr = when (vararg) {
+                is Array<*> -> vararg.firstOrNull() as? String ?: ""
+                is String -> vararg
+                else -> ""
+            }
+            String.format("阳历：%s", dateStr)
+        }
+        val result = calculator.toSolarString(2026, 5, 26, CalendarType.LUNAR)
+        assertEquals("阳历：2026-7-10", result)
+    }
+
+    @Test
+    fun `toSolarString - LUNAR 2026-5-28 converts to solar 7-12`() {
+        every { context.getString(any<Int>(), any<String>()) } answers {
+            val vararg = invocation.args[1]
+            val dateStr = when (vararg) {
+                is Array<*> -> vararg.firstOrNull() as? String ?: ""
+                is String -> vararg
+                else -> ""
+            }
+            String.format("阳历：%s", dateStr)
+        }
+        val result = calculator.toSolarString(2026, 5, 28, CalendarType.LUNAR)
+        assertEquals("阳历：2026-7-12", result)
+    }
+
+    @Test
+    fun `toSolarString - LUNAR 2026-7-1 converts to solar 8-13`() {
+        every { context.getString(any<Int>(), any<String>()) } answers {
+            val vararg = invocation.args[1]
+            val dateStr = when (vararg) {
+                is Array<*> -> vararg.firstOrNull() as? String ?: ""
+                is String -> vararg
+                else -> ""
+            }
+            String.format("阳历：%s", dateStr)
+        }
+        val result = calculator.toSolarString(2026, 7, 1, CalendarType.LUNAR)
+        assertEquals("阳历：2026-8-13", result)
+    }
+
+    // ========== ChineseCalendar direct conversion (2026 leap 6th month) ==========
+
+    @Test
+    fun `ChineseCalendar - LUNAR 2026-5-26 to SOLAR 7-10`() {
+        val cal = ChineseCalendar(2026, 5, 26, CalendarType.LUNAR)
+        assertEquals(2026, cal.solar.year)
+        assertEquals(7, cal.solar.month)
+        assertEquals(10, cal.solar.day)
+    }
+
+    @Test
+    fun `ChineseCalendar - LUNAR 2026-5-28 to SOLAR 7-12`() {
+        val cal = ChineseCalendar(2026, 5, 28, CalendarType.LUNAR)
+        assertEquals(2026, cal.solar.year)
+        assertEquals(7, cal.solar.month)
+        assertEquals(12, cal.solar.day)
+    }
+
+    @Test
+    fun `ChineseCalendar - LUNAR 2026-5-29 to SOLAR 7-13`() {
+        val cal = ChineseCalendar(2026, 5, 29, CalendarType.LUNAR)
+        assertEquals(2026, cal.solar.year)
+        assertEquals(7, cal.solar.month)
+        assertEquals(13, cal.solar.day)
+    }
+
+    // ========== buildSecondaryDate year consistency ==========
+
+    @Test
+    fun `buildSecondaryDate - LUNAR uses current year not stored year`() {
+        // When holiday year=2025 (stored from last year) but now is 2026,
+        // secondary solar date should use 2026, not 2025
+        val builder = HolidayDescriptionBuilder(context, calculator)
+        every { context.getString(any<Int>(), *anyVararg()) } answers {
+            val fmt = "%d/%d"
+            val a = invocation.args
+            val v = if (a.size > 1) a[1] else null
+            val argsArray = when (v) {
+                is IntArray -> v
+                is Array<*> -> v.filterIsInstance<Int>().toIntArray()
+                else -> intArrayOf()
+            }
+            String.format(fmt, *argsArray.map { it }.toTypedArray())
+        }
+
+        // LUNAR 5/26 with stored year=2025 → secondary should be 2026 solar (7/10)
+        val (_, secondary) = builder.buildDateLine(
+            year = 2025, month = 5, day = 26,
+            calendarType = CalendarType.LUNAR,
+            repeatType = RepeatType.YEARLY, repeatInterval = null,
+            dayOfWeek = null, repeatCount = null
+        )
+
+        assertEquals("7/10", secondary)
+    }
+
+    @Test
+    fun `buildSecondaryDate - SOLAR shows lunar conversion`() {
+        val builder = HolidayDescriptionBuilder(context, calculator)
+        every { context.getString(any<Int>(), *anyVararg()) } answers {
+            val fmt = "%d/%d"
+            val a = invocation.args
+            val v = if (a.size > 1) a[1] else null
+            val argsArray = when (v) {
+                is IntArray -> v
+                is Array<*> -> v.filterIsInstance<Int>().toIntArray()
+                else -> intArrayOf()
+            }
+            String.format(fmt, *argsArray.map { it }.toTypedArray())
+        }
+
+        // SOLAR 5/26 → secondary should be lunar date
+        val (_, secondary) = builder.buildDateLine(
+            year = null, month = 5, day = 26,
+            calendarType = CalendarType.SOLAR,
+            repeatType = RepeatType.YEARLY, repeatInterval = null,
+            dayOfWeek = null, repeatCount = null
+        )
+
+        // Verify it's a non-empty Chinese lunar text (format depends on library)
+        assertTrue("Secondary should be non-empty lunar text", secondary.isNotEmpty())
+        assertFalse("Secondary should not be numeric", secondary.all { it.isDigit() || it == '/' })
     }
 }

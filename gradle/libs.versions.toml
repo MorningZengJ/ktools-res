@@ -7,7 +7,7 @@ junitVersion = "1.3.0"
 espressoCore = "3.7.0"
 lifecycleRuntimeKtx = "2.11.0"
 activityCompose = "1.13.0"
-composeBom = "2026.06.00"
+composeBom = "2026.06.01"
 ksp = "2.3.9"
 mockk = "1.14.11"
 coroutinesTest = "1.11.0"
@@ -21,7 +21,7 @@ security-crypto = "1.1.0"
 sqlcipher = "4.16.0"
 
 google-hilt = "2.60"
-android-hilt = "1.3.0"
+android-hilt = "1.4.0"
 
 squareup-retrofit2 = "3.0.0"
 squareup-moshi-kotlin = "1.15.2"
@@ -31,6 +31,7 @@ work-runtime = "2.11.2"
 android-image-cropper = "4.7.0"
 coil = "3.5.0"
 vico = "3.2.3"
+lunar = "1.7.7"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -87,6 +88,9 @@ coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp"
 
 # vico (charts)
 vico-compose-m3 = { group = "com.patrykandpatrick.vico", name = "compose-m3", version.ref = "vico" }
+
+# lunar calendar
+sixtail-lunar = { group = "cn.6tail", name = "lunar", version.ref = "lunar" }
 
 # test
 io-mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }

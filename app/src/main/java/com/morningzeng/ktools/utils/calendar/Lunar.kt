@@ -1,5 +1,10 @@
 package com.morningzeng.ktools.utils.calendar
 
+import com.nlf.calendar.Lunar as LibLunar
+import com.nlf.calendar.Solar as LibSolar
+import com.nlf.calendar.LunarYear
+import com.nlf.calendar.LunarMonth
+
 /**
  * 农历日期表示
  *
@@ -7,11 +12,11 @@ package com.morningzeng.ktools.utils.calendar
  * @since 2025-07-21
  */
 data class Lunar(
-    override val year: Int,
-    override val month: Int,
-    override val day: Int,
-    val leap: Boolean = false,
-) : BaseCalendar(year, month, day) {
+    val year: Int,
+    val month: Int,
+    val day: Int,
+    val leap: Boolean = false
+) {
 
     companion object {
         /** 农历数字表示 */
@@ -33,12 +38,22 @@ data class Lunar(
 
         /** 农历日期数组长度 */
         private const val LUNAR_DAY_COUNT = 30
+
+        private const val MIN_YEAR = 1900
+        private const val MAX_YEAR = 2100
     }
 
     init {
-        validateYear(year)
+        require(year in MIN_YEAR..MAX_YEAR) { "农历年份超出支持范围：$year，支持范围为 $MIN_YEAR-$MAX_YEAR" }
         require(month in 1..12) { "农历月份必须在 1-12 之间：$month" }
         require(day in 1..30) { "农历日期必须在 1-30 之间：$day" }
+        // Validate day against actual month length using library data
+        val libMonth = LunarYear.fromYear(year).getMonth(if (leap) -month else month)
+        if (libMonth != null) {
+            require(day <= libMonth.dayCount) {
+                "农历${year}年${month}月只有${libMonth.dayCount}天，不能设为${day}日"
+            }
+        }
     }
 
     /**
@@ -47,44 +62,9 @@ data class Lunar(
      * @return 对应的公历日期
      */
     fun convert(): Solar {
-        val days = lunarMonthDays[year - lunarMonthDays[0]]
-        val leap = getBitInt(days, 4, 13)
-        var loopend = leap
-        if (!this.leap) {
-            loopend = month - (if (month <= leap || leap == 0) 1 else 0)
-        }
-        var offset = 0
-        (0..<loopend).forEach {
-            offset += if (getBitInt(days, 1, 12 - it) == 1) 30 else 29
-        }
-        offset += day
-
-        val solar11Value = solar11[year - solar11[0]]
-        val y = getBitInt(solar11Value, 12, 9)
-        val m = getBitInt(solar11Value, 4, 5)
-        val d = getBitInt(solar11Value, 5, 0)
-
-        return solarFromInt(solarToInt(y, m, d) + offset - 1)
-    }
-
-    /**
-     * 从整数表示转换为公历日期
-     *
-     * @param value 整数表示
-     * @return 公历日期
-     */
-    private fun solarFromInt(value: Long): Solar {
-        var y = (10_000 * value + 14_780) / 3_652_425
-        var ddd = value - (365 * y + y / 4 - y / 100 + y / 400)
-        if (ddd < 0) {
-            y--
-            ddd = value - (365 * y + y / 4 - y / 100 + y / 400)
-        }
-        val mi = (100 * ddd + 52) / 3_060
-        val mm = (mi + 2) % 12 + 1
-        y += (mi + 2) / 12
-        val dd = ddd - (mi * 306 + 5) / 10 + 1
-        return Solar(y.toInt(), mm.toInt(), dd.toInt())
+        val libLunar = LibLunar.fromYmd(year, if (leap) -month else month, day)
+        val libSolar = libLunar.solar
+        return Solar(libSolar.year, libSolar.month, libSolar.day)
     }
 
     override fun toString(): String {
@@ -99,13 +79,13 @@ data class Lunar(
      */
     @Suppress("MemberVisibilityCanBePrivate")
     fun toString(showYear: Boolean = false): String {
-        val yearStr = this.year.toString().map {
+        val yearStr = year.toString().map {
             LUNAR_YEAR_BASE[it.toString().toInt()]
         }.joinToString(separator = "")
 
-        val dayIndex = (this.day - 1).coerceIn(0, LUNAR_DAY_COUNT - 1)
-        val monthStr = LUNAR_MONTH[this.month - 1]
-        val leapStr = if (leap) "润" else ""
+        val dayIndex = (day - 1).coerceIn(0, LUNAR_DAY_COUNT - 1)
+        val monthStr = LUNAR_MONTH[month - 1]
+        val leapStr = if (leap) "闰" else ""
         val dayStr = LUNAR_DAY[dayIndex]
 
         return "${if (showYear) "${yearStr}年" else ""}${monthStr}${leapStr}月${dayStr}"

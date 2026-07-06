@@ -112,6 +112,8 @@ dependencies {
 
     implementation(libs.vico.compose.m3)
 
+    implementation(libs.sixtail.lunar)
+
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.hilt.work)
 

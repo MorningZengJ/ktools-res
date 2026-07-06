@@ -72,12 +72,16 @@ class HolidayRepository @Inject constructor(
             }
 
             allHolidays.sortedBy { holiday ->
-                calendarService.calculateDistance(
-                    holiday.year,
-                    holiday.month,
-                    holiday.day,
-                    holiday.calendarType
-                )
+                try {
+                    calendarService.calculateDistance(
+                        holiday.year,
+                        holiday.month,
+                        holiday.day,
+                        holiday.calendarType
+                    )
+                } catch (e: Exception) {
+                    Int.MAX_VALUE
+                }
             }
         }
     }
@@ -273,17 +277,25 @@ class HolidayRepository @Inject constructor(
         return holidays
             .filter { it.month != null && it.day != null }
             .map { holiday ->
-                val distance = calendarService.calculateDistance(
-                    holiday.year, holiday.month, holiday.day,
-                    holiday.calendarType, holiday.repeatType,
-                    holiday.repeatInterval, holiday.dayOfWeek,
-                    holiday.repeatCount
-                )
+                val distance = try {
+                    calendarService.calculateDistance(
+                        holiday.year, holiday.month, holiday.day,
+                        holiday.calendarType, holiday.repeatType,
+                        holiday.repeatInterval, holiday.dayOfWeek,
+                        holiday.repeatCount
+                    )
+                } catch (e: Exception) {
+                    -1
+                }
                 val tags = getTagsForHoliday(holiday.id)
-                val dateLine = calendarService.toDateString(
-                    holiday.year, holiday.month, holiday.day,
-                    holiday.calendarType
-                )
+                val dateLine = try {
+                    calendarService.toDateString(
+                        holiday.year, holiday.month, holiday.day,
+                        holiday.calendarType
+                    )
+                } catch (e: Exception) {
+                    "${holiday.year}/${holiday.month}/${holiday.day}"
+                }
                 HolidayDistance(holiday, tags, distance, dateLine)
             }
             .sortedBy { it.distance }

@@ -266,7 +266,8 @@ class HolidayDescriptionBuilder @Inject constructor(
     private fun buildSecondaryDate(
         year: Int?, month: Int, day: Int, calendarType: CalendarType
     ): String {
-        val targetYear = year ?: Year.now().value
+        // 始终使用当前年份进行转换，确保与主日期一致
+        val targetYear = Year.now().value
         return if (calendarType == CalendarType.SOLAR) {
             // 阳历 → 副日期为阴历
             val calendar = ChineseCalendar(targetYear, month, day, CalendarType.SOLAR)
