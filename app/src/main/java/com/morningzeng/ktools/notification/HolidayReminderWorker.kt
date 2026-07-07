@@ -131,14 +131,17 @@ class HolidayReminderWorker @AssistedInject constructor(
      *
      * 优先展示今天的节日；同时展示提前天数内即将到来的节日。
      */
-    private suspend fun buildNotificationMessage(
+    internal suspend fun buildNotificationMessage(
         todayHolidays: List<Holiday>,
         upcomingHolidays: List<Pair<Holiday, Int>>
     ): String {
         val todayMsg = if (todayHolidays.isNotEmpty()) buildTodayMessage(todayHolidays) else null
         val upcomingMsg = if (upcomingHolidays.isNotEmpty()) {
-            val nearest = upcomingHolidays.minByOrNull { it.second }!!
-            buildUpcomingMessage(nearest.first, nearest.second)
+            val messages = mutableListOf<String>()
+            for ((holiday, days) in upcomingHolidays.sortedBy { it.second }) {
+                messages.add(buildUpcomingMessage(holiday, days))
+            }
+            messages.joinToString("\n")
         } else null
 
         return when {
