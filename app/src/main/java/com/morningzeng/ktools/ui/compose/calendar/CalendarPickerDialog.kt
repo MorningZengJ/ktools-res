@@ -51,36 +51,17 @@ fun CalendarPickerDialog(
 
     val now = LocalDate.now()
 
-    // 将节假日日期转为公历用于日历网格显示
-    // 如果是农历节假日，需先转为对应的公历日期
-    val initialSolar = remember {
-        val hYear = holiday.year ?: now.year
-        val hMonth = holiday.month ?: now.monthValue
-        val hDay = holiday.day ?: now.dayOfMonth
-        if (holiday.calendarType == CalendarType.LUNAR && holiday.month != null && holiday.day != null) {
-            try {
-                ChineseCalendar(hYear, hMonth, hDay, CalendarType.LUNAR).solar
-            } catch (_: Exception) {
-                null
-            }
-        } else {
-            null
-        }
-    }
-
-    // 日历网格始终以公历运作
-    var selectedYear by remember { mutableIntStateOf(initialSolar?.year ?: holiday.year ?: now.year) }
-    var selectedMonth by remember { mutableIntStateOf(initialSolar?.month ?: holiday.month ?: now.monthValue) }
-    var selectedDay by remember { mutableIntStateOf(initialSolar?.day ?: holiday.day ?: now.dayOfMonth) }
+    // 日历网格始终以公历运作（仅在对话框打开时计算，避免首次组合时的农历转换）
+    var selectedYear by remember { mutableIntStateOf(holiday.year ?: now.year) }
+    var selectedMonth by remember { mutableIntStateOf(holiday.month ?: now.monthValue) }
+    var selectedDay by remember { mutableIntStateOf(holiday.day ?: now.dayOfMonth) }
 
     // 当前日历网格显示的年月
     var displayYear by remember { mutableIntStateOf(selectedYear) }
     var displayMonth by remember { mutableIntStateOf(selectedMonth) }
 
-    // 预览卡片始终以公历为基准显示双历（因为日历网格是公历网格）
-    val previewDate by remember(selectedYear, selectedMonth, selectedDay) {
-        mutableStateOf(toSolarAndLunarString(selectedYear, selectedMonth, selectedDay, CalendarType.SOLAR))
-    }
+    // 预览卡片仅在对话框打开时计算
+    var previewDate by remember { mutableStateOf("") }
 
     val solarLabel = stringResource(R.string.holiday_editor_solar)
     val lunarLabel = stringResource(R.string.holiday_editor_lunar)
@@ -113,6 +94,24 @@ fun CalendarPickerDialog(
         interactionSource.interactions
             .filter { it is PressInteraction.Release }
             .collect { showDatePicker = true }
+    }
+
+    // 对话框打开时同步：如有农历日期则转换为公历，更新预览
+    LaunchedEffect(showDatePicker) {
+        if (showDatePicker) {
+            val hYear = holiday.year ?: now.year
+            val hMonth = holiday.month ?: now.monthValue
+            val hDay = holiday.day ?: now.dayOfMonth
+            if (holiday.calendarType == CalendarType.LUNAR && holiday.month != null && holiday.day != null) {
+                try {
+                    val solar = ChineseCalendar(hYear, hMonth, hDay, CalendarType.LUNAR).solar
+                    selectedYear = solar.year
+                    selectedMonth = solar.month
+                    selectedDay = solar.day
+                } catch (_: Exception) { }
+            }
+            previewDate = toSolarAndLunarString(selectedYear, selectedMonth, selectedDay, CalendarType.SOLAR)
+        }
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {

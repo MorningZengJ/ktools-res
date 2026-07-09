@@ -263,30 +263,6 @@ class HolidayViewModelTest {
     // ========== CRUD 操作测试 ==========
 
     @Test
-    fun `insertHoliday - 调用 useCase`() = runTest {
-        // Given
-        val holiday = testHolidays[0]
-
-        // When
-        viewModel.insertHoliday(holiday)
-
-        // Then
-        coVerify { holidayUseCase.insertHoliday(holiday, any(), any()) }
-    }
-
-    @Test
-    fun `updateHoliday - 调用 useCase`() = runTest {
-        // Given
-        val holiday = testHolidays[0].copy(title = "更新后的生日")
-
-        // When
-        viewModel.updateHoliday(holiday)
-
-        // Then
-        coVerify { holidayUseCase.updateHoliday(holiday, any(), any()) }
-    }
-
-    @Test
     fun `deleteHoliday - 调用 useCase`() = runTest {
         // Given
         val holiday = testHolidays[0]
@@ -296,31 +272,6 @@ class HolidayViewModelTest {
 
         // Then
         coVerify { holidayUseCase.deleteHoliday(holiday, any()) }
-    }
-
-    @Test
-    fun `getHoliday - 更新 holiday 状态`() = runTest {
-        // Given
-        val holiday = testHolidays[0]
-        coEvery { holidayUseCase.getHoliday(1, any()) } returns holiday
-
-        // When
-        viewModel.getHoliday(1)
-
-        // Then
-        assertEquals(holiday, viewModel.holiday.value)
-    }
-
-    @Test
-    fun `getHoliday - 不存在时设置默认值`() = runTest {
-        // Given
-        coEvery { holidayUseCase.getHoliday(999, any()) } returns null
-
-        // When
-        viewModel.getHoliday(999)
-
-        // Then
-        assertNotNull(viewModel.holiday.value)
     }
 
     // ========== 描述测试 ==========

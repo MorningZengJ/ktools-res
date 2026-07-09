@@ -104,11 +104,13 @@ class CalendarService @Inject constructor(
      *
      * @param holidays 节假日列表（建议已按距离排序，可减少计算次数）
      * @param holidayTagsMap 节假日标签映射
+     * @param distanceCache 预计算的距离缓存（来自 HolidayDistanceCache），避免重复计算
      * @return TopBar 标题数据
      */
     fun getTopBarTitleData(
         holidays: List<Holiday>,
-        holidayTagsMap: Map<Long, List<HolidayTag>> = emptyMap()
+        holidayTagsMap: Map<Long, List<HolidayTag>> = emptyMap(),
+        distanceCache: Map<Long, Int> = emptyMap()
     ): TopBarTitleData {
         val now = LocalDate.now()
         val todayCalendar = ChineseCalendar(now)
@@ -121,12 +123,8 @@ class CalendarService @Inject constructor(
         var upcomingHoliday: Pair<Holiday, Int>? = null
 
         for (holiday in holidays) {
-            val distance = calculateDistance(
-                holiday.year, holiday.month, holiday.day,
-                holiday.calendarType, holiday.repeatType,
-                holiday.repeatInterval, holiday.dayOfWeek,
-                holiday.repeatCount
-            )
+            val distance = distanceCache[holiday.id]
+                ?: calculateDistance(holiday.year, holiday.month, holiday.day, holiday.calendarType, holiday.repeatType, holiday.repeatInterval, holiday.dayOfWeek, holiday.repeatCount)
             when {
                 distance == 0 -> todayHolidays.add(holiday)
                 distance in 1..7 && upcomingHoliday == null ->

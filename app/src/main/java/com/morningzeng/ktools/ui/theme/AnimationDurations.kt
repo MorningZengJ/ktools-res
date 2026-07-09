@@ -19,8 +19,8 @@ object AnimationDurations {
     /** 慢速动画 - 500ms */
     const val slow = 500
 
-    /** 列表项入场延迟 - 50ms */
-    const val listItemDelay = 50
+    /** 列表项入场延迟 - 0ms（移除错峰延迟以避免导航卡顿） */
+    const val listItemDelay = 0
 
     /** 列表项动画时长 - 300ms */
     const val listItemDuration = 300

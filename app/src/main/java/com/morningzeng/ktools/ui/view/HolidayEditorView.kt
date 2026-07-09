@@ -29,7 +29,7 @@ import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.ui.view.holiday.editor.DayOfWeekSelector
 import com.morningzeng.ktools.ui.view.holiday.editor.RepeatCountSelector
 import com.morningzeng.ktools.ui.view.holiday.editor.RepeatTypeSelector
-import com.morningzeng.ktools.vm.HolidayViewModel
+import com.morningzeng.ktools.vm.HolidayEditorViewModel
 import com.morningzeng.ktools.vm.MainViewModel
 import kotlinx.coroutines.launch
 
@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun HolidayEditorView(
     holidayId: Long?,
-    viewModel: HolidayViewModel = hiltViewModel()
+    viewModel: HolidayEditorViewModel = hiltViewModel()
 ) {
     val mainViewModel: MainViewModel = hiltViewModel()
     val navController = LocalNavController.current
@@ -69,11 +69,15 @@ fun HolidayEditorView(
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(holidayId) {
         mainViewModel.modifyTopBarTitle(
-            if (holidayId!! > 0) titleEdit else titleNew
+            if (holidayId != null && holidayId > 0) titleEdit else titleNew
         )
-        viewModel.getHoliday(holidayId!!)
+        if (holidayId != null && holidayId > 0) {
+            viewModel.getHoliday(holidayId)
+        } else {
+            viewModel.setNewHoliday()
+        }
     }
 
     holidayN?.let { holiday ->

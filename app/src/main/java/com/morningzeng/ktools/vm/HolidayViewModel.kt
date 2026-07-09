@@ -27,6 +27,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import com.morningzeng.ktools.vm.RefreshBus
 import javax.inject.Inject
 
 /**
@@ -57,12 +58,6 @@ class HolidayViewModel @Inject constructor(
 
     private val _allHolidays = MutableStateFlow<HolidayDistanceCache>(HolidayDistanceCache(emptyList(), emptyMap()))
     val allHoliday: StateFlow<HolidayDistanceCache> = _allHolidays
-
-    private val _holiday = MutableStateFlow<Holiday?>(null)
-    val holiday: StateFlow<Holiday?> = _holiday
-
-    private val _holidayTags = MutableStateFlow<List<HolidayTag>>(emptyList())
-    val holidayTags: StateFlow<List<HolidayTag>> = _holidayTags.asStateFlow()
 
     private val _allTags = MutableStateFlow<List<HolidayTag>>(emptyList())
     val allTags: StateFlow<List<HolidayTag>> = _allTags.asStateFlow()
@@ -104,9 +99,6 @@ class HolidayViewModel @Inject constructor(
 
     private val _error = MutableSharedFlow<UiMessage>()
     val error: SharedFlow<UiMessage> = _error.asSharedFlow()
-
-    private val _refreshTrigger = MutableSharedFlow<Unit>()
-    val refreshTrigger: SharedFlow<Unit> = _refreshTrigger.asSharedFlow()
 
     private var tagsJob: Job? = null
     private var holidaysJob: Job? = null
@@ -191,7 +183,7 @@ class HolidayViewModel @Inject constructor(
         // 并行加载标签和节假日数据
         tagsJob = viewModelScope.launch {
             try {
-                tagUseCase.getAllTags().collectLatest { tags ->
+                tagRepository.getAllTags().collectLatest { tags: List<HolidayTag> ->
                     _allTags.value = tags
                 }
             } catch (e: CancellationException) {
@@ -240,15 +232,6 @@ class HolidayViewModel @Inject constructor(
     }
 
     /**
-     * 触发刷新（供编辑页面使用）
-     */
-    fun triggerRefresh() {
-        viewModelScope.launch {
-            _refreshTrigger.emit(Unit)
-        }
-    }
-
-    /**
      * 更新搜索关键词
      */
     fun updateSearchQuery(query: String) {
@@ -273,21 +256,7 @@ class HolidayViewModel @Inject constructor(
      * 清空标签筛选
      */
     fun clearTagFilter() {
-        _selectedTagIds.value = emptySet()
-    }
-
-    /**
-     * 插入节假日
-     */
-    suspend fun insertHoliday(holiday: Holiday, tagIds: List<Long> = emptyList()) {
-        holidayUseCase.insertHoliday(holiday, tagIds, _error)
-    }
-
-    /**
-     * 更新节假日
-     */
-    suspend fun updateHoliday(holiday: Holiday, tagIds: List<Long>? = null) {
-        holidayUseCase.updateHoliday(holiday, tagIds, _error)
+        _selectedTagIds.value = emptySet<Long>()
     }
 
     /**
@@ -333,28 +302,12 @@ class HolidayViewModel @Inject constructor(
         selectionManager.applyBatchTagChange(tagId, newState)
 
     /**
-     * 获取单个节假日
-     */
-    fun getHoliday(id: Long) {
-        viewModelScope.launch {
-            val result = holidayUseCase.getHoliday(id, _error)
-            _holiday.value = result ?: Holiday()
-            // 加载该节假日的标签
-            if (result != null) {
-                _holidayTags.value = holidayUseCase.getTagsForHoliday(id)
-            } else {
-                _holidayTags.value = emptyList()
-            }
-        }
-    }
-
-    /**
      * 获取描述（双行情境化，包含距离天数）
      *
      * @return DescriptionResult
      */
     fun getDescriptionPair(holiday: Holiday): DescriptionResult {
-        val tags = _holidayTagsMap.value[holiday.id] ?: emptyList()
+        val tags = _holidayTagsMap.value[holiday.id] ?: emptyList<HolidayTag>()
         return holidayUseCase.getDescriptionPair(holiday, tags)
     }
 
@@ -362,7 +315,7 @@ class HolidayViewModel @Inject constructor(
      * 获取通知用的节日表情
      */
     fun getNotificationEmoji(holidayId: Long): String {
-        val tags = _holidayTagsMap.value[holidayId] ?: emptyList()
+        val tags = _holidayTagsMap.value[holidayId] ?: emptyList<HolidayTag>()
         return holidayUseCase.getNotificationEmoji(tags)
     }
 
@@ -370,15 +323,14 @@ class HolidayViewModel @Inject constructor(
      * 获取 TopBar 标题数据
      */
     fun getTopBarTitleData(): TopBarTitleData {
-        return calendarService.getTopBarTitleData(_allHolidays.value.holidays, _holidayTagsMap.value)
+        return calendarService.getTopBarTitleData(
+            _allHolidays.value.holidays,
+            _holidayTagsMap.value,
+            _allHolidays.value.distanceMap
+        )
     }
 
-    /**
-     * 获取节假日的标签列表
-     */
-    fun getTagsForHoliday(holidayId: Long): List<HolidayTag> {
-        return _holidayTagsMap.value[holidayId] ?: emptyList()
-    }
+    // ==================== CalendarService 包装方法 ====================
 
     /**
      * 创建标签
@@ -390,26 +342,10 @@ class HolidayViewModel @Inject constructor(
         return tagUseCase.createTag(name, type, color, _error)
     }
 
-    // ==================== CalendarService 包装方法 ====================
-
     /**
      * 计算距离节假日的天数
      */
     fun calculateDistance(holiday: Holiday): Int {
         return holidayUseCase.calculateDistance(holiday)
-    }
-
-    /**
-     * 日期转字符串
-     */
-    fun toDateString(year: Int?, month: Int?, day: Int?, calendarType: com.morningzeng.ktools.enums.CalendarType): String {
-        return calendarService.toDateString(year, month, day, calendarType)
-    }
-
-    /**
-     * 转为公历和农历字符串
-     */
-    fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: com.morningzeng.ktools.enums.CalendarType): String {
-        return calendarService.toSolarAndLunarString(year, month, day, calendarType)
     }
 }

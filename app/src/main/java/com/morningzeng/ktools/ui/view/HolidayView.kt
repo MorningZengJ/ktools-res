@@ -38,6 +38,7 @@ import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.ui.view.holiday.VirtualHolidayItem
 import com.morningzeng.ktools.vm.HolidayViewModel
 import com.morningzeng.ktools.vm.MainViewModel
+import com.morningzeng.ktools.vm.RefreshBus
 import kotlinx.coroutines.launch
 
 /**
@@ -94,7 +95,8 @@ fun HolidayView(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.refreshTrigger.collect {
+        // 监听编辑器保存后的刷新信号
+        RefreshBus.refreshHolidayList.collect {
             viewModel.refresh()
         }
     }
