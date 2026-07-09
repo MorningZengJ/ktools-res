@@ -48,6 +48,9 @@ interface TagDAO {
     @Query("DELETE FROM holiday_tag WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
 
+    @Query("SELECT * FROM holiday_tag WHERE id IN (:ids)")
+    suspend fun getAllByIds(ids: List<Long>): List<HolidayTag>
+
     @Query("SELECT COUNT(*) FROM holiday_tag")
     suspend fun count(): Int
 }

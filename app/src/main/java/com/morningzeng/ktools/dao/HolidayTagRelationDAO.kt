@@ -131,6 +131,14 @@ interface HolidayTagRelationDAO {
     suspend fun deleteAll()
 
     /**
+     * 批量获取指定节假日的标签 ID 列表
+     *
+     * 一次查询返回所有关联关系，避免 N+1 问题
+     */
+    @Query("SELECT * FROM holiday_tag_relation WHERE holiday_id IN (:holidayIds)")
+    suspend fun getRelationsByHolidayIds(holidayIds: List<Long>): List<HolidayTagRelation>
+
+    /**
      * 按标签情绪类型分组统计节假日关联数
      */
     @Query("""

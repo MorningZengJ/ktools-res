@@ -2,6 +2,7 @@ package com.morningzeng.ktools.ui.view.holiday
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
@@ -13,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -52,21 +52,19 @@ fun HolidayCardContent(
     showTagIcon: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .shadow(
-                elevation = Dimens.cardElevationLow,
-                shape = RoundedCornerShape(Dimens.radiusLg),
-                ambientColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
-                spotColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-            )
-            .clip(RoundedCornerShape(Dimens.radiusLg))
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(Dimens.spacingMd),
-        horizontalArrangement = Arrangement.Start,
-        verticalAlignment = Alignment.CenterVertically
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(Dimens.radiusLg),
+        elevation = CardDefaults.cardElevation(defaultElevation = Dimens.cardElevationLow),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Dimens.spacingMd),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
         // 标签图标（可选）
         if (showTagIcon) {
             val primaryTagColor = tags.firstOrNull()?.let { Color(it.effectiveColor) }
@@ -191,6 +189,7 @@ fun HolidayCardContent(
                 )
             }
         }
+    }
     }
 }
 

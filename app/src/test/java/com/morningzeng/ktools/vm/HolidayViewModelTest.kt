@@ -7,6 +7,8 @@ import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.seal.BatchTagState
 import com.morningzeng.ktools.model.seal.BatchTagItem
+import com.morningzeng.ktools.model.seal.DescriptionResult
+import com.morningzeng.ktools.model.seal.HolidayDistanceCache
 import com.morningzeng.ktools.service.CalendarService
 import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
@@ -97,7 +99,7 @@ class HolidayViewModelTest {
         Dispatchers.setMain(testDispatcher)
 
         // 设置默认行为
-        every { holidayRepository.getHolidaysWithVirtual() } returns flowOf(testHolidays)
+        every { holidayRepository.getHolidaysWithVirtual() } returns flowOf(HolidayDistanceCache(testHolidays, emptyMap()))
         every { tagRepository.getAllTags() } returns flowOf(testTags)
         coEvery { holidayRepository.getHoliday(any()) } returns null
         coEvery { holidayRepository.insertHoliday(any()) } just runs
@@ -122,7 +124,7 @@ class HolidayViewModelTest {
         coEvery { holidayUseCase.getHoliday(any(), any()) } returns null
         coEvery { holidayUseCase.getTagsForHoliday(any()) } returns emptyList()
         every { holidayUseCase.calculateDistance(any()) } returns 30
-        every { holidayUseCase.getDescriptionPair(any(), any()) } returns Triple("日期", "副日期", "描述")
+        every { holidayUseCase.getDescriptionPair(any(), any()) } returns DescriptionResult("日期", "副日期", "描述", 10)
         every { holidayUseCase.getNotificationEmoji(any()) } returns "🎉"
         every { holidayUseCase.toDateString(any()) } returns "2024-01-01"
         every { holidayUseCase.toSolarAndLunarString(any()) } returns "2024年1月1日"
@@ -152,8 +154,8 @@ class HolidayViewModelTest {
     @Test
     fun `init - 加载节假日列表`() = runTest {
         // Then
-        assertEquals(2, viewModel.allHoliday.value.size)
-        assertEquals("生日", viewModel.allHoliday.value[0].title)
+        assertEquals(2, viewModel.allHoliday.value.holidays.size)
+        assertEquals("生日", viewModel.allHoliday.value.holidays[0].title)
     }
 
     // ========== 搜索测试 ==========
@@ -324,18 +326,19 @@ class HolidayViewModelTest {
     // ========== 描述测试 ==========
 
     @Test
-    fun `getDescriptionPair - 调用 holidayUseCase 返回 Triple`() = runTest {
+    fun `getDescriptionPair - 调用 holidayUseCase 返回 DescriptionResult`() = runTest {
         // Given
         val holiday = testHolidays[0]
 
         // When
         val result = viewModel.getDescriptionPair(holiday)
 
-        // Then - 验证返回 Triple 格式（第一、二、三元素均非空）
+        // Then - 验证返回 DescriptionResult 格式
         assertNotNull(result)
-        assertTrue(result.first.isNotBlank())
-        assertTrue(result.second.isNotBlank())
-        assertTrue(result.third.isNotBlank())
+        assertTrue(result.dateLine.isNotBlank())
+        assertTrue(result.secondaryDateLine.isNotBlank())
+        assertTrue(result.contextLine.isNotBlank())
+        assertTrue(result.distance >= 0)
     }
 
     @Test
@@ -344,16 +347,16 @@ class HolidayViewModelTest {
         val holiday = testHolidays[0]
         val tags = listOf(HolidayTag(id = 1, name = "生日"))
         coEvery { holidayFilterUseCase.loadHolidayTagsMap(any()) } returns mapOf(holiday.id to tags)
-        every { holidayUseCase.getDescriptionPair(holiday, tags) } returns Triple("6月15日", "四月二十", "距离生日还有30天")
+        every { holidayUseCase.getDescriptionPair(holiday, tags) } returns DescriptionResult("6月15日", "四月二十", "距离生日还有30天", 30)
 
         // When - 重新加载标签映射
         viewModel.refresh()
 
         // Then
         val result = viewModel.getDescriptionPair(holiday)
-        assertEquals("6月15日", result.first)
-        assertEquals("四月二十", result.second)
-        assertEquals("距离生日还有30天", result.third)
+        assertEquals("6月15日", result.dateLine)
+        assertEquals("四月二十", result.secondaryDateLine)
+        assertEquals("距离生日还有30天", result.contextLine)
     }
 
     // ========== 批量标签测试 ==========

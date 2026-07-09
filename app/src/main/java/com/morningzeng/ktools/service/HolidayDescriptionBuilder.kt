@@ -7,6 +7,7 @@ import com.morningzeng.ktools.enums.DayOfWeek
 import com.morningzeng.ktools.enums.RepeatType
 import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.seal.DescriptionResult
 import com.morningzeng.ktools.utils.calendar.ChineseCalendar
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
@@ -196,12 +197,12 @@ class HolidayDescriptionBuilder @Inject constructor(
         repeatInterval: Int? = null,
         dayOfWeek: DayOfWeek? = null,
         repeatCount: Int? = null
-    ): Triple<String, String, String> {
+    ): DescriptionResult {
         val now = LocalDate.now()
         val distance = calculator.calculateDistance(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount, now)
         val (primaryDate, secondaryDate) = buildDateLine(year, month, day, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount)
         val contextLine = buildContextLine(tags, distance)
-        return Triple(primaryDate, secondaryDate, contextLine)
+        return DescriptionResult(primaryDate, secondaryDate, contextLine, distance)
     }
 
     /**

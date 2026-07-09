@@ -10,6 +10,7 @@ import com.morningzeng.ktools.model.TopBarTitleData
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.seal.DescriptionResult
 import com.morningzeng.ktools.utils.calendar.ChineseCalendar
 import java.time.LocalDate
 import javax.inject.Inject
@@ -91,7 +92,7 @@ class CalendarService @Inject constructor(
         repeatInterval: Int? = null,
         dayOfWeek: DayOfWeek? = null,
         repeatCount: Int? = null
-    ): Triple<String, String, String> = descriptionBuilder.getDescriptionPair(title, year, month, day, tags, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount)
+    ): DescriptionResult = descriptionBuilder.getDescriptionPair(title, year, month, day, tags, calendarType, repeatType, repeatInterval, dayOfWeek, repeatCount)
 
     fun getNotificationEmoji(tags: List<HolidayTag>): String =
         descriptionBuilder.getNotificationEmoji(tags)
@@ -101,7 +102,7 @@ class CalendarService @Inject constructor(
     /**
      * 获取 TopBar 标题数据
      *
-     * @param holidays 节假日列表
+     * @param holidays 节假日列表（建议已按距离排序，可减少计算次数）
      * @param holidayTagsMap 节假日标签映射
      * @return TopBar 标题数据
      */
@@ -115,14 +116,24 @@ class CalendarService @Inject constructor(
         // 主日期行：6月3日 · 四月十八
         val primaryLine = context.getString(R.string.calendar_today_date_format, now.monthValue, now.dayOfMonth, todayCalendar.lunar.toString(false))
 
-        // 查找今日节日
-        val todayHolidays = holidays.filter { holiday ->
-            calculateDistance(
+        // 列表已按距离排序，按需扫描即可（最多到距离 7 天）
+        val todayHolidays = mutableListOf<Holiday>()
+        var upcomingHoliday: Pair<Holiday, Int>? = null
+
+        for (holiday in holidays) {
+            val distance = calculateDistance(
                 holiday.year, holiday.month, holiday.day,
                 holiday.calendarType, holiday.repeatType,
                 holiday.repeatInterval, holiday.dayOfWeek,
                 holiday.repeatCount
-            ) == 0
+            )
+            when {
+                distance == 0 -> todayHolidays.add(holiday)
+                distance in 1..7 && upcomingHoliday == null ->
+                    upcomingHoliday = holiday to distance
+
+                distance > 7 -> break  // 列表已排序，后面的只会更大
+            }
         }
 
         if (todayHolidays.isNotEmpty()) {
@@ -145,19 +156,7 @@ class CalendarService @Inject constructor(
             return TopBarTitleData(primaryLine, secondaryLine)
         }
 
-        // 查找最近节日（7天内）
-        val upcomingHolidays = holidays.mapNotNull { holiday ->
-            val distance = calculateDistance(
-                holiday.year, holiday.month, holiday.day,
-                holiday.calendarType, holiday.repeatType,
-                holiday.repeatInterval, holiday.dayOfWeek,
-                holiday.repeatCount
-            )
-            if (distance in 1..7) holiday to distance else null
-        }.sortedBy { it.second }
-
-        if (upcomingHolidays.isNotEmpty()) {
-            val (holiday, distance) = upcomingHolidays.first()
+        upcomingHoliday?.let { (holiday, distance) ->
             val holidayTags = holidayTagsMap[holiday.id] ?: emptyList()
             val emoji = getNotificationEmoji(holidayTags)
 

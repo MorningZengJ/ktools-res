@@ -5,6 +5,7 @@ import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.seal.DescriptionResult
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
 import org.junit.Assert.*
@@ -134,20 +135,21 @@ class CalendarServiceTest {
     @Test
     fun `getDescriptionPair - delegates to descriptionBuilder`() {
         // Given
-        val expectedTriple = Triple("6月25日", "五月三十", "距离测试还有10天")
+        val expectedResult = DescriptionResult("6月25日", "五月三十", "距离测试还有10天", 10)
         every {
             descriptionBuilder.getDescriptionPair(
                 "测试", null, 6, 25, emptyList(), CalendarType.SOLAR
             )
-        } returns expectedTriple
+        } returns expectedResult
 
         // When
         val result = calendarService.getDescriptionPair("测试", null, 6, 25, emptyList(), CalendarType.SOLAR)
 
         // Then
-        assertEquals("6月25日", result.first)
-        assertEquals("五月三十", result.second)
-        assertEquals("距离测试还有10天", result.third)
+        assertEquals("6月25日", result.dateLine)
+        assertEquals("五月三十", result.secondaryDateLine)
+        assertEquals("距离测试还有10天", result.contextLine)
+        assertEquals(10, result.distance)
         verify {
             descriptionBuilder.getDescriptionPair(
                 "测试", null, 6, 25, emptyList(), CalendarType.SOLAR

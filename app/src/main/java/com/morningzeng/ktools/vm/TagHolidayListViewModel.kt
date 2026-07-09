@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.model.seal.DescriptionResult
 import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
@@ -180,11 +181,11 @@ class TagHolidayListViewModel @Inject constructor(
     }
 
     /**
-     * 获取描述（双行情境化）
+     * 获取描述（双行情境化，包含距离天数）
      *
-     * @return Triple<主日期, 副日期, 情境文案>
+     * @return DescriptionResult
      */
-    fun getDescriptionPair(holiday: Holiday): Triple<String, String, String> {
+    fun getDescriptionPair(holiday: Holiday): DescriptionResult {
         val tags = _holidayTagsMap.value[holiday.id] ?: emptyList()
         return calendarService.getDescriptionPair(
             holiday.title,

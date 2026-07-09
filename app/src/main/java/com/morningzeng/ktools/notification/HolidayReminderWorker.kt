@@ -87,7 +87,8 @@ class HolidayReminderWorker @AssistedInject constructor(
      * distance < 0 表示日期配置异常或重复次数已耗尽，静默跳过。
      */
     private suspend fun executeReminder() {
-        val holidays = holidayRepository.getHolidaysWithVirtual().first()
+        val cache = holidayRepository.getHolidaysWithVirtual().first()
+        val holidays = cache.holidays
         if (holidays.isEmpty()) return
 
         val prefs = dataStore.data.first()
@@ -98,14 +99,15 @@ class HolidayReminderWorker @AssistedInject constructor(
         val futureHolidays = mutableListOf<Pair<Holiday, Int>>()
 
         for (holiday in holidays) {
-            val distance = calendarService.calculateDistance(
-                holiday.year, holiday.month, holiday.day,
-                holiday.calendarType, holiday.repeatType,
-                holiday.repeatInterval, holiday.dayOfWeek
-            )
+            val distance = cache.distanceMap[holiday.id]
+                ?: calendarService.calculateDistance(
+                    holiday.year, holiday.month, holiday.day,
+                    holiday.calendarType, holiday.repeatType,
+                    holiday.repeatInterval, holiday.dayOfWeek
+                )
             when {
                 distance == 0 -> todayHolidays.add(holiday)
-                distance > 0 -> futureHolidays.add(holiday to distance)
+                distance ?: 0 > 0 -> futureHolidays.add(holiday to distance!!)
             }
         }
 

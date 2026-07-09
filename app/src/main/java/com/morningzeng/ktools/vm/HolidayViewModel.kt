@@ -9,6 +9,8 @@ import com.morningzeng.ktools.enums.LoadState
 import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.seal.BatchTagState
 import com.morningzeng.ktools.model.seal.BatchTagItem
+import com.morningzeng.ktools.model.seal.DescriptionResult
+import com.morningzeng.ktools.model.seal.HolidayDistanceCache
 import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
@@ -53,8 +55,8 @@ class HolidayViewModel @Inject constructor(
 
     // ==================== 状态定义 ====================
 
-    private val _allHolidays = MutableStateFlow<List<Holiday>>(emptyList())
-    val allHoliday: StateFlow<List<Holiday>> = _allHolidays
+    private val _allHolidays = MutableStateFlow<HolidayDistanceCache>(HolidayDistanceCache(emptyList(), emptyMap()))
+    val allHoliday: StateFlow<HolidayDistanceCache> = _allHolidays
 
     private val _holiday = MutableStateFlow<Holiday?>(null)
     val holiday: StateFlow<Holiday?> = _holiday
@@ -85,8 +87,8 @@ class HolidayViewModel @Inject constructor(
     val hasUntaggedHolidays: StateFlow<Boolean> = combine(
         _allHolidays,
         _holidayTagsMap
-    ) { holidays, tagsMap ->
-        holidayFilterUseCase.hasUntaggedHolidays(holidays, tagsMap)
+    ) { cache, tagsMap ->
+        holidayFilterUseCase.hasUntaggedHolidays(cache.holidays, tagsMap)
     }
         .stateIn(
             scope = viewModelScope,
@@ -113,6 +115,11 @@ class HolidayViewModel @Inject constructor(
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
+    /** 防抖后的搜索关键词，用于实际过滤 */
+    private val _debouncedSearchQuery = _searchQuery
+        .debounce(300)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), "")
+
     // 标签筛选状态
     private val _selectedTagIds = MutableStateFlow<Set<Long>>(emptySet())
     val selectedTagIds: StateFlow<Set<Long>> = _selectedTagIds.asStateFlow()
@@ -124,9 +131,9 @@ class HolidayViewModel @Inject constructor(
         errorFlow = _error,
         scope = viewModelScope,
         onDataChanged = {
-            val holidays = holidayRepository.getHolidaysWithVirtual().first()
-            _allHolidays.value = holidays
-            loadHolidayTagsMap(holidays)
+            val cache = holidayRepository.getHolidaysWithVirtual().first()
+            _allHolidays.value = cache
+            loadHolidayTagsMap(cache.holidays)
         }
     )
 
@@ -136,12 +143,12 @@ class HolidayViewModel @Inject constructor(
     val batchTagItems: StateFlow<List<BatchTagItem>> = selectionManager.batchTagItems
 
     val displayHolidays: StateFlow<List<Holiday>> = combine(
-        _searchQuery,
+        _debouncedSearchQuery,
         _selectedTagIds,
         _allHolidays,
         _holidayTagsMap
-    ) { query, selectedTagIds, holidays, tagsMap ->
-        holidayFilterUseCase.filterHolidays(holidays, query, selectedTagIds, tagsMap)
+    ) { query, selectedTagIds, cache, tagsMap ->
+        holidayFilterUseCase.filterHolidays(cache.holidays, query, selectedTagIds, tagsMap, cache.distanceMap)
     }
         .stateIn(
             scope = viewModelScope,
@@ -196,13 +203,13 @@ class HolidayViewModel @Inject constructor(
 
         holidaysJob = viewModelScope.launch {
             try {
-                holidayRepository.getHolidaysWithVirtual().collect { sortedHolidays ->
-                    _allHolidays.value = sortedHolidays
+                holidayRepository.getHolidaysWithVirtual().collect { cache ->
+                    _allHolidays.value = cache
                     _loadState.value = LoadState.FINISH
                     _refreshing.value = false
 
                     // 加载每个节假日的标签
-                    loadHolidayTagsMap(sortedHolidays)
+                    loadHolidayTagsMap(cache.holidays)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -342,11 +349,11 @@ class HolidayViewModel @Inject constructor(
     }
 
     /**
-     * 获取描述（双行情境化）
+     * 获取描述（双行情境化，包含距离天数）
      *
-     * @return Triple<主日期, 副日期, 情境文案>
+     * @return DescriptionResult
      */
-    fun getDescriptionPair(holiday: Holiday): Triple<String, String, String> {
+    fun getDescriptionPair(holiday: Holiday): DescriptionResult {
         val tags = _holidayTagsMap.value[holiday.id] ?: emptyList()
         return holidayUseCase.getDescriptionPair(holiday, tags)
     }
@@ -363,7 +370,7 @@ class HolidayViewModel @Inject constructor(
      * 获取 TopBar 标题数据
      */
     fun getTopBarTitleData(): TopBarTitleData {
-        return calendarService.getTopBarTitleData(_allHolidays.value, _holidayTagsMap.value)
+        return calendarService.getTopBarTitleData(_allHolidays.value.holidays, _holidayTagsMap.value)
     }
 
     /**

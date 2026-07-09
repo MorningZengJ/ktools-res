@@ -165,8 +165,11 @@ fun TagHolidayListView(
                                     onToggle = { viewModel.toggleSelection(holiday.id) }
                                 ) {
                                     val tags = holidayTagsMap[holiday.id] ?: emptyList()
-                                    val distance = viewModel.calculateDistance(holiday)
-                                    val (dateLine, secondaryDateLine, contextLine) = viewModel.getDescriptionPair(holiday)
+                                    val result = viewModel.getDescriptionPair(holiday)
+                                    val distance = result.distance
+                                    val dateLine = result.dateLine
+                                    val secondaryDateLine = result.secondaryDateLine
+                                    val contextLine = result.contextLine
                                     HolidayCardContent(
                                         holiday = holiday,
                                         tags = tags,

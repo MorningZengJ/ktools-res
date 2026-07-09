@@ -11,6 +11,7 @@ import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.seal.HolidayDistanceCache
 import com.morningzeng.ktools.service.CalendarService
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
@@ -458,7 +459,7 @@ class HolidayRepositoryTest {
         val result = repository.getHolidaysWithVirtual().first()
 
         // Then
-        assertEquals(2, result.size)
+        assertEquals(2, result.holidays.size)
         coVerify { holidayDAO.getAll() }
     }
 
@@ -479,7 +480,7 @@ class HolidayRepositoryTest {
 
         // Then
         // 数据库节假日 + 节气虚拟节假日
-        assertTrue(result.size > 2)
+        assertTrue(result.holidays.size > 2)
         coVerify { holidayDAO.getAll() }
     }
 
@@ -500,7 +501,7 @@ class HolidayRepositoryTest {
 
         // Then
         // 数据库节假日 + 中国节日虚拟节假日
-        assertTrue(result.size > 2)
+        assertTrue(result.holidays.size > 2)
         coVerify { holidayDAO.getAll() }
     }
 }

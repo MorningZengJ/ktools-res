@@ -42,7 +42,8 @@ class HolidayFilterUseCase @Inject constructor(
         holidays: List<Holiday>,
         searchQuery: String,
         selectedTagIds: Set<Long>,
-        holidayTagsMap: Map<Long, List<HolidayTag>>
+        holidayTagsMap: Map<Long, List<HolidayTag>>,
+        distanceCache: Map<Long, Int> = emptyMap()
     ): List<Holiday> {
         return holidays.filter { holiday ->
             val matchesQuery = searchQuery.isBlank() || holiday.title.contains(searchQuery, ignoreCase = true)
@@ -50,20 +51,14 @@ class HolidayFilterUseCase @Inject constructor(
                 val holidayTags = holidayTagsMap[holiday.id] ?: emptyList()
                 val holidayTagIds = holidayTags.map { it.id }.toSet()
                 if (UNTAGGED_FILTER_ID in selectedTagIds) {
-                    // 选择"未关联标签"时，筛选没有任何标签的节假日
                     holidayTagIds.isEmpty()
                 } else {
                     selectedTagIds.any { it in holidayTagIds }
                 }
             }
-            // 过滤掉循环已用尽的节假日（距离为 -1）
+            // 过滤掉循环已用尽的节假日（使用预计算的距离缓存）
             val isNotExhausted = if (holiday.id > 0) {
-                calendarService.calculateDistance(
-                    holiday.year, holiday.month, holiday.day,
-                    holiday.calendarType, holiday.repeatType,
-                    holiday.repeatInterval, holiday.dayOfWeek,
-                    holiday.repeatCount
-                ) >= 0
+                (distanceCache[holiday.id] ?: 0) >= 0
             } else true
             matchesQuery && matchesTags && isNotExhausted
         }
@@ -105,15 +100,19 @@ class HolidayFilterUseCase @Inject constructor(
         val solarTermTags = solarTermTagIds.mapNotNull { tagRepository.getTag(it) }
         val chineseFestivalTags = chineseFestivalTagIds.mapNotNull { tagRepository.getTag(it) }
 
+        // 批量加载真实节假日的标签（避免 N+1 查询）
+        val realHolidayIds = holidays.filter { it.id > 0 }.map { it.id }
+        val relations = tagRepository.getRelationsByHolidayIds(realHolidayIds)
+        val allTagIds = relations.map { it.tagId }.distinct()
+        val allTags = tagRepository.getTagsByIds(allTagIds)
+        val tagsById = allTags.associateBy { it.id }
+
+        val relationsByHoliday = relations.groupBy { it.holidayId }
+
         for (holiday in holidays) {
             if (holiday.id > 0) {
-                // 数据库中的节假日：从关联表加载标签
-                try {
-                    val tags = tagRepository.getTagsForHoliday(holiday.id)
-                    tagsMap[holiday.id] = tags
-                } catch (e: Exception) {
-                    // 忽略加载失败的标签
-                }
+                val tagIds = relationsByHoliday[holiday.id]?.map { it.tagId } ?: emptyList()
+                tagsMap[holiday.id] = tagIds.mapNotNull { tagsById[it] }
             } else {
                 // 虚拟节假日：使用用户配置的标签
                 val isSolarTerm = Constants.VirtualHolidayIds.isSolarTerm(holiday.id)

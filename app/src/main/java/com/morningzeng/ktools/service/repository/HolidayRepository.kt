@@ -17,11 +17,15 @@ import com.morningzeng.ktools.model.seal.MonthCount
 import com.morningzeng.ktools.model.seal.RepeatTypeCount
 import com.morningzeng.ktools.model.seal.TagTypeCount
 import com.morningzeng.ktools.service.CalendarService
+import com.morningzeng.ktools.model.seal.HolidayDistanceCache
 import com.morningzeng.ktools.utils.calendar.ChineseFestival
 import com.morningzeng.ktools.utils.calendar.SolarTermCalculator
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -54,13 +58,20 @@ class HolidayRepository @Inject constructor(
      * 获取所有节假日（包含虚拟节假日）
      * 组合数据库节假日 + 虚拟节假日（节气、中国节日），并按距离排序
      */
-    fun getHolidaysWithVirtual(): Flow<List<Holiday>> {
+    fun getHolidaysWithVirtual(): Flow<HolidayDistanceCache> {
+        val prefsFlow: Flow<Pair<Boolean, Boolean>> = dataStore.data
+            .map { prefs: Preferences ->
+                (prefs[Constants.Settings.showSolarTermsKey] ?: false) to
+                        (prefs[Constants.Settings.showChineseFestivalsKey] ?: false)
+            }
+            .distinctUntilChanged()
+            .catch { emit(false to false) }
+
         return combine(
             holidayDAO.getAll(),
-            dataStore.data
-        ) { holidays, prefs ->
-            val showSolarTerms = prefs[Constants.Settings.showSolarTermsKey] ?: false
-            val showChineseFestivals = prefs[Constants.Settings.showChineseFestivalsKey] ?: false
+            prefsFlow
+        ) { holidays: List<Holiday>, pair: Pair<Boolean, Boolean> ->
+            val (showSolarTerms, showChineseFestivals) = pair
 
             val allHolidays = holidays.toMutableList()
 
@@ -71,8 +82,9 @@ class HolidayRepository @Inject constructor(
                 allHolidays.addAll(buildChineseFestivalHolidays())
             }
 
-            allHolidays.sortedBy { holiday ->
-                try {
+            val distanceMap = mutableMapOf<Long, Int>()
+            val sorted = allHolidays.sortedBy { holiday ->
+                val distance = try {
                     calendarService.calculateDistance(
                         holiday.year,
                         holiday.month,
@@ -82,7 +94,10 @@ class HolidayRepository @Inject constructor(
                 } catch (e: Exception) {
                     Int.MAX_VALUE
                 }
+                distanceMap[holiday.id] = distance
+                distance
             }
+            HolidayDistanceCache(sorted, distanceMap)
         }
     }
 

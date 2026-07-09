@@ -87,7 +87,7 @@ fun HolidayView(
         mainViewModel.modifyTopBarTitleData(viewModel.getTopBarTitleData())
 
         // 监听节假日变化，动态更新标题
-        viewModel.allHoliday.collect { allHolidays ->
+        viewModel.allHoliday.collect { cache ->
             val titleData = viewModel.getTopBarTitleData()
             mainViewModel.modifyTopBarTitleData(titleData)
         }
@@ -215,8 +215,11 @@ fun HolidayView(
                         )
                     ) {
                         val tags = holidayTagsMap[holiday.id] ?: emptyList()
-                        val (dateLine, secondaryDateLine, contextLine) = viewModel.getDescriptionPair(holiday)
-                        val distance = viewModel.calculateDistance(holiday)
+                        val result = viewModel.getDescriptionPair(holiday)
+                        val dateLine = result.dateLine
+                        val secondaryDateLine = result.secondaryDateLine
+                        val contextLine = result.contextLine
+                        val distance = result.distance
 
                         if (holiday.id < 0) {
                             VirtualHolidayItem(

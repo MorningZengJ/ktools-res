@@ -4,6 +4,7 @@ import android.util.Log
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.seal.DescriptionResult
 import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.service.CalendarService
 import com.morningzeng.ktools.service.repository.HolidayRepository
@@ -162,9 +163,9 @@ class HolidayUseCase @Inject constructor(
      *
      * @param holiday 节假日实体
      * @param tags 关联的标签列表
-     * @return Triple<主日期, 副日期, 情境文案>
+     * @return DescriptionResult（包含距离天数，避免重复计算）
      */
-    fun getDescriptionPair(holiday: Holiday, tags: List<HolidayTag>): Triple<String, String, String> {
+    fun getDescriptionPair(holiday: Holiday, tags: List<HolidayTag>): DescriptionResult {
         return calendarService.getDescriptionPair(
             holiday.title,
             holiday.year,

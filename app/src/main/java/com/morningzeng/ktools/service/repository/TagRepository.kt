@@ -88,6 +88,14 @@ class TagRepository @Inject constructor(
     }
 
     /**
+     * 批量获取节假日-标签关联关系
+     */
+    suspend fun getRelationsByHolidayIds(holidayIds: List<Long>): List<HolidayTagRelation> {
+        if (holidayIds.isEmpty()) return emptyList()
+        return relationDAO.getRelationsByHolidayIds(holidayIds)
+    }
+
+    /**
      * 获取指定节假日的标签列表
      */
     suspend fun getTagsForHoliday(holidayId: Long): List<HolidayTag> {
@@ -114,6 +122,14 @@ class TagRepository @Inject constructor(
      */
     suspend fun getHolidayIdsForTag(tagId: Long): List<Long> {
         return relationDAO.getHolidayIdsByTagId(tagId)
+    }
+
+    /**
+     * 批量获取标签（通过 ID 列表）
+     */
+    suspend fun getTagsByIds(ids: List<Long>): List<HolidayTag> {
+        if (ids.isEmpty()) return emptyList()
+        return tagDAO.getAllByIds(ids)
     }
 
     /**

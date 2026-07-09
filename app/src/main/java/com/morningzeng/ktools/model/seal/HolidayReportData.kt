@@ -79,3 +79,37 @@ data class HolidayReportData(
     val emotionSpectrum: List<TagTypeCount> = emptyList(),
     val yearlyTimeline: List<HolidayDistance> = emptyList(),
 )
+
+/**
+ * 节假日描述结果（包含距离天数，避免重复计算）
+ *
+ * @param dateLine 主日期行文案
+ * @param secondaryDateLine 副日期行文案
+ * @param contextLine 情境行文案
+ * @param distance 距今天数
+ *
+ * @author Morning Zeng
+ * @since 2026-07-09
+ */
+data class DescriptionResult(
+    val dateLine: String,
+    val secondaryDateLine: String,
+    val contextLine: String,
+    val distance: Int,
+)
+
+/**
+ * 节假日列表及预计算的距离缓存
+ *
+ * 用于在 Repository 排序时缓存 calculateDistance 结果，避免下游重复计算。
+ *
+ * @param holidays 排序后的节假日列表
+ * @param distanceMap 节假日 ID → 距离天数映射
+ *
+ * @author Morning Zeng
+ * @since 2026-07-09
+ */
+data class HolidayDistanceCache(
+    val holidays: List<Holiday>,
+    val distanceMap: Map<Long, Int>,
+)
