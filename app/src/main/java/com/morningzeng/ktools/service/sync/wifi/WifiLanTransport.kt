@@ -6,6 +6,7 @@ import com.morningzeng.ktools.model.dto.SyncTransportType
 import com.morningzeng.ktools.service.sync.SyncConnection
 import com.morningzeng.ktools.service.sync.SyncTransport
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -33,6 +34,7 @@ class WifiLanTransport @Inject constructor(
 
     override val type = SyncTransportType.WIFI_LAN
 
+    @Volatile
     private var serverSocket: ServerSocket? = null
 
     override fun startDiscovery(): Flow<SyncDevice> {
@@ -107,6 +109,7 @@ class WifiLanTransport @Inject constructor(
                 nsdHelper.unregisterService()
                 server.close()
                 serverSocket = null
+                ensureActive()
                 throw e
             }
         }
