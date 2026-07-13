@@ -187,14 +187,30 @@
     <!-- Data Export -->
     <string name="export_error_create_file">无法创建文件</string>
     <string name="export_error_write_file">无法写入文件</string>
+    <string name="export_error_no_selection">请至少选择一项要导出的数据</string>
 
     <!-- Data Import -->
     <string name="import_error_parse">无法解析备份文件</string>
     <string name="import_error_open_file">无法打开文件</string>
+    <string name="import_error_unsupported_version">不支持的备份文件版本: %d</string>
     <string name="import_result_holidays">导入 %d 条节假日数据</string>
     <string name="import_result_tags">导入 %d 个标签</string>
     <string name="import_result_config">导入 JustMySocks 配置</string>
+    <string name="import_result_profile">导入个人信息</string>
+    <string name="import_result_settings">导入应用设置</string>
+    <string name="import_result_checkin_sites">导入 %d 个签到站点</string>
     <string name="import_result_empty">没有数据需要导入</string>
+
+    <!-- Backup Preview -->
+    <string name="backup_preview_title">导入预览</string>
+    <string name="backup_version_info">备份版本: %d</string>
+    <string name="backup_preview_holidays">%d 条节假日</string>
+    <string name="backup_preview_tags">%d 个标签</string>
+    <string name="backup_preview_config">JustMySocks 配置</string>
+    <string name="backup_preview_profile">个人信息</string>
+    <string name="backup_preview_checkin_sites">%d 个签到站点</string>
+    <string name="backup_preview_settings">应用设置</string>
+    <string name="backup_preview_ai">%d 个 AI 服务配置</string>
 
     <!-- Error Messages -->
     <string name="error_export_failed">导出失败</string>

@@ -182,14 +182,30 @@
     <!-- Data Export -->
     <string name="export_error_create_file">Cannot create file</string>
     <string name="export_error_write_file">Cannot write file</string>
+    <string name="export_error_no_selection">Please select at least one data type to export</string>
 
     <!-- Data Import -->
     <string name="import_error_parse">Cannot parse backup file</string>
     <string name="import_error_open_file">Cannot open file</string>
+    <string name="import_error_unsupported_version">Unsupported backup file version: %d</string>
     <string name="import_result_holidays">Imported %d holidays</string>
     <string name="import_result_tags">Imported %d tags</string>
     <string name="import_result_config">Imported JustMySocks config</string>
+    <string name="import_result_profile">Imported profile data</string>
+    <string name="import_result_settings">Imported app settings</string>
+    <string name="import_result_checkin_sites">Imported %d checkin sites</string>
     <string name="import_result_empty">No data to import</string>
+
+    <!-- Backup Preview -->
+    <string name="backup_preview_title">Import Preview</string>
+    <string name="backup_version_info">Backup version: %d</string>
+    <string name="backup_preview_holidays">%d holidays</string>
+    <string name="backup_preview_tags">%d tags</string>
+    <string name="backup_preview_config">JustMySocks config</string>
+    <string name="backup_preview_profile">Profile data</string>
+    <string name="backup_preview_checkin_sites">%d checkin sites</string>
+    <string name="backup_preview_settings">App settings</string>
+    <string name="backup_preview_ai">%d AI service configs</string>
 
     <!-- Error Messages -->
     <string name="error_export_failed">Export failed</string>

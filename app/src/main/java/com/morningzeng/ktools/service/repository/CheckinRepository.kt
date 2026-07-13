@@ -58,8 +58,14 @@ class CheckinRepository @Inject constructor(
     /** 观察所有站点 */
     fun observeSites(): Flow<List<CheckinSite>> = siteDAO.observeAll()
 
-    /** 获取所有站点（同步） */
-    fun getAllSites(): List<CheckinSite> = siteDAO.getAll()
+    /** 获取所有站点（异步） */
+    suspend fun getAllSites(): List<CheckinSite> = siteDAO.getAllAsync()
+
+    /** 按站点异步获取会话（供导出/导入使用） */
+    suspend fun getAuth(siteId: Long): CheckinAuth? = authDAO.getAuthAsync(siteId)
+
+    /** 直接 upsert 认证会话（供导入备份数据使用） */
+    suspend fun upsertAuth(auth: CheckinAuth) = authDAO.upsertAuth(auth)
 
     /** 添加或更新站点，返回分配的 ID */
     suspend fun upsertSite(site: CheckinSite): Long = siteDAO.upsert(site)

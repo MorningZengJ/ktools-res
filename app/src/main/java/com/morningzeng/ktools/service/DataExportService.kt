@@ -9,9 +9,16 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.model.dto.AIServiceConfigDTO
 import com.morningzeng.ktools.model.dto.BackupData
+import com.morningzeng.ktools.model.dto.BackupSettings
+import com.morningzeng.ktools.model.dto.ExportOptions
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
+import com.morningzeng.ktools.model.ProfileData
+import com.morningzeng.ktools.service.repository.AIServiceRepository
+import com.morningzeng.ktools.service.repository.CheckinRepository
 import com.morningzeng.ktools.service.repository.HolidayRepository
+import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
 import com.morningzeng.ktools.utils.MoshiUtils
 import com.morningzeng.ktools.R
@@ -35,124 +42,125 @@ class DataExportService @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val holidayRepository: HolidayRepository,
     private val tagRepository: TagRepository,
+    private val preferencesRepository: PreferencesRepository,
+    private val checkinRepository: CheckinRepository,
+    private val aiServiceRepository: AIServiceRepository,
     private val dataStore: DataStore<Preferences>
 ) {
     companion object {
         private const val EXPORT_FILE_PREFIX = "ktools_backup"
         private const val EXPORT_FILE_EXTENSION = ".json"
         private const val EXPORT_DIRECTORY = "KTools"
+        const val CURRENT_VERSION = 2
     }
 
-    /**
-     * 导出所有数据
-     *
-     * @return 导出文件的路径，失败返回 null
-     */
     suspend fun exportAllData(): Result<String> {
+        return exportSelectedData(ExportOptions())
+    }
+
+    suspend fun exportSelectedData(options: ExportOptions): Result<String> {
         return try {
-            // 1. 获取 Holiday 数据
-            val holidays = holidayRepository.getAllSync()
+            if (!options.hasAnySelection()) {
+                return Result.failure(IllegalStateException(context.getString(R.string.export_error_no_selection)))
+            }
 
-            // 2. 获取标签数据
-            val holidayTags = tagRepository.getAllTagsSync()
+            val holidays = if (options.includeHolidays) holidayRepository.getAllSync() else emptyList()
+            val holidayTags = if (options.includeTags) tagRepository.getAllTagsSync() else emptyList()
+            val holidayTagRelations = if (options.includeTags) tagRepository.getAllRelationsSync() else emptyList()
+            val justMySocksConfig = if (options.includeSocksConfig) getJustMySocksConfig() else null
+            val profile = if (options.includeProfile) getProfileData() else null
+            val settings = if (options.includeSettings) getBackupSettings() else null
+            val checkinSites = if (options.includeCheckin) checkinRepository.getAllSites() else emptyList()
+            val checkinAuths = if (options.includeCheckin) {
+                checkinRepository.getAllSites().mapNotNull { site -> checkinRepository.getAuth(site.id) }
+            } else emptyList()
+            val aiConfigs = if (options.includeAIConfigs) aiServiceRepository.getConfigs() else emptyList()
 
-            // 3. 获取标签关联数据
-            val holidayTagRelations = tagRepository.getAllRelationsSync()
-
-            // 4. 获取 JustMySocks 配置
-            val justMySocksConfig = getJustMySocksConfig()
-
-            // 5. 创建备份数据
             val backupData = BackupData(
+                version = CURRENT_VERSION,
                 holidays = holidays,
                 holidayTags = holidayTags,
                 holidayTagRelations = holidayTagRelations,
-                justMySocksConfig = justMySocksConfig
+                justMySocksConfig = justMySocksConfig,
+                profile = profile,
+                checkinSites = checkinSites,
+                checkinAuths = checkinAuths,
+                settings = settings,
+                aiConfigs = aiConfigs,
             )
 
-            // 4. 序列化为 JSON
             val json = MoshiUtils.toJson(backupData)
-
-            // 5. 保存到文件
             val filePath = saveToFile(json)
-
             Result.success(filePath)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    /**
-     * 获取 JustMySocks 配置
-     */
     private suspend fun getJustMySocksConfig(): JustMySocksConfigDTO {
         val preferences = dataStore.data.first()
         val host = preferences[Constants.JustMySocks.hostKey]
             ?.ifBlank { Constants.DEFAULT_JUST_MY_SOCKS_HOST }
             ?: Constants.DEFAULT_JUST_MY_SOCKS_HOST
-        val service = preferences[Constants.JustMySocks.serviceKey] ?: ""
-        val id = preferences[Constants.JustMySocks.idKey] ?: ""
-
         return JustMySocksConfigDTO(
             host = host,
-            serviceId = service,
-            subscriptionId = id
+            serviceId = preferences[Constants.JustMySocks.serviceKey] ?: "",
+            subscriptionId = preferences[Constants.JustMySocks.idKey] ?: ""
         )
     }
 
-    /**
-     * 保存 JSON 到文件
-     */
+    private suspend fun getProfileData(): ProfileData {
+        return preferencesRepository.profileData.first()
+    }
+
+    private suspend fun getBackupSettings(): BackupSettings {
+        val prefs = dataStore.data.first()
+        return BackupSettings(
+            themeMode = prefs[Constants.Settings.themeModeKey],
+            dynamicColor = prefs[Constants.Settings.dynamicColorKey],
+            themePreset = prefs[Constants.Settings.themePresetKey],
+            customColor = prefs[Constants.Settings.customColorKey],
+            glassEffect = prefs[Constants.Settings.glassEffectKey],
+            showSolarTerms = prefs[Constants.Settings.showSolarTermsKey],
+            showChineseFestivals = prefs[Constants.Settings.showChineseFestivalsKey],
+            solarTermTagIds = prefs[Constants.Settings.solarTermTagIdsKey]?.split(",")
+                ?.mapNotNull { it.trim().toLongOrNull() },
+            chineseFestivalTagIds = prefs[Constants.Settings.chineseFestivalTagIdsKey]?.split(",")
+                ?.mapNotNull { it.trim().toLongOrNull() },
+            reminderHour = prefs[Constants.Settings.reminderHourKey],
+            advanceDays = prefs[Constants.Settings.advanceDaysKey],
+        )
+    }
+
     private fun saveToFile(json: String): String {
         val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
         val fileName = "${EXPORT_FILE_PREFIX}_${timestamp}${EXPORT_FILE_EXTENSION}"
-
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // Android 10+ 使用 MediaStore
             saveToMediaStore(json, fileName)
         } else {
-            // Android 9 及以下使用外部存储
             saveToExternalStorage(json, fileName)
         }
     }
 
-    /**
-     * Android 10+ 使用 MediaStore 保存
-     */
     private fun saveToMediaStore(json: String, fileName: String): String {
         val contentValues = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, fileName)
             put(MediaStore.Downloads.MIME_TYPE, Constants.MIME_TYPE_JSON)
             put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/${EXPORT_DIRECTORY}")
         }
-
         val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
             ?: throw IllegalStateException(context.getString(R.string.export_error_create_file))
-
         context.contentResolver.openOutputStream(uri)?.use { outputStream ->
             outputStream.write(json.toByteArray())
         } ?: throw IllegalStateException(context.getString(R.string.export_error_write_file))
-
         return "${Environment.DIRECTORY_DOWNLOADS}/${EXPORT_DIRECTORY}/${fileName}"
     }
 
-    /**
-     * Android 9 及以下使用外部存储保存
-     */
     private fun saveToExternalStorage(json: String, fileName: String): String {
-        val directory = File(
-            context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
-            EXPORT_DIRECTORY
-        )
-        if (!directory.exists()) {
-            directory.mkdirs()
-        }
-
+        val directory = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), EXPORT_DIRECTORY)
+        if (!directory.exists()) directory.mkdirs()
         val file = File(directory, fileName)
-        FileOutputStream(file).use { outputStream ->
-            outputStream.write(json.toByteArray())
-        }
-
+        FileOutputStream(file).use { outputStream -> outputStream.write(json.toByteArray()) }
         return file.absolutePath
     }
 }

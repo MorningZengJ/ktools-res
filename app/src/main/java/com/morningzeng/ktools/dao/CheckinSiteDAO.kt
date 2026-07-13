@@ -27,6 +27,10 @@ interface CheckinSiteDAO {
     @Query("SELECT * FROM checkin_site ORDER BY sort_order ASC, id ASC")
     fun getAll(): List<CheckinSite>
 
+    /** 异步获取所有站点（供 Repository 使用） */
+    @Query("SELECT * FROM checkin_site ORDER BY sort_order ASC, id ASC")
+    suspend fun getAllAsync(): List<CheckinSite>
+
     /** 按 ID 查询站点 */
     @Query("SELECT * FROM checkin_site WHERE id = :id")
     fun getById(id: Long): CheckinSite?
