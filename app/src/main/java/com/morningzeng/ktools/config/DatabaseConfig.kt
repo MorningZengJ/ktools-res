@@ -29,7 +29,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  */
 @Database(
     entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class, JustMySocksHistory::class, CheckinAuth::class, CheckinSite::class],
-    version = 13,
+    version = 14,
     exportSchema = true
 )
 abstract class DatabaseConfig : RoomDatabase() {
@@ -355,6 +355,40 @@ abstract class DatabaseConfig : RoomDatabase() {
             }
         }
 
+        /**
+         * 迁移 v13 → v14：修正 checkin_auth 的 id 字段
+         *
+         * MIGRATION_12_13 将旧表的 id 原样复制到新复合主键表，
+         * 但所有 DAO 查询都按 `id = 0` 过滤，导致升级用户已登录状态丢失。
+         * 本迁移将 site_id = 1 的行的 id 修正为 0。
+         */
+        private val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("UPDATE checkin_auth SET id = 0 WHERE site_id = 1")
+            }
+        }
+
+        /** 每次打开数据库时确保默认 EB 站点存在（含破坏性迁移后的恢复） */
+        private val defaultSiteCallback = object : RoomDatabase.Callback() {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                super.onCreate(db)
+                seedDefaultSite(db)
+            }
+
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                super.onOpen(db)
+                seedDefaultSite(db)
+            }
+
+            private fun seedDefaultSite(db: SupportSQLiteDatabase) {
+                val now = System.currentTimeMillis()
+                db.execSQL("""
+                    INSERT OR IGNORE INTO checkin_site (id, name, base_url, description, sort_order, enabled, created_at, updated_at)
+                    VALUES (1, 'EB', 'https://spzz.100101.cn:13000/', 'EB 签到站点', 0, 1, $now, $now)
+                """)
+            }
+        }
+
         fun getDatabase(context: Context, passphrase: String): DatabaseConfig {
             return INSTANCE ?: synchronized(this) {
                 val build = Room.databaseBuilder(
@@ -363,8 +397,8 @@ abstract class DatabaseConfig : RoomDatabase() {
                     Constants.DATABASE_NAME
                 )
                     .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
-                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
+                    .addCallback(defaultSiteCallback)
                     .build()
                 INSTANCE = build
                 build

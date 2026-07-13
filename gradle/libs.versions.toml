@@ -18,9 +18,9 @@ navigationCompose = "2.9.8"
 datastore-preferences = "1.2.1"
 room = "2.8.4"
 security-crypto = "1.1.0"
-sqlcipher = "4.16.0"
+sqlcipher = "4.17.0"
 
-google-hilt = "2.60"
+google-hilt = "2.60.1"
 android-hilt = "1.4.0"
 
 squareup-retrofit2 = "3.0.0"
