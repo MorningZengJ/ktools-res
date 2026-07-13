@@ -230,8 +230,14 @@ class DataImportService @Inject constructor(
             settings.glassEffect?.let { preferencesRepository.setGlassEffect(it) }
             settings.showSolarTerms?.let { preferencesRepository.setShowSolarTerms(it) }
             settings.showChineseFestivals?.let { preferencesRepository.setShowChineseFestivals(it) }
-            settings.solarTermTagIds?.let { preferencesRepository.setSolarTermTagIds(it) }
-            settings.chineseFestivalTagIds?.let { preferencesRepository.setChineseFestivalTagIds(it) }
+            settings.solarTermTagIds?.let { tagIds ->
+                val remappedIds = tagIds.map { oldTagIdToNewTagIdMap[it] ?: it }
+                preferencesRepository.setSolarTermTagIds(remappedIds)
+            }
+            settings.chineseFestivalTagIds?.let { tagIds ->
+                val remappedIds = tagIds.map { oldTagIdToNewTagIdMap[it] ?: it }
+                preferencesRepository.setChineseFestivalTagIds(remappedIds)
+            }
             settings.reminderHour?.let { preferencesRepository.setReminderHour(it) }
             settings.advanceDays?.let { preferencesRepository.setAdvanceDays(it) }
             settingsImported = true

@@ -203,4 +203,37 @@ class DataImportServiceTest {
 
         coVerify(exactly = 0) { checkinRepository.upsertAuth(any()) }
     }
+
+    @Test
+    fun `import remaps virtual holiday tag ids through oldTagIdToNewTagIdMap`() = runTest {
+        // Backup: tag "喜庆" has oldId=5, solarTermTagIds references [5]
+        val backupJson = MoshiUtils.toJson(
+            BackupData(
+                version = 2,
+                holidayTags = listOf(HolidayTag(id = 5, name = "喜庆", type = TagType.JOYFUL)),
+                holidayTagRelations = emptyList(),
+                holidays = emptyList(),
+                settings = com.morningzeng.ktools.model.dto.BackupSettings(
+                    solarTermTagIds = listOf(5L),
+                    chineseFestivalTagIds = listOf(5L)
+                )
+            )
+        )
+        // Target device already has "喜庆" with newId=10
+        every { contentResolver.openInputStream(any()) } returns java.io.ByteArrayInputStream(backupJson.toByteArray())
+        coEvery { tagRepository.getTagByName("喜庆") } returns HolidayTag(id = 10, name = "喜庆", type = TagType.JOYFUL)
+        coEvery { holidayRepository.getAllSync() } returns emptyList()
+        coEvery { checkinRepository.getAllSites() } returns emptyList()
+        coEvery { tagRepository.getAllTagsSync() } returns emptyList()
+        coEvery { tagRepository.getAllRelationsSync() } returns emptyList()
+        coEvery { aiServiceRepository.getConfigs() } returns emptyList()
+
+        val uri = mockk<Uri>()
+        service.importFromUri(uri, ImportOptions(includeSettings = true, includeTags = true))
+
+        coVerify {
+            preferencesRepository.setSolarTermTagIds(listOf(10L))
+            preferencesRepository.setChineseFestivalTagIds(listOf(10L))
+        }
+    }
 }
