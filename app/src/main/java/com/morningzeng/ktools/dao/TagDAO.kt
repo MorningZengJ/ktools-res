@@ -53,4 +53,8 @@ interface TagDAO {
 
     @Query("SELECT COUNT(*) FROM holiday_tag")
     suspend fun count(): Int
+
+    /** 删除没有被任何节假日关联的标签（孤儿标签） */
+    @Query("DELETE FROM holiday_tag WHERE id NOT IN (SELECT DISTINCT tag_id FROM holiday_tag_relation)")
+    suspend fun deleteUnused(): Int
 }

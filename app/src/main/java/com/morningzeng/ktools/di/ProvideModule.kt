@@ -10,6 +10,7 @@ import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.dao.HolidayTagRelationDAO
 import com.morningzeng.ktools.dao.JustMySocksHistoryDAO
 import com.morningzeng.ktools.dao.TagDAO
+import com.morningzeng.ktools.dao.SyncHistoryDAO
 import com.morningzeng.ktools.di.annotations.CheckinRetrofit
 import com.morningzeng.ktools.di.annotations.JustMySocksRetrofit
 import com.morningzeng.ktools.di.annotations.TestOkHttpClient
@@ -77,6 +78,12 @@ object ProvideModule {
     @Singleton
     fun provideCheckinAuthDAO(databaseConfig: DatabaseConfig): CheckinAuthDAO {
         return databaseConfig.checkinAuthDAO()
+    }
+
+    @Provides
+    @Singleton
+    fun provideSyncHistoryDAO(databaseConfig: DatabaseConfig): SyncHistoryDAO {
+        return databaseConfig.syncHistoryDAO()
     }
 
     @Provides

@@ -190,6 +190,11 @@ class TagRepository @Inject constructor(
     suspend fun deleteAllRelations() = relationDAO.deleteAll()
 
     /**
+     * 删除没有被关联的标签
+     */
+    suspend fun deleteUnused(): Int = tagDAO.deleteUnused()
+
+    /**
      * 获取所有标签及其关联的节假日数量
      */
     suspend fun getTagsWithHolidayCount(): List<Pair<HolidayTag, Int>> {

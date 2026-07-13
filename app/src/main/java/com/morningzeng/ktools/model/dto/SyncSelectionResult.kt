@@ -13,8 +13,8 @@ import com.morningzeng.ktools.model.seal.MergeMode
 data class SyncSelectionResult(
     /** 用户勾选的节假日 syncId 集合 */
     val selectedHolidayIds: Set<String>,
-    /** 是否包含 JustMySocks 配置 */
-    val includeConfig: Boolean,
+    /** 配置选择（细粒度控制各配置类型是否包含） */
+    val config: SyncSelectionConfig = SyncSelectionConfig(),
     /** 合并模式（仅接收方有效） */
     val mergeMode: MergeMode = MergeMode.INCREMENTAL
 )

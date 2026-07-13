@@ -1,6 +1,7 @@
 package com.morningzeng.ktools.service.sync
 
 import com.morningzeng.ktools.model.dto.SyncData
+import com.morningzeng.ktools.model.dto.TransferProgress
 import com.morningzeng.ktools.service.common.ProtocolIO
 import com.morningzeng.ktools.utils.MoshiUtils
 import java.io.InputStream
@@ -32,8 +33,10 @@ object SyncProtocol {
 
     /**
      * 发送 SyncData
+     *
+     * @param onProgress 进度回调（字节数）
      */
-    fun send(output: OutputStream, data: SyncData) {
+    fun send(output: OutputStream, data: SyncData, onProgress: (bytesWritten: Long) -> Unit = {}) {
         val json = MoshiUtils.toJson(data)
         val payload = json.toByteArray(Charsets.UTF_8)
 
@@ -45,17 +48,19 @@ object SyncProtocol {
         }.array()
 
         output.write(header)
+        onProgress(HEADER_SIZE.toLong())
         output.write(payload)
+        onProgress(HEADER_SIZE + payload.size.toLong())
         output.flush()
     }
 
     /**
      * 接收 SyncData
      *
+     * @param onProgress 进度回调（已接收字节数, 总字节数）
      * @return 解析后的 SyncData，或 null（连接正常关闭）
-     * @throws IllegalStateException 协议错误或数据读取不完整
      */
-    fun receive(input: InputStream): SyncData? {
+    fun receive(input: InputStream, onProgress: (bytesRead: Long, totalBytes: Long) -> Unit = { _, _ -> }): SyncData? {
         val header = ByteArray(HEADER_SIZE)
         val headerRead = ProtocolIO.readFully(input, header)
         if (headerRead == 0) return null  // 连接正常关闭
@@ -70,11 +75,16 @@ object SyncProtocol {
         val length = ProtocolIO.readPayloadLength(header, 5)
         ProtocolIO.checkPayloadLength(length, MAX_PAYLOAD_SIZE)
 
+        val totalExpected = HEADER_SIZE + length
+        onProgress(HEADER_SIZE.toLong(), totalExpected.toLong())
+
         val payload = ByteArray(length)
         val payloadRead = ProtocolIO.readFully(input, payload)
         if (payloadRead != length) {
             throw IllegalStateException("Incomplete payload: expected $length bytes, got $payloadRead")
         }
+
+        onProgress(totalExpected.toLong(), totalExpected.toLong())
 
         val json = String(payload, Charsets.UTF_8)
         return MoshiUtils.fromJson<SyncData>(json)

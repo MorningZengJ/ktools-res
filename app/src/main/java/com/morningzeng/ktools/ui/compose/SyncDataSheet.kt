@@ -24,7 +24,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
+import com.morningzeng.ktools.model.dto.SyncConflictPreview
+import com.morningzeng.ktools.model.dto.SyncDevice
+import com.morningzeng.ktools.model.dto.SyncSelectionConfig
 import com.morningzeng.ktools.model.dto.SyncSelectionResult
+import com.morningzeng.ktools.model.dto.TransferProgress
+import com.morningzeng.ktools.model.seal.MergeMode
 import com.morningzeng.ktools.model.seal.SyncState
 import com.morningzeng.ktools.ui.compose.sync.DataSelectionContent
 import com.morningzeng.ktools.ui.theme.Dimens
@@ -56,6 +61,13 @@ fun SyncDataSheet(
         modifier = modifier
     ) { state ->
         when (state) {
+            is SyncState.PreviewingMerge -> {
+                ConflictPreviewContent(
+                    preview = state.preview,
+                    sourceDevice = state.sourceDevice,
+                    onConfirm = { onConfirmReceive(it) }
+                )
+            }
             is SyncState.SelectingSend -> {
                 DataSelectionContent(
                     title = stringResource(R.string.sync_send_to, state.targetDevice.name),
@@ -65,25 +77,18 @@ fun SyncDataSheet(
                     onConfirm = onConfirmSend
                 )
             }
-            is SyncState.SelectingRecv -> {
-                DataSelectionContent(
-                    title = stringResource(R.string.sync_recv_from, state.sourceDevice.name),
-                    isReceiver = true,
-                    data = state.remoteData,
-                    confirmLabel = stringResource(R.string.sync_confirm_recv),
-                    onConfirm = onConfirmReceive
-                )
-            }
-            is SyncState.Sending -> {
+            is SyncState.SendingProgress -> {
                 ProgressContent(
                     icon = Icons.Outlined.Share,
-                    message = stringResource(R.string.sync_sending_to, state.deviceName)
+                    message = stringResource(R.string.sync_sending_to, state.deviceName),
+                    progress = state.progress
                 )
             }
-            is SyncState.Receiving -> {
+            is SyncState.ReceivingProgress -> {
                 ProgressContent(
                     icon = Icons.Outlined.Search,
-                    message = stringResource(R.string.sync_receiving_from, state.deviceName)
+                    message = stringResource(R.string.sync_receiving_from, state.deviceName),
+                    progress = state.progress
                 )
             }
             is SyncState.SendComplete -> {
@@ -97,12 +102,147 @@ fun SyncDataSheet(
     }
 }
 
+// ==================== 冲突预览 ====================
+
+@Composable
+private fun ConflictPreviewContent(
+    preview: SyncConflictPreview,
+    sourceDevice: SyncDevice,
+    onConfirm: (SyncSelectionResult) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var mergeMode by remember { mutableStateOf(MergeMode.INCREMENTAL) }
+    var confirmed by remember { mutableStateOf(false) }
+
+    if (confirmed) {
+        onConfirm(
+            SyncSelectionResult(
+                selectedHolidayIds = preview.holidaysToAdd.map { it.syncId }.toSet() +
+                        preview.holidaysToUpdate.map { it.syncId }.toSet(),
+                config = SyncSelectionConfig(),
+                mergeMode = mergeMode
+            )
+        )
+        return
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.spacingMd)
+            .padding(bottom = Dimens.spacingXl),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(modifier = Modifier.height(Dimens.spacingLg))
+
+        Text(
+            text = stringResource(R.string.sync_recv_from, sourceDevice.name),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Medium
+        )
+        Spacer(modifier = Modifier.height(Dimens.spacingSm))
+        Text(
+            text = stringResource(R.string.sync_preview_title),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(Dimens.spacingLg))
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            ),
+            shape = RoundedCornerShape(Dimens.radiusMd)
+        ) {
+            Column(
+                modifier = Modifier.padding(Dimens.spacingMd),
+                verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+            ) {
+                if (preview.holidaysToAdd.isNotEmpty()) {
+                    ResultRow(
+                        icon = Icons.Outlined.Add,
+                        label = stringResource(R.string.sync_preview_add_label),
+                        value = stringResource(R.string.sync_result_added_count, preview.holidaysToAdd.size)
+                    )
+                }
+                if (preview.holidaysToUpdate.isNotEmpty()) {
+                    ResultRow(
+                        icon = Icons.Outlined.Refresh,
+                        label = stringResource(R.string.sync_preview_update_label),
+                        value = stringResource(R.string.sync_result_updated_count, preview.holidaysToUpdate.size)
+                    )
+                }
+                if (preview.holidaysToDelete.isNotEmpty()) {
+                    ResultRow(
+                        icon = Icons.Outlined.Delete,
+                        label = stringResource(R.string.sync_preview_delete_label),
+                        value = stringResource(R.string.sync_result_deleted_count, preview.holidaysToDelete.size),
+                        valueColor = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (preview.tagsToCreate.isNotEmpty()) {
+                    ResultRow(
+                        icon = Icons.Outlined.Star,
+                        label = stringResource(R.string.sync_preview_tags_label),
+                        value = stringResource(R.string.sync_result_tags_created_short, preview.tagsToCreate.size)
+                    )
+                }
+                if (preview.configChanges.isNotEmpty()) {
+                    ResultRow(
+                        icon = Icons.Outlined.Settings,
+                        label = stringResource(R.string.sync_group_config),
+                        value = stringResource(R.string.sync_result_config_overwritten)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(Dimens.spacingLg))
+
+        // 合并模式选择
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+        ) {
+            MergeMode.entries.forEach { mode ->
+                FilterChip(
+                    selected = mergeMode == mode,
+                    onClick = { mergeMode = mode },
+                    label = {
+                        Text(
+                            text = when (mode) {
+                                MergeMode.INCREMENTAL -> stringResource(R.string.sync_merge_incremental)
+                                MergeMode.OVERWRITE -> stringResource(R.string.sync_merge_overwrite)
+                            },
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(Dimens.radiusMd)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(Dimens.spacingLg))
+
+        Button(
+            onClick = { confirmed = true },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(Dimens.radiusMd)
+        ) {
+            Text(stringResource(R.string.sync_confirm_recv))
+        }
+    }
+}
+
 // ==================== 进度展示 ====================
 
 @Composable
 private fun ProgressContent(
     icon: ImageVector,
-    message: String
+    message: String,
+    progress: TransferProgress? = null
 ) {
     Column(
         modifier = Modifier
@@ -111,10 +251,25 @@ private fun ProgressContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Dimens.spacingLg)
     ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(48.dp),
-            strokeWidth = 3.dp
-        )
+        if (progress != null && progress.totalBytes > 0) {
+            LinearProgressIndicator(
+                progress = { progress.progress },
+                modifier = Modifier.fillMaxWidth(),
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            )
+            val mbTransferred = String.format("%.1f", progress.bytesTransferred / 1024.0 / 1024.0)
+            val mbTotal = String.format("%.1f", progress.totalBytes / 1024.0 / 1024.0)
+            Text(
+                text = "$mbTransferred MB / $mbTotal MB",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            CircularProgressIndicator(
+                modifier = Modifier.size(48.dp),
+                strokeWidth = 3.dp
+            )
+        }
         Text(
             text = message,
             style = MaterialTheme.typography.bodyLarge,

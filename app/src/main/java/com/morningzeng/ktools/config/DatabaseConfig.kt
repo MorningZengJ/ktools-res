@@ -12,6 +12,7 @@ import com.morningzeng.ktools.dao.HolidayDAO
 import com.morningzeng.ktools.dao.HolidayTagRelationDAO
 import com.morningzeng.ktools.dao.JustMySocksHistoryDAO
 import com.morningzeng.ktools.dao.TagDAO
+import com.morningzeng.ktools.dao.SyncHistoryDAO
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.CheckinAuth
 import com.morningzeng.ktools.model.entity.CheckinSite
@@ -19,6 +20,7 @@ import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.entity.HolidayTagRelation
 import com.morningzeng.ktools.model.entity.JustMySocksHistory
+import com.morningzeng.ktools.model.entity.SyncHistory
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 /**
@@ -28,8 +30,8 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * @since 2025-03-10
  */
 @Database(
-    entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class, JustMySocksHistory::class, CheckinAuth::class, CheckinSite::class],
-    version = 14,
+    entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class, JustMySocksHistory::class, CheckinAuth::class, CheckinSite::class, SyncHistory::class],
+    version = 15,
     exportSchema = true
 )
 abstract class DatabaseConfig : RoomDatabase() {
@@ -39,6 +41,8 @@ abstract class DatabaseConfig : RoomDatabase() {
     abstract fun justMySocksHistoryDAO(): JustMySocksHistoryDAO
     abstract fun checkinSiteDAO(): CheckinSiteDAO
     abstract fun checkinAuthDAO(): CheckinAuthDAO
+
+    abstract fun syncHistoryDAO(): SyncHistoryDAO
 
     companion object {
         @Volatile
@@ -368,6 +372,33 @@ abstract class DatabaseConfig : RoomDatabase() {
             }
         }
 
+        /**
+         * 迁移 v14 → v15：新增 sync_history 表
+         *
+         * 用于持久化设备间同步的摘要记录。
+         */
+        private val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS sync_history (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        timestamp INTEGER NOT NULL DEFAULT 0,
+                        remote_device_name TEXT NOT NULL,
+                        direction TEXT NOT NULL,
+                        merge_mode TEXT NOT NULL,
+                        holidays_added INTEGER NOT NULL DEFAULT 0,
+                        holidays_updated INTEGER NOT NULL DEFAULT 0,
+                        holidays_skipped INTEGER NOT NULL DEFAULT 0,
+                        holidays_deleted INTEGER NOT NULL DEFAULT 0,
+                        tags_created INTEGER NOT NULL DEFAULT 0,
+                        tags_linked INTEGER NOT NULL DEFAULT 0,
+                        config_updated INTEGER NOT NULL DEFAULT 0
+                    )
+                """)
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_sync_history_timestamp ON sync_history(timestamp)")
+            }
+        }
+
         /** 每次打开数据库时确保默认 EB 站点存在（含破坏性迁移后的恢复） */
         private val defaultSiteCallback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
@@ -397,7 +428,7 @@ abstract class DatabaseConfig : RoomDatabase() {
                     Constants.DATABASE_NAME
                 )
                     .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
                     .addCallback(defaultSiteCallback)
                     .build()
                 INSTANCE = build

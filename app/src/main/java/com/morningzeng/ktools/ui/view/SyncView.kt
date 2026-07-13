@@ -30,6 +30,7 @@ import com.morningzeng.ktools.R
 import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
+import com.morningzeng.ktools.model.entity.SyncHistory
 import com.morningzeng.ktools.model.seal.SyncState
 import com.morningzeng.ktools.ui.compose.AppCard
 import com.morningzeng.ktools.ui.compose.DeviceItem
@@ -144,9 +145,9 @@ fun SyncView(
 
     // BottomSheet 显示条件
     val showSheet = syncState is SyncState.SelectingSend
-            || syncState is SyncState.SelectingRecv
-            || syncState is SyncState.Sending
-            || syncState is SyncState.Receiving
+            || syncState is SyncState.PreviewingMerge
+            || syncState is SyncState.SendingProgress
+            || syncState is SyncState.ReceivingProgress
             || syncState is SyncState.SendComplete
             || syncState is SyncState.RecvComplete
 
@@ -237,6 +238,9 @@ fun SyncView(
                     }
                 }
             }
+
+            // 同步历史
+            SyncHistorySection(syncViewModel = syncViewModel)
 
             // 底部间距
             Spacer(modifier = Modifier.height(Dimens.spacingBottomBar))
@@ -380,4 +384,77 @@ private fun ActionButtons(
 private enum class SyncAction {
     DISCOVER,
     LISTEN
+}
+
+// ==================== 同步历史 ====================
+
+@Composable
+private fun SyncHistorySection(syncViewModel: SyncViewModel) {
+    val history by syncViewModel.syncHistory.collectAsState(initial = emptyList())
+
+    if (history.isEmpty()) return
+
+    AppCard(
+        title = stringResource(R.string.sync_history_title),
+        icon = Icons.Outlined.History
+    ) {
+        Column(
+            modifier = Modifier.padding(Dimens.spacingMd),
+            verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm)
+        ) {
+            history.take(5).forEach { record ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = record.remoteDeviceName,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = buildString {
+                                append(
+                                    if (record.direction == com.morningzeng.ktools.model.seal.SyncDirection.SENT)
+                                        stringResource(R.string.sync_history_sent)
+                                    else
+                                        stringResource(R.string.sync_history_received)
+                                )
+                                append(" · ")
+                                val parts = mutableListOf<String>()
+                                if (record.holidaysAdded > 0) parts.add("+${record.holidaysAdded}")
+                                if (record.holidaysUpdated > 0) parts.add("~${record.holidaysUpdated}")
+                                if (record.holidaysDeleted > 0) parts.add("-${record.holidaysDeleted}")
+                                if (parts.isNotEmpty()) append(parts.joinToString(" "))
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        text = formatSyncHistoryTime(record.timestamp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun formatSyncHistoryTime(timestamp: Long): String {
+    val now = System.currentTimeMillis()
+    val diff = now - timestamp
+    return when {
+        diff < 60_000 -> stringResource(R.string.sync_history_just_now)
+        diff < 3600_000 -> stringResource(R.string.sync_history_minutes_ago, diff / 60_000)
+        diff < 86400_000 -> stringResource(R.string.sync_history_hours_ago, diff / 3600_000)
+        else -> {
+            val date = java.time.LocalDate.ofEpochDay(timestamp / 86400000)
+            "${date.monthValue}/${date.dayOfMonth}"
+        }
+    }
 }

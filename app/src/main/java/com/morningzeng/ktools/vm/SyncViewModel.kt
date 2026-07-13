@@ -3,16 +3,20 @@ package com.morningzeng.ktools.vm
 import android.app.Application
 import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncSelectionResult
 import com.morningzeng.ktools.model.dto.SyncTransportType
+import com.morningzeng.ktools.model.entity.SyncHistory
 import com.morningzeng.ktools.model.seal.SyncState
+import com.morningzeng.ktools.service.repository.SyncHistoryRepository
 import com.morningzeng.ktools.service.sync.SyncManager
 import com.morningzeng.ktools.service.sync.bluetooth.BtHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -25,14 +29,22 @@ import javax.inject.Inject
 class SyncViewModel @Inject constructor(
     application: Application,
     private val syncManager: SyncManager,
-    private val btHelper: BtHelper
+    private val btHelper: BtHelper,
+    private val historyRepository: SyncHistoryRepository
 ) : AndroidViewModel(application) {
 
     val discoveredDevices: StateFlow<List<SyncDevice>> = syncManager.discoveredDevices
     val syncState: StateFlow<SyncState> = syncManager.syncState
+    val syncHistory: kotlinx.coroutines.flow.Flow<List<SyncHistory>> = historyRepository.getAllHistory()
 
     private val _selectedTransport = MutableStateFlow(SyncTransportType.WIFI_LAN)
     val selectedTransport: StateFlow<SyncTransportType> = _selectedTransport.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            historyRepository.cleanupOldRecords()
+        }
+    }
 
     /**
      * 切换传输方式

@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.morningzeng.ktools.model.dto.SyncData
+import com.morningzeng.ktools.model.dto.SyncSelectionConfig
 import com.morningzeng.ktools.model.dto.SyncSelectionResult
 import com.morningzeng.ktools.model.seal.MergeMode
 import com.morningzeng.ktools.ui.compose.MergeModeSelector
@@ -133,7 +134,9 @@ fun DataSelectionContent(
                 onConfirm(
                     SyncSelectionResult(
                         selectedHolidayIds = selectedHolidays.filter { it.value }.keys.toSet(),
-                        includeConfig = hasConfig && configSelected.value,
+                        config = SyncSelectionConfig(
+                            includeSocksConfig = hasConfig && configSelected.value
+                        ),
                         mergeMode = mergeMode.value
                     )
                 )

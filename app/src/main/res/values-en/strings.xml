@@ -604,6 +604,17 @@
     <string name="sync_result_tags_created_short">%d created</string>
     <string name="sync_result_tags_linked_short">%d linked</string>
     <string name="sync_result_config_overwritten">Overwritten</string>
+    <string name="sync_preview_title">Merge Preview</string>
+    <string name="sync_preview_add_label">New imports</string>
+    <string name="sync_preview_update_label">Overwrite updates</string>
+    <string name="sync_preview_delete_label">Local deletions</string>
+    <string name="sync_preview_tags_label">New tags</string>
+    <string name="sync_history_title">Sync History</string>
+    <string name="sync_history_sent">Sent</string>
+    <string name="sync_history_received">Received</string>
+    <string name="sync_history_just_now">Just now</string>
+    <string name="sync_history_minutes_ago">%d min ago</string>
+    <string name="sync_history_hours_ago">%d hr ago</string>
 
     <!-- App Share Loading -->
     <string name="app_share_scanning">Scanning apps…</string>

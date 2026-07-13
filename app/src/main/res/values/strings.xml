@@ -630,6 +630,17 @@
     <string name="sync_result_tags_created_short">新建 %d 个</string>
     <string name="sync_result_tags_linked_short">关联 %d 条</string>
     <string name="sync_result_config_overwritten">已覆盖</string>
+    <string name="sync_preview_title">合并预览</string>
+    <string name="sync_preview_add_label">新增导入</string>
+    <string name="sync_preview_update_label">覆盖更新</string>
+    <string name="sync_preview_delete_label">本地删除</string>
+    <string name="sync_preview_tags_label">新建标签</string>
+    <string name="sync_history_title">同步历史</string>
+    <string name="sync_history_sent">发送</string>
+    <string name="sync_history_received">接收</string>
+    <string name="sync_history_just_now">刚刚</string>
+    <string name="sync_history_minutes_ago">%d 分钟前</string>
+    <string name="sync_history_hours_ago">%d 小时前</string>
 
     <!-- App Share -->
     <string name="app_share_title">应用分享</string>

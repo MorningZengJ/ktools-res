@@ -4,12 +4,17 @@ import android.util.Log
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.dto.SyncData
 import com.morningzeng.ktools.model.dto.SyncDevice
+import com.morningzeng.ktools.model.dto.SyncSelectionConfig
 import com.morningzeng.ktools.model.dto.SyncSelectionResult
 import com.morningzeng.ktools.model.dto.SyncTransportType
+import com.morningzeng.ktools.model.dto.TransferProgress
+import com.morningzeng.ktools.model.entity.SyncHistory
 import com.morningzeng.ktools.model.seal.MergeMode
+import com.morningzeng.ktools.model.seal.SyncDirection
 import com.morningzeng.ktools.model.seal.SyncState
 import com.morningzeng.ktools.service.DataSyncService
 import com.morningzeng.ktools.service.common.ConnectionLifecycleManager
+import com.morningzeng.ktools.service.repository.SyncHistoryRepository
 import com.morningzeng.ktools.service.sync.bluetooth.BleAdvertiser
 import com.morningzeng.ktools.service.sync.bluetooth.BtTransport
 import com.morningzeng.ktools.service.sync.wifi.WifiLanTransport
@@ -17,7 +22,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,9 +30,7 @@ import javax.inject.Singleton
  * 同步管理器
  *
  * 协调设备发现、连接、数据传输和合并的完整同步流程。
- * 支持发送方/接收方单向同步模式：
- * - 发送方：发现设备 → 连接 → 展示本机数据（用户选择） → 发送勾选的数据
- * - 接收方：等待连接 → 接收远端数据 → 展示（用户选择） → 合并勾选的数据
+ * 支持发送方/接收方单向同步模式。
  *
  * @author Morning Zeng
  * @since 2026-06-02
@@ -36,6 +38,7 @@ import javax.inject.Singleton
 @Singleton
 class SyncManager @Inject constructor(
     private val dataSyncService: DataSyncService,
+    private val historyRepository: SyncHistoryRepository,
     wifiLanTransport: WifiLanTransport,
     btTransport: BtTransport,
     bleAdvertiser: BleAdvertiser
@@ -48,11 +51,14 @@ class SyncManager @Inject constructor(
     private val _syncState = MutableStateFlow<SyncState>(SyncState.Idle)
     val syncState: StateFlow<SyncState> = _syncState.asStateFlow()
 
-    /** 当前活跃的连接句柄，由 establishConnection / acceptConnection 设置 */
+    /** 当前活跃的连接句柄 */
     private var activeConnection: SyncConnection? = null
 
-    /** 当前连接的传输类型，用于 acceptConnection 中的 BLE 广播控制 */
+    /** 当前连接的传输类型 */
     private var activeTransportType: SyncTransportType? = null
+
+    /** 缓存接收到的远程数据 */
+    private var cachedRemoteData: SyncData? = null
 
     // ==================== 设备发现 ====================
 
@@ -91,8 +97,6 @@ class SyncManager @Inject constructor(
 
     /**
      * 发送方：连接目标设备，进入数据选择状态
-     *
-     * 建立连接后暂停，等待用户在 UI 上勾选数据后调用 [confirmSend]。
      */
     fun connectAsSender(device: SyncDevice) {
         stopDiscovery()
@@ -128,23 +132,39 @@ class SyncManager @Inject constructor(
             return
         }
 
-        _syncState.value = SyncState.Sending(state.targetDevice.name)
+        _syncState.value = SyncState.SendingProgress(state.targetDevice.name, TransferProgress())
 
         scope.launch {
             try {
                 val filteredData = dataSyncService.buildFilteredSyncData(
                     state.localData,
                     selection.selectedHolidayIds,
-                    selection.includeConfig
+                    selection.config
                 )
-                connection.send(filteredData)
+                connection.send(filteredData) { progress ->
+                    _syncState.value = SyncState.SendingProgress(
+                        state.targetDevice.name,
+                        progress
+                    )
+                }
                 Log.d(TAG, "Data sent: ${filteredData.holidays.size} holidays")
 
                 _syncState.value = SyncState.SendComplete(
                     deviceName = state.targetDevice.name,
                     sentHolidays = filteredData.holidays.size,
-                    sentConfig = filteredData.justMySocksConfig != null && selection.includeConfig
+                    sentConfig = selection.config.hasAny()
                 )
+                scope.launch {
+                    historyRepository.save(
+                        SyncHistory(
+                            remoteDeviceName = state.targetDevice.name,
+                            direction = SyncDirection.SENT,
+                            mergeMode = MergeMode.INCREMENTAL,
+                            holidaysAdded = filteredData.holidays.size,
+                            configUpdated = selection.config.hasAny()
+                        )
+                    )
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "Send failed", e)
                 _syncState.value = SyncState.Error(R.string.error_send_failed)
@@ -158,9 +178,6 @@ class SyncManager @Inject constructor(
 
     /**
      * 接收方：进入监听模式
-     *
-     * 等待对端连接，连接建立后接收数据并进入选择状态。
-     * 蓝牙模式下同时启动 BLE 广播。
      */
     fun startListening(type: SyncTransportType) {
         stopListening()
@@ -183,13 +200,22 @@ class SyncManager @Inject constructor(
                 activeConnection = connection
 
                 Log.d(TAG, "Connection established, waiting to receive data...")
-                val remoteData = connection.receive()
+                _syncState.value = SyncState.ReceivingProgress(remoteDevice.name, TransferProgress())
+                val remoteData = connection.receive { progress ->
+                    _syncState.value = SyncState.ReceivingProgress(
+                        remoteDevice.name,
+                        progress
+                    )
+                }
                     ?: throw IllegalStateException("No sync data received from remote")
                 Log.d(TAG, "Data received: ${remoteData.holidays.size} holidays from ${remoteData.deviceName}")
+                cachedRemoteData = remoteData
 
-                _syncState.value = SyncState.SelectingRecv(
-                    sourceDevice = remoteDevice.copy(name = remoteData.deviceName),
-                    remoteData = remoteData
+                // 计算冲突预览
+                val preview = dataSyncService.previewMerge(remoteData, MergeMode.INCREMENTAL)
+                _syncState.value = SyncState.PreviewingMerge(
+                    preview = preview,
+                    sourceDevice = remoteDevice.copy(name = remoteData.deviceName)
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "Receiver flow failed", e)
@@ -207,21 +233,23 @@ class SyncManager @Inject constructor(
      * 接收方：用户确认后，合并勾选的数据
      */
     fun confirmReceive(selection: SyncSelectionResult) {
-        val state = _syncState.value as? SyncState.SelectingRecv ?: return
+        val state = _syncState.value as? SyncState.PreviewingMerge ?: return
+        val connection = activeConnection ?: run {
+            _syncState.value = SyncState.Error(R.string.error_connection_disconnected)
+            return
+        }
 
-        _syncState.value = SyncState.Receiving(state.sourceDevice.name)
+        _syncState.value = SyncState.ReceivingProgress(state.sourceDevice.name, TransferProgress())
 
         scope.launch {
             try {
-                val filteredData = dataSyncService.buildFilteredSyncData(
-                    state.remoteData,
-                    selection.selectedHolidayIds,
-                    selection.includeConfig
-                )
+                val remoteData = cachedRemoteData
+                    ?: throw IllegalStateException("No remote data cached")
+
                 val result = dataSyncService.mergeByMode(
-                    filteredData,
+                    remoteData,
                     selection.mergeMode,
-                    selection.includeConfig
+                    selection.config
                 )
                 Log.d(TAG, "Data merge completed: $result")
 
@@ -229,6 +257,22 @@ class SyncManager @Inject constructor(
                     deviceName = state.sourceDevice.name,
                     result = result
                 )
+                scope.launch {
+                    historyRepository.save(
+                        SyncHistory(
+                            remoteDeviceName = state.sourceDevice.name,
+                            direction = SyncDirection.RECEIVED,
+                            mergeMode = result.mergeMode,
+                            holidaysAdded = result.holidaysAdded,
+                            holidaysUpdated = result.holidaysUpdated,
+                            holidaysSkipped = result.holidaysSkipped,
+                            holidaysDeleted = result.holidaysDeleted,
+                            tagsCreated = result.tagsCreated,
+                            tagsLinked = result.tagsLinked,
+                            configUpdated = result.configUpdated
+                        )
+                    )
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "Merge failed", e)
                 _syncState.value = SyncState.Error(R.string.error_merge_failed)
@@ -262,6 +306,7 @@ class SyncManager @Inject constructor(
         listenJob = null
         cleanupConnection()
         closeTransports()
+        cachedRemoteData = null
         _syncState.value = SyncState.Idle
     }
 

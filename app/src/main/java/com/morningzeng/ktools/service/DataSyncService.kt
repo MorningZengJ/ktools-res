@@ -5,13 +5,21 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.model.dto.AIServiceConfigDTO
+import com.morningzeng.ktools.model.dto.BackupSettings
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
+import com.morningzeng.ktools.model.ProfileData
+import com.morningzeng.ktools.model.dto.SyncConflictPreview
 import com.morningzeng.ktools.model.dto.SyncData
 import com.morningzeng.ktools.model.dto.SyncHolidayTag
 import com.morningzeng.ktools.model.dto.SyncResult
+import com.morningzeng.ktools.model.dto.SyncSelectionConfig
+import com.morningzeng.ktools.model.dto.SyncSelectionResult
+import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.entity.HolidayTagRelation
 import com.morningzeng.ktools.model.seal.MergeMode
+import com.morningzeng.ktools.service.repository.CheckinRepository
 import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
@@ -36,7 +44,10 @@ class DataSyncService @Inject constructor(
     private val holidayRepository: HolidayRepository,
     private val tagRepository: TagRepository,
     private val dataStore: DataStore<Preferences>,
-    private val preferencesRepository: PreferencesRepository
+    private val preferencesRepository: PreferencesRepository,
+    private val merger: SyncDataMerger,
+    private val checkinRepository: CheckinRepository,
+    private val aiServiceRepository: com.morningzeng.ktools.service.repository.AIServiceRepository
 ) {
     /**
      * 获取或生成设备 ID
@@ -71,7 +82,8 @@ class DataSyncService @Inject constructor(
         val holidays = holidayRepository.getAllSync()
         val deviceId = getOrCreateDeviceId()
         val deviceName = getOrCreateDeviceName()
-        val justMySocksConfig = getJustMySocksConfig()
+        val (justMySocksConfig, profile, settings, checkinSites, checkinAuths, aiConfigs) =
+            getExtendedData()
 
         val holidayTags = holidays.mapNotNull { holiday ->
             val tagIds = tagRepository.getTagIdsForHoliday(holiday.id)
@@ -94,27 +106,69 @@ class DataSyncService @Inject constructor(
             deviceName = deviceName,
             holidays = holidays,
             holidayTags = holidayTags,
-            justMySocksConfig = justMySocksConfig
+            justMySocksConfig = justMySocksConfig,
+            profile = profile,
+            settings = settings,
+            checkinSites = checkinSites,
+            checkinAuths = checkinAuths,
+            aiConfigs = aiConfigs
         )
     }
+
+    /**
+     * 获取扩展数据（配置、个人信息、设置、签到、AI 配置）
+     */
+    private suspend fun getExtendedData(): ExtendedData {
+        val justMySocksConfig = getJustMySocksConfig()
+        val profile = preferencesRepository.profileData.first()
+        val settings = getBackupSettings()
+        val checkinSites = checkinRepository.getAllSites()
+        val checkinAuths = checkinSites.mapNotNull { site ->
+            checkinRepository.getAuth(site.id)
+        }
+        val aiConfigs = aiServiceRepository.configs.first()
+
+        return ExtendedData(
+            justMySocksConfig = justMySocksConfig,
+            profile = profile,
+            settings = settings,
+            checkinSites = checkinSites,
+            checkinAuths = checkinAuths,
+            aiConfigs = aiConfigs
+        )
+    }
+
+    private data class ExtendedData(
+        val justMySocksConfig: JustMySocksConfigDTO?,
+        val profile: ProfileData?,
+        val settings: BackupSettings?,
+        val checkinSites: List<com.morningzeng.ktools.model.entity.CheckinSite>?,
+        val checkinAuths: List<com.morningzeng.ktools.model.entity.CheckinAuth>?,
+        val aiConfigs: List<AIServiceConfigDTO>?
+    )
 
     /**
      * 根据用户选择过滤 SyncData
      *
      * @param original 原始完整数据
      * @param selectedHolidayIds 用户勾选的节假日 syncId 集合
-     * @param includeConfig 是否包含 JustMySocks 配置
+     * @param config 配置选择
      * @return 过滤后的 SyncData
      */
     fun buildFilteredSyncData(
         original: SyncData,
         selectedHolidayIds: Set<String>,
-        includeConfig: Boolean
+        config: SyncSelectionConfig
     ): SyncData {
         return original.copy(
             holidays = original.holidays.filter { it.syncId in selectedHolidayIds },
             holidayTags = original.holidayTags.filter { it.holidaySyncId in selectedHolidayIds },
-            justMySocksConfig = if (includeConfig) original.justMySocksConfig else null
+            justMySocksConfig = if (config.includeSocksConfig) original.justMySocksConfig else null,
+            profile = if (config.includeProfile) original.profile else null,
+            settings = if (config.includeSettings) original.settings else null,
+            checkinSites = if (config.includeCheckin) original.checkinSites else null,
+            checkinAuths = if (config.includeCheckin) original.checkinAuths else null,
+            aiConfigs = if (config.includeAIConfigs) original.aiConfigs else null
         )
     }
 
@@ -124,31 +178,128 @@ class DataSyncService @Inject constructor(
     suspend fun mergeByMode(
         remote: SyncData,
         mergeMode: MergeMode,
-        includeConfig: Boolean
+        config: SyncSelectionConfig
     ): SyncResult {
         return when (mergeMode) {
-            MergeMode.INCREMENTAL -> mergeSyncDataIncremental(remote, includeConfig)
-            MergeMode.OVERWRITE -> mergeSyncDataOverwrite(remote, includeConfig)
+            MergeMode.INCREMENTAL -> mergeSyncDataIncremental(remote, config)
+            MergeMode.OVERWRITE -> mergeSyncDataOverwrite(remote, config)
         }
     }
 
     /**
-     * 增量合并远端 SyncData 到本地
-     *
-     * 基于 syncId 去重，updatedAt 取最新（last-write-wins）。
+     * 预览合并结果（不写入数据库）
      */
-    private suspend fun mergeSyncDataIncremental(
-        remote: SyncData,
-        includeConfig: Boolean
-    ): SyncResult {
-        if (remote.version > 1) {
-            throw IllegalStateException("Unsupported sync data version: ${remote.version}")
+    suspend fun previewMerge(remote: SyncData, mergeMode: MergeMode): SyncConflictPreview {
+        return when (mergeMode) {
+            MergeMode.INCREMENTAL -> previewIncremental(remote)
+            MergeMode.OVERWRITE -> previewOverwrite(remote)
+        }
+    }
+
+    /**
+     * 增量合并预览
+     */
+    private suspend fun previewIncremental(remote: SyncData): SyncConflictPreview {
+        val holidaysToAdd = mutableListOf<Holiday>()
+        val holidaysToUpdate = mutableListOf<Holiday>()
+        val holidaysToSkip = mutableListOf<Holiday>()
+        val tagsToCreate = mutableSetOf<String>()
+        val configChanges = mutableListOf<String>()
+        val settingsChanges = mutableListOf<String>()
+        val profileChanges = mutableListOf<String>()
+
+        for (remoteHoliday in remote.holidays) {
+            if (remoteHoliday.syncId.isEmpty()) {
+                holidaysToSkip.add(remoteHoliday)
+                continue
+            }
+            val local = holidayRepository.getBySyncId(remoteHoliday.syncId)
+            when {
+                local == null -> holidaysToAdd.add(remoteHoliday)
+                remoteHoliday.updatedAt > local.updatedAt -> holidaysToUpdate.add(remoteHoliday)
+                else -> holidaysToSkip.add(remoteHoliday)
+            }
         }
 
+        // 预览标签
+        val holidayIdMap = buildMap {
+            holidaysToAdd.forEach { put(it.syncId, -1) }
+            holidaysToUpdate.forEach { put(it.syncId, -1) }
+        }
+        for (syncTag in remote.holidayTags) {
+            for (tagName in syncTag.tagNames) {
+                val trimmed = tagName.trim()
+                if (tagRepository.getTagByName(trimmed) == null && !tagsToCreate.contains(trimmed)) {
+                    tagsToCreate.add(trimmed)
+                }
+            }
+        }
+
+        // 预览配置变更
+        if (remote.justMySocksConfig != null) {
+            val local = preferencesRepository.getJustMySocksConfig()
+            if (local != remote.justMySocksConfig) {
+                configChanges.add("just_my_socks")
+            }
+        }
+        if (remote.profile != null) {
+            val local = preferencesRepository.profileData.first()
+            if (local != remote.profile) {
+                profileChanges.add("profile")
+            }
+        }
+        if (remote.settings != null) {
+            val local = getBackupSettings()
+            val changes = mutableListOf<String>()
+            if (local.themeMode != remote.settings.themeMode) changes.add("theme")
+            if (local.dynamicColor != remote.settings.dynamicColor) changes.add("dynamic_color")
+            if (local.themePreset != remote.settings.themePreset) changes.add("preset")
+            if (local.glassEffect != remote.settings.glassEffect) changes.add("glass")
+            if (local.showSolarTerms != remote.settings.showSolarTerms) changes.add("solar_terms")
+            if (local.showChineseFestivals != remote.settings.showChineseFestivals) changes.add("chinese_festivals")
+            if (local.reminderHour != remote.settings.reminderHour) changes.add("reminder")
+            if (local.advanceDays != remote.settings.advanceDays) changes.add("advance_days")
+            settingsChanges.addAll(changes)
+        }
+
+        return SyncConflictPreview(
+            holidaysToAdd = holidaysToAdd,
+            holidaysToUpdate = holidaysToUpdate,
+            holidaysToSkip = holidaysToSkip,
+            tagsToCreate = tagsToCreate.map { HolidayTag(name = it, type = com.morningzeng.ktools.enums.TagType.JOYFUL) },
+            configChanges = configChanges,
+            settingsChanges = settingsChanges,
+            profileChanges = profileChanges
+        )
+    }
+
+    /**
+     * 覆盖合并预览
+     */
+    private suspend fun previewOverwrite(remote: SyncData): SyncConflictPreview {
+        val localCount = holidayRepository.count()
+        val holidaysToDelete = holidayRepository.getAllSync()
+
+        return SyncConflictPreview(
+            holidaysToAdd = remote.holidays,
+            holidaysToDelete = holidaysToDelete,
+            tagsToCreate = emptyList(), // tags are rebuilt, not previewed as "new"
+            configChanges = if (remote.justMySocksConfig != null) listOf("just_my_socks") else emptyList()
+        )
+    }
+
+    /**
+     * 增量合并远端 SyncData 到本地
+     */
+    suspend fun mergeSyncDataIncremental(
+        remote: SyncData,
+        config: SyncSelectionConfig
+    ): SyncResult {
         var added = 0
         var updated = 0
         var skipped = 0
         val holidayIdMap = mutableMapOf<String, Long>()
+        val createdTags = mutableSetOf<String>()
 
         for (remoteHoliday in remote.holidays) {
             if (remoteHoliday.syncId.isEmpty()) {
@@ -177,74 +328,41 @@ class DataSyncService @Inject constructor(
             }
         }
 
-        var tagsCreated = 0
-        var tagsLinked = 0
-        for (syncTag in remote.holidayTags) {
-            val localHolidayId = holidayIdMap[syncTag.holidaySyncId] ?: continue
-            for (tagName in syncTag.tagNames) {
-                val existingTag = tagRepository.getTagByName(tagName)
-                val localTagId = if (existingTag != null) {
-                    existingTag.id
-                } else {
-                    val typeName = syncTag.tagTypes[tagName]
-                    val type = try { typeName?.let { com.morningzeng.ktools.enums.TagType.valueOf(it) } } catch (_: Exception) { null }
-                    val color = syncTag.tagColors[tagName]
-                    val newTag = HolidayTag(
-                        name = tagName,
-                        type = type ?: com.morningzeng.ktools.enums.TagType.JOYFUL,
-                        color = color
-                    )
-                    val newId = tagRepository.insertTagDirect(newTag)
-                    tagsCreated++
-                    newId
-                }
-                if (!tagRepository.relationExists(localHolidayId, localTagId)) {
-                    tagRepository.insertRelation(
-                        HolidayTagRelation(holidayId = localHolidayId, tagId = localTagId)
-                    )
-                    tagsLinked++
-                }
-            }
-        }
+        val tagResult = merger.mergeTagAssociations(remote.holidayTags, holidayIdMap, createdTags)
 
-        var configUpdated = false
-        if (includeConfig) {
-            remote.justMySocksConfig?.let { config ->
-                dataStore.edit { preferences ->
-                    preferences[Constants.JustMySocks.hostKey] = config.host
-                    preferences[Constants.JustMySocks.serviceKey] = config.serviceId
-                    preferences[Constants.JustMySocks.idKey] = config.subscriptionId
-                }
-                configUpdated = true
-            }
-        }
+        val configUpdated = merger.applyJustMySocksConfig(
+            remote.justMySocksConfig, config.includeSocksConfig
+        )
+        val profileUpdated = merger.applyProfile(remote.profile, config.includeProfile)
+        val settingsResult = merger.applySettings(remote.settings, config.includeSettings)
+        val checkinResult = merger.mergeCheckinData(
+            remote.checkinSites, remote.checkinAuths, config.includeCheckin
+        )
+        val aiImported = merger.mergeAIConfigs(remote.aiConfigs, config.includeAIConfigs)
 
-        return SyncResult(
+        val result = SyncResult(
             holidaysAdded = added,
             holidaysUpdated = updated,
             holidaysSkipped = skipped,
-            tagsCreated = tagsCreated,
-            tagsLinked = tagsLinked,
+            tagsCreated = tagResult.created,
+            tagsLinked = tagResult.linked,
             configUpdated = configUpdated,
             mergeMode = MergeMode.INCREMENTAL
         )
+
+        return result
     }
 
     /**
      * 覆盖合并：删除本地所有节假日数据，然后导入远端数据
-     *
-     * 整个操作在一个 Room 事务中执行，确保原子性。
      */
     suspend fun mergeSyncDataOverwrite(
         remote: SyncData,
-        includeConfig: Boolean
+        config: SyncSelectionConfig
     ): SyncResult {
-        if (remote.version > 1) {
-            throw IllegalStateException("Unsupported sync data version: ${remote.version}")
-        }
-
         // 1. 统计本地现有数据
         val localCount = holidayRepository.count()
+        val localHolidays = holidayRepository.getAllSync()
 
         // 2. 清空本地数据
         tagRepository.deleteAllRelations()
@@ -263,56 +381,33 @@ class DataSyncService @Inject constructor(
         }
 
         // 4. 重建标签关联
-        var tagsCreated = 0
-        var tagsLinked = 0
-        for (syncTag in remote.holidayTags) {
-            val localHolidayId = holidayIdMap[syncTag.holidaySyncId] ?: continue
-            for (tagName in syncTag.tagNames) {
-                val existingTag = tagRepository.getTagByName(tagName)
-                val localTagId = if (existingTag != null) {
-                    existingTag.id
-                } else {
-                    val typeName = syncTag.tagTypes[tagName]
-                    val type = try { typeName?.let { com.morningzeng.ktools.enums.TagType.valueOf(it) } } catch (_: Exception) { null }
-                    val color = syncTag.tagColors[tagName]
-                    val newTag = HolidayTag(
-                        name = tagName,
-                        type = type ?: com.morningzeng.ktools.enums.TagType.JOYFUL,
-                        color = color
-                    )
-                    val newId = tagRepository.insertTagDirect(newTag)
-                    tagsCreated++
-                    newId
-                }
-                tagRepository.insertRelation(
-                    HolidayTagRelation(holidayId = localHolidayId, tagId = localTagId)
-                )
-                tagsLinked++
-            }
-        }
+        val tagResult = merger.mergeTagAssociations(remote.holidayTags, holidayIdMap)
 
         // 5. 覆盖配置
-        var configUpdated = false
-        if (includeConfig) {
-            remote.justMySocksConfig?.let { config ->
-                dataStore.edit { preferences ->
-                    preferences[Constants.JustMySocks.hostKey] = config.host
-                    preferences[Constants.JustMySocks.serviceKey] = config.serviceId
-                    preferences[Constants.JustMySocks.idKey] = config.subscriptionId
-                }
-                configUpdated = true
-            }
-        }
+        val configUpdated = merger.applyJustMySocksConfig(
+            remote.justMySocksConfig, config.includeSocksConfig
+        )
+        merger.applyProfile(remote.profile, config.includeProfile)
+        merger.applySettings(remote.settings, config.includeSettings)
+        merger.mergeCheckinData(remote.checkinSites, remote.checkinAuths, config.includeCheckin)
+        merger.mergeAIConfigs(remote.aiConfigs, config.includeAIConfigs)
 
-        return SyncResult(
+        // 6. 清理孤儿标签
+        merger.cleanupOrphanedTags()
+
+        val result = SyncResult(
             holidaysAdded = added,
             holidaysDeleted = localCount,
-            tagsCreated = tagsCreated,
-            tagsLinked = tagsLinked,
+            tagsCreated = tagResult.created,
+            tagsLinked = tagResult.linked,
             configUpdated = configUpdated,
             mergeMode = MergeMode.OVERWRITE
         )
+
+        return result
     }
+
+    // ==================== 以下方法仍用于构建发送方数据 ====================
 
     /**
      * 获取 JustMySocks 配置
@@ -328,5 +423,27 @@ class DataSyncService @Inject constructor(
         } else {
             null
         }
+    }
+
+    /**
+     * 获取备份设置
+     */
+    private suspend fun getBackupSettings(): BackupSettings {
+        val prefs = dataStore.data.first()
+        return BackupSettings(
+            themeMode = prefs[Constants.Settings.themeModeKey],
+            dynamicColor = prefs[Constants.Settings.dynamicColorKey],
+            themePreset = prefs[Constants.Settings.themePresetKey],
+            customColor = prefs[Constants.Settings.customColorKey],
+            glassEffect = prefs[Constants.Settings.glassEffectKey],
+            showSolarTerms = prefs[Constants.Settings.showSolarTermsKey],
+            showChineseFestivals = prefs[Constants.Settings.showChineseFestivalsKey],
+            solarTermTagIds = prefs[Constants.Settings.solarTermTagIdsKey]?.split(",")
+                ?.mapNotNull { it.trim().toLongOrNull() },
+            chineseFestivalTagIds = prefs[Constants.Settings.chineseFestivalTagIdsKey]?.split(",")
+                ?.mapNotNull { it.trim().toLongOrNull() },
+            reminderHour = prefs[Constants.Settings.reminderHourKey],
+            advanceDays = prefs[Constants.Settings.advanceDaysKey],
+        )
     }
 }
