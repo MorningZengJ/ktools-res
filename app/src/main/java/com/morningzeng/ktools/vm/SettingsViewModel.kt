@@ -3,6 +3,7 @@ package com.morningzeng.ktools.vm
 import android.app.Application
 import android.net.Uri
 import android.util.Log
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,8 +21,11 @@ import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -64,6 +68,16 @@ class SettingsViewModel @Inject constructor(
 
     private val _glassEffect = MutableStateFlow(true)
     val glassEffect: StateFlow<Boolean> = _glassEffect.asStateFlow()
+
+    /**
+     * 合并的主题状态，减少 MainActivity 中的重组触发点。
+     * 将 5 个独立的 collectAsState() 合并为 1 个。
+     */
+    val themeState: StateFlow<ThemeState> = combine(
+        _themeMode, _dynamicColor, _themePreset, _customColor, _glassEffect
+    ) { mode, dyn, preset, color, glass ->
+        ThemeState(mode, dyn, preset, color, glass)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), ThemeState())
 
     private val _showSolarTerms = MutableStateFlow(false)
     val showSolarTerms: StateFlow<Boolean> = _showSolarTerms.asStateFlow()
@@ -308,6 +322,18 @@ class SettingsViewModel @Inject constructor(
         _importState.value = ImportState.Idle
     }
 }
+
+/**
+ * 合并的主题状态，减少 Compose 重组触发点
+ */
+@Immutable
+data class ThemeState(
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicColor: Boolean = false,
+    val themePreset: ThemePreset = ThemePreset.TERRACOTTA,
+    val customColor: Color? = null,
+    val glassEffect: Boolean = true,
+)
 
 /**
  * 导出状态

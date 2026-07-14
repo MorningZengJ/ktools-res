@@ -11,6 +11,7 @@ import java.time.DayOfWeek as JavaDayOfWeek
 import java.time.LocalDate
 import java.time.Year
 import java.time.YearMonth
+import java.util.Collections
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,12 +29,52 @@ class CalendarCalculator @Inject constructor(
 ) {
 
     /**
+     * ChineseCalendar 缓存键
+     */
+    private data class CalendarCacheKey(
+        val year: Int,
+        val month: Int,
+        val day: Int,
+        val calendarType: CalendarType
+    )
+
+    /**
+     * ChineseCalendar LRU 缓存，避免重复创建昂贵的农历转换对象。
+     * 容量 200，足够覆盖 ~100 个节假日 + 24 节气 + 16 节日 + 日期选择器使用。
+     */
+    private val calendarCache = Collections.synchronizedMap(object :
+        LinkedHashMap<CalendarCacheKey, ChineseCalendar>(200, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CalendarCacheKey, ChineseCalendar>?): Boolean =
+            size > 200
+    })
+
+    /**
+     * 获取缓存的 ChineseCalendar 实例
+     */
+    private fun getCachedCalendar(
+        year: Int, month: Int, day: Int, calendarType: CalendarType
+    ): ChineseCalendar {
+        val key = CalendarCacheKey(year, month, day, calendarType)
+        return calendarCache.getOrPut(key) {
+            ChineseCalendar(year, month, day, calendarType)
+        }
+    }
+
+    /**
+     * 通过 LocalDate 获取缓存的 ChineseCalendar 实例
+     */
+    private fun getCachedCalendar(date: LocalDate): ChineseCalendar {
+        return getCachedCalendar(date.year, date.monthValue, date.dayOfMonth, CalendarType.SOLAR)
+    }
+
+    /**
      * 转换为公历字符串
      */
     fun toSolarString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String {
         val msg = if (month == null || day == null) "" else {
+            val y = year ?: Year.now().value
             val chineseCalendar = try {
-                ChineseCalendar(year ?: Year.now().value, month, day, calendarType)
+                getCachedCalendar(y, month, day, calendarType)
             } catch (_: Exception) {
                 return context.getString(R.string.holiday_desc_solar, "")
             }
@@ -47,8 +88,9 @@ class CalendarCalculator @Inject constructor(
      */
     fun toLunarString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String {
         val msg = if (month == null || day == null) "" else {
+            val y = year ?: Year.now().value
             val chineseCalendar = try {
-                ChineseCalendar(year ?: Year.now().value, month, day, calendarType)
+                getCachedCalendar(y, month, day, calendarType)
             } catch (_: Exception) {
                 return context.getString(R.string.holiday_desc_lunar, "")
             }
@@ -73,7 +115,7 @@ class CalendarCalculator @Inject constructor(
      */
     fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: CalendarType): String {
         val chineseCalendar = try {
-            ChineseCalendar(year, month, day, calendarType)
+            getCachedCalendar(year, month, day, calendarType)
         } catch (_: Exception) {
             return ""
         }
@@ -99,7 +141,7 @@ class CalendarCalculator @Inject constructor(
 
         val startDate = if (calendarType == CalendarType.LUNAR) {
             try {
-                ChineseCalendar(year, month, day, CalendarType.LUNAR).date
+                getCachedCalendar(year, month, day, CalendarType.LUNAR).date
             } catch (_: Exception) {
                 return false
             }
@@ -164,7 +206,7 @@ class CalendarCalculator @Inject constructor(
             if (year < now.year) now.year else year
         }
         val holiday = try {
-            ChineseCalendar(targetYear, month, day, calendarType).date
+            getCachedCalendar(targetYear, month, day, calendarType).date
         } catch (_: Exception) {
             return now.year
         }
@@ -179,11 +221,11 @@ class CalendarCalculator @Inject constructor(
         if (month == null || day == null) return -1
         val targetYear = calculateTargetYear(year, month, day, calendarType, now)
         val targetCalendar = try {
-            ChineseCalendar(targetYear, month, day, calendarType)
+            getCachedCalendar(targetYear, month, day, calendarType)
         } catch (_: Exception) {
             return -1
         }
-        val nowCalendar = ChineseCalendar(now)
+        val nowCalendar = getCachedCalendar(now)
         return nowCalendar.distance(targetCalendar)
     }
 
@@ -220,7 +262,7 @@ class CalendarCalculator @Inject constructor(
     }
 
     private fun calculateLunarMonthlyDistance(day: Int, now: LocalDate): Int {
-        val nowCalendar = ChineseCalendar(now)
+        val nowCalendar = getCachedCalendar(now)
         val currentLunarDay = nowCalendar.lunar.day
         if (currentLunarDay == day) return 0
 
@@ -228,7 +270,7 @@ class CalendarCalculator @Inject constructor(
         val currentLunarYear = nowCalendar.lunar.year
 
         try {
-            val targetCalendar = ChineseCalendar(currentLunarYear, currentLunarMonth, day, CalendarType.LUNAR)
+            val targetCalendar = getCachedCalendar(currentLunarYear, currentLunarMonth, day, CalendarType.LUNAR)
             val distance = nowCalendar.distance(targetCalendar)
             if (distance > 0) return distance
         } catch (_: Exception) { }
@@ -241,7 +283,7 @@ class CalendarCalculator @Inject constructor(
         }
 
         return try {
-            val targetCalendar = ChineseCalendar(nextLunarYear, nextLunarMonth, day, CalendarType.LUNAR)
+            val targetCalendar = getCachedCalendar(nextLunarYear, nextLunarMonth, day, CalendarType.LUNAR)
             nowCalendar.distance(targetCalendar)
         } catch (_: Exception) {
             -1
@@ -272,7 +314,7 @@ class CalendarCalculator @Inject constructor(
 
         val startDate = if (calendarType == CalendarType.LUNAR) {
             try {
-                ChineseCalendar(year, month, day, CalendarType.LUNAR).date
+                getCachedCalendar(year, month, day, CalendarType.LUNAR).date
             } catch (_: Exception) {
                 return -1
             }

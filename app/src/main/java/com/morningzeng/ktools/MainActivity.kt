@@ -49,18 +49,14 @@ class MainActivity : ComponentActivity() {
         requestNotificationPermission()
         setContent {
             val settingsViewModel = hiltViewModel<SettingsViewModel>()
-            val themeMode by settingsViewModel.themeMode.collectAsState()
-            val dynamicColor by settingsViewModel.dynamicColor.collectAsState()
-            val themePreset by settingsViewModel.themePreset.collectAsState()
-            val customColor by settingsViewModel.customColor.collectAsState()
-            val glassEffect by settingsViewModel.glassEffect.collectAsState()
+            val themeState by settingsViewModel.themeState.collectAsState()
 
             KToolsTheme(
-                themeMode = themeMode,
-                dynamicColor = dynamicColor,
-                themePreset = themePreset,
-                customColor = customColor,
-                glassEffect = glassEffect
+                themeMode = themeState.themeMode,
+                dynamicColor = themeState.dynamicColor,
+                themePreset = themeState.themePreset,
+                customColor = themeState.customColor,
+                glassEffect = themeState.glassEffect
             ) {
                 // 配置 Coil ImageLoader（支持 HTTP 明文传输）
                 setSingletonImageLoaderFactory { context ->

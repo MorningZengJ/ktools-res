@@ -1,5 +1,6 @@
 package com.morningzeng.ktools.model.seal
 
+import androidx.compose.runtime.Immutable
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.RepeatType
 import com.morningzeng.ktools.enums.TagType
@@ -12,6 +13,7 @@ import com.morningzeng.ktools.model.entity.HolidayTag
  * @author Morning Zeng
  * @since 2026-06-10
  */
+@Immutable
 data class MonthCount(val month: Int, val count: Int)
 
 /**
@@ -20,6 +22,7 @@ data class MonthCount(val month: Int, val count: Int)
  * @author Morning Zeng
  * @since 2026-06-10
  */
+@Immutable
 data class CalendarTypeCount(val calendarType: CalendarType, val count: Int)
 
 /**
@@ -28,6 +31,7 @@ data class CalendarTypeCount(val calendarType: CalendarType, val count: Int)
  * @author Morning Zeng
  * @since 2026-06-10
  */
+@Immutable
 data class RepeatTypeCount(val repeatType: RepeatType, val count: Int)
 
 /**
@@ -36,6 +40,7 @@ data class RepeatTypeCount(val repeatType: RepeatType, val count: Int)
  * @author Morning Zeng
  * @since 2026-06-10
  */
+@Immutable
 data class TagTypeCount(val tagType: TagType, val count: Int)
 
 /**
@@ -49,6 +54,7 @@ data class TagTypeCount(val tagType: TagType, val count: Int)
  * @author Morning Zeng
  * @since 2026-06-10
  */
+@Immutable
 data class HolidayDistance(
     val holiday: Holiday,
     val tags: List<HolidayTag>,
@@ -70,6 +76,7 @@ data class HolidayDistance(
  * @author Morning Zeng
  * @since 2026-06-10
  */
+@Immutable
 data class HolidayReportData(
     val totalCount: Int = 0,
     val tagCount: Int = 0,
@@ -91,6 +98,7 @@ data class HolidayReportData(
  * @author Morning Zeng
  * @since 2026-07-09
  */
+@Immutable
 data class DescriptionResult(
     val dateLine: String,
     val secondaryDateLine: String,
@@ -109,6 +117,7 @@ data class DescriptionResult(
  * @author Morning Zeng
  * @since 2026-07-09
  */
+@Immutable
 data class HolidayDistanceCache(
     val holidays: List<Holiday>,
     val distanceMap: Map<Long, Int>,

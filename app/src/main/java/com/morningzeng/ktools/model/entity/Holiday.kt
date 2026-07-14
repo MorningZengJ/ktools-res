@@ -30,7 +30,8 @@ import java.util.UUID
         Index(value = ["month"], name = "idx_holiday_month"),
         Index(value = ["day"], name = "idx_holiday_day"),
         Index(value = ["calendar_type"], name = "idx_holiday_calendar_type"),
-        Index(value = ["repeat_type"], name = "idx_holiday_repeat_type")
+        Index(value = ["repeat_type"], name = "idx_holiday_repeat_type"),
+        Index(value = ["month", "day"], name = "idx_holiday_month_day")
     ]
 )
 @JsonClass(generateAdapter = true)

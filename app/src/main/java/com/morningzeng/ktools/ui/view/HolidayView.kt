@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.model.seal.DescriptionResult
 import com.morningzeng.ktools.ui.compose.BatchTagSheet
 import com.morningzeng.ktools.ui.compose.DraggableFloatingButton
 import com.morningzeng.ktools.ui.compose.SelectableItem
@@ -65,6 +66,7 @@ fun HolidayView(
     val isSearching by viewModel.isSearching.collectAsState()
     val isFiltering by viewModel.isFiltering.collectAsState()
     val refreshing by viewModel.refreshing.collectAsState()
+    val descriptionMap by viewModel.descriptionMap.collectAsState()
     val pullRefreshState = rememberPullToRefreshState()
 
     // 多选删除状态
@@ -201,71 +203,40 @@ fun HolidayView(
                     items = holidays,
                     key = { _: Int, item: Holiday -> item.id }
                 ) { index, holiday ->
-                    AnimatedVisibility(
-                        visible = true,
-                        enter = fadeIn(
-                            animationSpec = tween(
-                                durationMillis = AnimationDurations.listItemDuration,
-                                delayMillis = index * AnimationDurations.listItemDelay
-                            )
-                        ) + slideInVertically(
-                            animationSpec = tween(
-                                durationMillis = AnimationDurations.listItemDuration,
-                                delayMillis = index * AnimationDurations.listItemDelay
-                            ),
-                            initialOffsetY = { it / 2 }
-                        )
-                    ) {
-                        val tags = holidayTagsMap[holiday.id] ?: emptyList()
-                        val result = viewModel.getDescriptionPair(holiday)
-                        val dateLine = result.dateLine
-                        val secondaryDateLine = result.secondaryDateLine
-                        val contextLine = result.contextLine
-                        val distance = result.distance
+                    val tags = holidayTagsMap[holiday.id] ?: emptyList()
+                    val result = descriptionMap[holiday.id] ?: DescriptionResult("", "", "", 0)
+                    val dateLine = result.dateLine
+                    val secondaryDateLine = result.secondaryDateLine
+                    val contextLine = result.contextLine
+                    val distance = result.distance
 
-                        if (holiday.id < 0) {
-                            VirtualHolidayItem(
-                                holiday = holiday,
-                                tags = tags,
-                                dateLine = dateLine,
-                                secondaryDateLine = secondaryDateLine,
-                                contextLine = contextLine,
-                                distance = distance,
-                                onClick = {
-                                    navController.navigate(
-                                        Route.HolidayDetail.createVirtualRoute(
-                                            holidayId = holiday.id,
-                                            title = holiday.title,
-                                            calendarTypeOrdinal = holiday.calendarType.ordinal,
-                                            month = holiday.month ?: 1,
-                                            day = holiday.day ?: 1,
-                                            repeatTypeOrdinal = holiday.repeatType.ordinal,
-                                            repeatInterval = holiday.repeatInterval,
-                                            dayOfWeekOrdinal = holiday.dayOfWeek?.ordinal
-                                        )
-                                    )
-                                }
+                    // 仅前 N 项有入场动画，减少大列表的组合开销
+                    if (index < AnimationDurations.maxListAnimationItems) {
+                        AnimatedVisibility(
+                            visible = true,
+                            enter = fadeIn(
+                                animationSpec = tween(durationMillis = AnimationDurations.listItemDuration)
+                            ) + slideInVertically(
+                                animationSpec = tween(durationMillis = AnimationDurations.listItemDuration),
+                                initialOffsetY = { it / 2 }
                             )
-                        } else {
-                            SelectableItem(
-                                isSelected = selectedIds.contains(holiday.id),
-                                isSelectionMode = isSelectionMode,
-                                onLongPress = { viewModel.toggleSelection(holiday.id) },
-                                onToggle = { viewModel.toggleSelection(holiday.id) }
-                            ) {
-                                SwipeItem(
-                                    holiday = holiday,
-                                    tags = tags,
-                                    dateLine = dateLine,
-                                    secondaryDateLine = secondaryDateLine,
-                                    contextLine = contextLine,
-                                    distance = distance,
-                                    onDelete = { viewModel.deleteHoliday(it) },
-                                    isSelectionMode = isSelectionMode,
-                                    onClick = { navController.navigate(Route.HolidayDetail.createRoute(holiday.id)) }
-                                )
-                            }
+                        ) {
+                            HolidayItemContent(
+                                holiday = holiday, tags = tags,
+                                dateLine = dateLine, secondaryDateLine = secondaryDateLine,
+                                contextLine = contextLine, distance = distance,
+                                isSelectionMode = isSelectionMode, selectedIds = selectedIds,
+                                viewModel = viewModel, navController = navController
+                            )
                         }
+                    } else {
+                        HolidayItemContent(
+                            holiday = holiday, tags = tags,
+                            dateLine = dateLine, secondaryDateLine = secondaryDateLine,
+                            contextLine = contextLine, distance = distance,
+                            isSelectionMode = isSelectionMode, selectedIds = selectedIds,
+                            viewModel = viewModel, navController = navController
+                        )
                     }
                 }
             }
@@ -356,5 +327,70 @@ fun HolidayView(
             onDismiss = { showBatchTagSheet = false },
             selectedCount = selectedIds.size
         )
+    }
+}
+
+/**
+ * 列表项内容组件（提取以避免在 AnimatedVisibility 内/外重复代码）
+ */
+@Composable
+private fun HolidayItemContent(
+    holiday: Holiday,
+    tags: List<com.morningzeng.ktools.model.entity.HolidayTag>,
+    dateLine: String,
+    secondaryDateLine: String,
+    contextLine: String,
+    distance: Int,
+    isSelectionMode: Boolean,
+    selectedIds: Set<Long>,
+    viewModel: HolidayViewModel,
+    navController: androidx.navigation.NavController
+) {
+    if (holiday.id < 0) {
+        VirtualHolidayItem(
+            holiday = holiday,
+            tags = tags,
+            dateLine = dateLine,
+            secondaryDateLine = secondaryDateLine,
+            contextLine = contextLine,
+            distance = distance,
+            onClick = {
+                navController.navigate(
+                    com.morningzeng.ktools.ui.navigation.Route.HolidayDetail.createVirtualRoute(
+                        holidayId = holiday.id,
+                        title = holiday.title,
+                        calendarTypeOrdinal = holiday.calendarType.ordinal,
+                        month = holiday.month ?: 1,
+                        day = holiday.day ?: 1,
+                        repeatTypeOrdinal = holiday.repeatType.ordinal,
+                        repeatInterval = holiday.repeatInterval,
+                        dayOfWeekOrdinal = holiday.dayOfWeek?.ordinal
+                    )
+                )
+            }
+        )
+    } else {
+        SelectableItem(
+            isSelected = selectedIds.contains(holiday.id),
+            isSelectionMode = isSelectionMode,
+            onLongPress = { viewModel.toggleSelection(holiday.id) },
+            onToggle = { viewModel.toggleSelection(holiday.id) }
+        ) {
+            SwipeItem(
+                holiday = holiday,
+                tags = tags,
+                dateLine = dateLine,
+                secondaryDateLine = secondaryDateLine,
+                contextLine = contextLine,
+                distance = distance,
+                onDelete = { viewModel.deleteHoliday(it) },
+                isSelectionMode = isSelectionMode,
+                onClick = {
+                    navController.navigate(
+                        com.morningzeng.ktools.ui.navigation.Route.HolidayDetail.createRoute(holiday.id)
+                    )
+                }
+            )
+        }
     }
 }

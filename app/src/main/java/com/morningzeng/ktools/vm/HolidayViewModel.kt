@@ -164,6 +164,25 @@ class HolidayViewModel @Inject constructor(
             initialValue = false
         )
 
+    /**
+     * 预计算的描述结果映射，避免在列表项的 composition 中重复计算。
+     * 当节假日或标签数据变化时自动重算。
+     */
+    val descriptionMap: StateFlow<Map<Long, DescriptionResult>> = combine(
+        _allHolidays,
+        _holidayTagsMap
+    ) { cache, tagsMap ->
+        cache.holidays.associate { holiday ->
+            val tags = tagsMap[holiday.id] ?: emptyList()
+            holiday.id to holidayUseCase.getDescriptionPair(holiday, tags)
+        }
+    }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(),
+            initialValue = emptyMap()
+        )
+
     init {
         refresh()
     }

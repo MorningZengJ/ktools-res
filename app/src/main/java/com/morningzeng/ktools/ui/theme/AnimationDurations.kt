@@ -30,6 +30,9 @@ object AnimationDurations {
 
     /** 倒计时间隔 - 1000ms */
     const val countdownInterval = 1000
+
+    /** 列表项入场动画最大条目数（超出此数量的条目不做动画，减少组合开销） */
+    const val maxListAnimationItems = 20
 }
 
 /**

@@ -36,8 +36,8 @@ class AppApplication : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         System.loadLibrary(Constants.SQLCIPHER_LIBRARY_NAME)
-        NotificationInitializer.initialize(this)
         applicationScope.launch {
+            NotificationInitializer.initialize(this@AppApplication)
             syncDataInitializer.initializeIfNeeded()
         }
     }
