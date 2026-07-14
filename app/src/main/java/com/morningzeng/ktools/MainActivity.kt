@@ -88,12 +88,19 @@ class MainActivity : ComponentActivity() {
                 // 统一的顶级导航回调
                 val topLevelNavigate: (String) -> Unit = remember(navController) {
                     { route ->
-                        navController.navigate(route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
+                        val startRoute = navController.graph.startDestinationRoute
+                        if (route == startRoute) {
+                            // 返回 start destination：直接 popBackStack 避免 navigate +
+                            // launchSingleTop 在 popUpTo 后变成 no-op 导致不重组
+                            navController.popBackStack(route, inclusive = false)
+                        } else {
+                            navController.navigate(route) {
+                                popUpTo(startRoute!!) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
                             }
-                            launchSingleTop = true
-                            restoreState = true
                         }
                     }
                 }

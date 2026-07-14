@@ -9,11 +9,13 @@ import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.DayOfWeek
 import com.morningzeng.ktools.enums.RepeatType
+import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.service.CalendarService
 import com.morningzeng.ktools.service.repository.HolidayRepository
+import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
 import com.morningzeng.ktools.service.usecase.HolidayUseCase
 import com.morningzeng.ktools.service.usecase.TagUseCase
@@ -46,6 +48,7 @@ class HolidayDetailViewModel @Inject constructor(
     private val holidayUseCase: HolidayUseCase,
     private val tagUseCase: TagUseCase,
     private val savedStateHandle: SavedStateHandle,
+    private val preferencesRepository: PreferencesRepository,
 ) : AndroidViewModel(application) {
 
     companion object {
@@ -162,11 +165,32 @@ class HolidayDetailViewModel @Inject constructor(
                 dayOfWeek = dayOfWeekOrdinal?.let { DayOfWeek.values().getOrNull(it) },
             )
             _holiday.value = holiday
-            _holidayTags.value = emptyList()
+            loadVirtualHolidayTags()
             updateDistanceAndContext(holiday)
         } else {
             _holiday.value = null
             _holidayTags.value = emptyList()
+        }
+    }
+
+    /**
+     * 为虚拟节假日加载配置的标签
+     */
+    private fun loadVirtualHolidayTags() {
+        viewModelScope.launch {
+            try {
+                val tagIds = when {
+                    Constants.VirtualHolidayIds.isSolarTerm(holidayId) ->
+                        preferencesRepository.getSolarTermTagIds()
+                    Constants.VirtualHolidayIds.isChineseFestival(holidayId) ->
+                        preferencesRepository.getChineseFestivalTagIds()
+                    else -> emptyList()
+                }
+                _holidayTags.value = tagIds.mapNotNull { tagRepository.getTag(it) }
+            } catch (e: Exception) {
+                Log.e(TAG, "loadVirtualHolidayTags failed", e)
+                _holidayTags.value = emptyList()
+            }
         }
     }
 
