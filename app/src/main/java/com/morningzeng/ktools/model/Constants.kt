@@ -13,6 +13,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
  */
 object Constants {
 
+    // 注意：DataStore 使用此名称生成 .preferences_pb 文件，
+    // KeyStoreManager 的 EncryptedSharedPreferences 使用相同名称生成 .xml 文件，两者不冲突
     /** DataStore 偏好文件名 */
     const val DATASTORE_NAME = "k_tools_preference"
 

@@ -139,6 +139,14 @@ interface HolidayTagRelationDAO {
     suspend fun getRelationsByHolidayIds(holidayIds: List<Long>): List<HolidayTagRelation>
 
     /**
+     * 批量检查关联关系是否存在
+     *
+     * @return 所有匹配的关联关系
+     */
+    @Query("SELECT * FROM holiday_tag_relation WHERE holiday_id IN (:holidayIds) AND tag_id IN (:tagIds)")
+    suspend fun getExistingPairs(holidayIds: List<Long>, tagIds: List<Long>): List<HolidayTagRelation>
+
+    /**
      * 按标签情绪类型分组统计节假日关联数
      */
     @Query("""

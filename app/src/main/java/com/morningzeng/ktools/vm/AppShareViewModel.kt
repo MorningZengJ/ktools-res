@@ -10,7 +10,9 @@ import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.dto.AppInfo
 import com.morningzeng.ktools.model.dto.SyncDevice
 import com.morningzeng.ktools.model.dto.SyncTransportType
+import com.morningzeng.ktools.model.seal.AppShareTab
 import com.morningzeng.ktools.model.seal.AppSortConfig
+import com.morningzeng.ktools.model.seal.ScanState
 import com.morningzeng.ktools.model.seal.SortDimension
 import com.morningzeng.ktools.model.seal.AppTransferState
 import com.morningzeng.ktools.service.AppInstallerService
@@ -480,32 +482,4 @@ class AppShareViewModel @Inject constructor(
         super.onCleared()
         appTransferManager.cancelAndReset()
     }
-}
-
-/**
- * 应用分享页面 Tab
- */
-enum class AppShareTab {
-    /** 本机应用列表 */
-    APP_LIST,
-
-    /** 传输面板 */
-    TRANSFER
-}
-
-/**
- * 扫描状态
- */
-sealed class ScanState {
-    /** 空闲状态 */
-    data object Idle : ScanState()
-
-    /** 扫描中 */
-    data class Scanning(val scannedCount: Int) : ScanState()
-
-    /** 扫描完成 */
-    data object Complete : ScanState()
-
-    /** 扫描失败 */
-    data class Error(val message: com.morningzeng.ktools.model.seal.UiMessage) : ScanState()
 }

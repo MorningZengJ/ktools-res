@@ -89,10 +89,10 @@ import com.morningzeng.ktools.ui.view.share.AppListContent
 import com.morningzeng.ktools.ui.view.share.TransferContent
 import com.morningzeng.ktools.ui.view.share.TransferResultSheet
 import com.morningzeng.ktools.utils.sizeHumanReadable
-import com.morningzeng.ktools.vm.AppShareTab
+import com.morningzeng.ktools.model.seal.AppShareTab
+import com.morningzeng.ktools.model.seal.ScanState
 import com.morningzeng.ktools.vm.AppShareViewModel
 import com.morningzeng.ktools.vm.MainViewModel
-import com.morningzeng.ktools.vm.ScanState
 
 /**
  * 应用分享页面

@@ -15,7 +15,7 @@ import androidx.room.PrimaryKey
  */
 @Entity(
     tableName = "just_my_socks_history",
-    indices = [Index(value = ["service_id", "subscription_id"], name = "index_just_my_socks_history_service_subscription")]
+    indices = [Index(value = ["service_id", "subscription_id", "queried_at"], name = "index_just_my_socks_history_service_sub_q")]
 )
 data class JustMySocksHistory(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

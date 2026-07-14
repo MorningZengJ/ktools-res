@@ -107,6 +107,14 @@ class HolidayRepository @Inject constructor(
     suspend fun getHoliday(id: Long): Holiday? = holidayDAO.get(id)
 
     /**
+     * 批量获取节假日
+     */
+    suspend fun getHolidaysByIds(ids: List<Long>): List<Holiday> {
+        if (ids.isEmpty()) return emptyList()
+        return holidayDAO.getAllByIds(ids)
+    }
+
+    /**
      * 插入节假日
      */
     suspend fun insertHoliday(holiday: Holiday) = holidayDAO.insert(holiday)
@@ -188,7 +196,8 @@ class HolidayRepository @Inject constructor(
         }
         val commonHolidayIds = holidayIdSets.reduce { acc, set -> acc.intersect(set) }
 
-        return commonHolidayIds.mapNotNull { holidayDAO.get(it) }
+        if (commonHolidayIds.isEmpty()) return emptyList()
+        return holidayDAO.getAllByIds(commonHolidayIds.toList())
     }
 
     // ==================== 报表数据 ====================
@@ -278,42 +287,49 @@ class HolidayRepository @Inject constructor(
     // ==================== 标签辅助方法 ====================
 
     /**
-     * 获取指定节假日关联的标签列表
-     */
-    private suspend fun getTagsForHoliday(holidayId: Long): List<HolidayTag> {
-        val tagIds = relationDAO.getTagIdsByHolidayId(holidayId)
-        return tagIds.mapNotNull { tagDAO.get(it) }
-    }
-
-    /**
      * 构建全年时间线（通用逻辑）
+     *
+     * 使用批量查询避免 N+1 问题：先一次性加载所有节假日的关系和标签，再逐个映射。
      */
     private suspend fun buildYearlyTimeline(holidays: List<Holiday>): List<HolidayDistance> {
-        return holidays
-            .filter { it.month != null && it.day != null }
-            .map { holiday ->
-                val distance = try {
-                    calendarService.calculateDistance(
-                        holiday.year, holiday.month, holiday.day,
-                        holiday.calendarType, holiday.repeatType,
-                        holiday.repeatInterval, holiday.dayOfWeek,
-                        holiday.repeatCount
-                    )
-                } catch (e: Exception) {
-                    -1
-                }
-                val tags = getTagsForHoliday(holiday.id)
-                val dateLine = try {
-                    calendarService.toDateString(
-                        holiday.year, holiday.month, holiday.day,
-                        holiday.calendarType
-                    )
-                } catch (e: Exception) {
-                    "${holiday.year}/${holiday.month}/${holiday.day}"
-                }
-                HolidayDistance(holiday, tags, distance, dateLine)
+        val validHolidays = holidays.filter { it.month != null && it.day != null }
+        if (validHolidays.isEmpty()) return emptyList()
+
+        // 批量加载标签关系（2 次查询，替换 N 次单独查询）
+        val holidayIds = validHolidays.map { it.id }
+        val allRelations = relationDAO.getRelationsByHolidayIds(holidayIds)
+        val allTagIds = allRelations.map { it.tagId }.distinct()
+        val tagMap = if (allTagIds.isNotEmpty()) {
+            tagDAO.getAllByIds(allTagIds).associateBy { it.id }
+        } else {
+            emptyMap()
+        }
+        val holidayTagsMap: Map<Long, List<HolidayTag>> = allRelations
+            .groupBy({ it.holidayId }, { tagMap[it.tagId] })
+            .mapValues { (_, tags) -> tags.filterNotNull() }
+
+        return validHolidays.map { holiday ->
+            val distance = try {
+                calendarService.calculateDistance(
+                    holiday.year, holiday.month, holiday.day,
+                    holiday.calendarType, holiday.repeatType,
+                    holiday.repeatInterval, holiday.dayOfWeek,
+                    holiday.repeatCount
+                )
+            } catch (e: Exception) {
+                -1
             }
-            .sortedBy { it.distance }
+            val tags = holidayTagsMap[holiday.id] ?: emptyList()
+            val dateLine = try {
+                calendarService.toDateString(
+                    holiday.year, holiday.month, holiday.day,
+                    holiday.calendarType
+                )
+            } catch (e: Exception) {
+                "${holiday.year}/${holiday.month}/${holiday.day}"
+            }
+            HolidayDistance(holiday, tags, distance, dateLine)
+        }.sortedBy { it.distance }
     }
 
     // ==================== 虚拟节假日构建 ====================

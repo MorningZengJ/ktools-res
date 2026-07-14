@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -57,7 +58,7 @@ class HolidayReminderWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
-        try {
+        val result = try {
             val today = LocalDate.now().toString()
             val prefs = dataStore.data.first()
             val lastDate = prefs[Constants.Settings.lastNotificationDateKey]
@@ -67,15 +68,27 @@ class HolidayReminderWorker @AssistedInject constructor(
             executeReminder()
 
             dataStore.edit { it[Constants.Settings.lastNotificationDateKey] = today }
-        } catch (_: Exception) {
-            // 异常时继续，确保 finally 中的 schedule() 执行
-        } finally {
-            val prefs = try { dataStore.data.first() } catch (_: Exception) { null }
-            val hour = prefs?.get(Constants.Settings.reminderHourKey)
+            Result.success()
+        } catch (e: Exception) {
+            Log.e(TAG, "HolidayReminderWorker failed (attempt $runAttemptCount)", e)
+            if (runAttemptCount < 3) {
+                Result.retry()
+            } else {
+                Result.failure()
+            }
+        }
+
+        // 无论成功与否，重新调度下一次提醒
+        try {
+            val prefs = dataStore.data.first()
+            val hour = prefs[Constants.Settings.reminderHourKey]
                 ?: NotificationConstants.DEFAULT_HOUR
             schedule(applicationContext, hour)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to reschedule reminder", e)
         }
-        return Result.success()
+
+        return result
     }
 
     /**
@@ -254,6 +267,8 @@ class HolidayReminderWorker @AssistedInject constructor(
     }
 
     companion object {
+
+        private const val TAG = "HolidayReminderWorker"
 
         /**
          * 调度每日提醒

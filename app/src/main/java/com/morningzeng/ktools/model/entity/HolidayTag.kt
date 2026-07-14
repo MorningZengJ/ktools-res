@@ -3,6 +3,7 @@ package com.morningzeng.ktools.model.entity
 import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.morningzeng.ktools.enums.TagType
 import com.squareup.moshi.JsonClass
@@ -19,7 +20,12 @@ import com.squareup.moshi.JsonClass
  * @since 2026-06-04
  */
 @Immutable
-@Entity(tableName = "holiday_tag")
+@Entity(
+    tableName = "holiday_tag",
+    indices = [
+        Index(value = ["name"], name = "idx_holiday_tag_name")
+    ]
+)
 @JsonClass(generateAdapter = true)
 data class HolidayTag(
     @PrimaryKey(autoGenerate = true)

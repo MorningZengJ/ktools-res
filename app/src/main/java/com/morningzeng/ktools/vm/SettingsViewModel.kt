@@ -2,6 +2,7 @@ package com.morningzeng.ktools.vm
 
 import android.app.Application
 import android.net.Uri
+import android.util.Log
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -38,6 +39,10 @@ class SettingsViewModel @Inject constructor(
     private val dataExportService: DataExportService,
     private val dataImportService: DataImportService
 ) : AndroidViewModel(application) {
+
+    companion object {
+        private const val TAG = "SettingsViewModel"
+    }
 
     private val _exportState = MutableStateFlow<ExportState>(ExportState.Idle)
     val exportState: StateFlow<ExportState> = _exportState.asStateFlow()
@@ -248,6 +253,7 @@ class SettingsViewModel @Inject constructor(
         return try {
             tagRepository.createTag(name, type, color)
         } catch (e: Exception) {
+            Log.e(TAG, "createTag failed for '$name'", e)
             null
         }
     }

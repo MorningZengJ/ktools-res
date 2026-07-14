@@ -18,7 +18,11 @@ import kotlin.uuid.Uuid
  * @since 2025-03-10
  */
 object KeyStoreManager {
+    // 注意：此文件名与 DataStore 的 DATASTORE_NAME 相同，但实际不冲突：
+    // EncryptedSharedPreferences 生成 .xml 文件，DataStore 生成 .preferences_pb 文件
     private const val PREFERENCE_NAME = "k_tools_preference"
+    // 以下 UUID 是 EncryptedSharedPreferences 的存储键名（非密码），
+    // 用于保存随机生成的数据密码。更改此值会导致现有用户丢失数据库密钥。
     private const val KEY_DATABASE_PASSPHRASE = "f8e11d07-1854-4394-a04b-7c2f281a9493"
 
     private fun createMasterKey(context: Context) =

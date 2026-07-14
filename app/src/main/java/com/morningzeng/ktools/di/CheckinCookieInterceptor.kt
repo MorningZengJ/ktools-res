@@ -35,7 +35,15 @@ class CheckinCookieInterceptor @Inject constructor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
+        return try {
+            interceptInternal(chain, originalRequest)
+        } catch (e: Exception) {
+            Log.e(TAG, "CheckinCookieInterceptor failed, falling back to original request", e)
+            chain.proceed(originalRequest)
+        }
+    }
 
+    private fun interceptInternal(chain: Interceptor.Chain, originalRequest: okhttp3.Request): Response {
         // 仅处理携带站点 ID 请求头的签到请求
         val siteIdHeader =
             originalRequest.header(HEADER_SITE_ID) ?: return chain.proceed(originalRequest)
@@ -95,7 +103,7 @@ class CheckinCookieInterceptor @Inject constructor(
     }
 
     companion object {
-        private const val TAG = ""
+        private const val TAG = "CheckinCookieInterceptor"
         const val HEADER_SITE_ID = "X-Checkin-Site-Id"
         private const val HEADER_COOKIE = "Cookie"
         private const val HEADER_NEW_API_USER = "new-api-user"

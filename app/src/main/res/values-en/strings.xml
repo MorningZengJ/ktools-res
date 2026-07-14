@@ -73,7 +73,7 @@
     <string name="context_sorrowful_default">%1$s %2$d days, you are always remembered.</string>
 
     <!-- WARM -->
-    <string name="context_warm_today">%1$s Today is here,满满的幸福！</string>
+    <string name="context_warm_today">%1$s Today is here, full of happiness!</string>
     <string name="context_warm_tomorrow">%1$s Tomorrow, so heartwarming!</string>
     <string name="context_warm_3days">%1$s %2$d days, warmth is near.</string>
     <string name="context_warm_7days">%1$s %2$d days, looking forward to the warmth.</string>

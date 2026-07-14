@@ -51,6 +51,9 @@ interface TagDAO {
     @Query("SELECT * FROM holiday_tag WHERE id IN (:ids)")
     suspend fun getAllByIds(ids: List<Long>): List<HolidayTag>
 
+    @Query("SELECT * FROM holiday_tag WHERE name IN (:names)")
+    suspend fun getByNames(names: List<String>): List<HolidayTag>
+
     @Query("SELECT COUNT(*) FROM holiday_tag")
     suspend fun count(): Int
 

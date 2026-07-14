@@ -31,7 +31,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  */
 @Database(
     entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class, JustMySocksHistory::class, CheckinAuth::class, CheckinSite::class, SyncHistory::class],
-    version = 15,
+    version = 16,
     exportSchema = true
 )
 abstract class DatabaseConfig : RoomDatabase() {
@@ -399,6 +399,36 @@ abstract class DatabaseConfig : RoomDatabase() {
             }
         }
 
+        /**
+         * 迁移 v15 → v16：新增缺失的性能索引
+         *
+         * 1. holiday 表：sync_id、month、day、calendar_type、repeat_type
+         * 2. holiday_tag 表：name
+         * 3. checkin_site 表：sort_order、base_url
+         * 4. just_my_socks_history 表：扩展索引覆盖 queried_at
+         */
+        private val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Holiday 表索引
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_holiday_sync_id ON holiday(sync_id)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_holiday_month ON holiday(month)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_holiday_day ON holiday(day)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_holiday_calendar_type ON holiday(calendar_type)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_holiday_repeat_type ON holiday(repeat_type)")
+
+                // HolidayTag 表索引
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_holiday_tag_name ON holiday_tag(name)")
+
+                // CheckinSite 表索引
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_checkin_site_sort_order ON checkin_site(sort_order)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_checkin_site_base_url ON checkin_site(base_url)")
+
+                // JustMySocksHistory 表：替换旧索引为覆盖 queried_at 的新索引
+                db.execSQL("DROP INDEX IF EXISTS index_just_my_socks_history_service_subscription")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_just_my_socks_history_service_sub_q ON just_my_socks_history(service_id, subscription_id, queried_at)")
+            }
+        }
+
         /** 每次打开数据库时确保默认 EB 站点存在（含破坏性迁移后的恢复） */
         private val defaultSiteCallback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
@@ -428,7 +458,7 @@ abstract class DatabaseConfig : RoomDatabase() {
                     Constants.DATABASE_NAME
                 )
                     .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
                     .addCallback(defaultSiteCallback)
                     .build()
                 INSTANCE = build

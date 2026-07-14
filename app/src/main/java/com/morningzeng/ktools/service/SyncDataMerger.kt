@@ -58,16 +58,33 @@ class SyncDataMerger @Inject constructor(
         var tagsCreated = 0
         var tagsLinked = 0
 
+        // 批量预加载：所有需要的标签名称
+        val allTagNames = remoteTags.flatMap { it.tagNames }.map { it.trim() }.distinct()
+        val existingTagMap = tagRepository.getTagsByNames(allTagNames).associateBy { it.name }.toMutableMap()
+
+        // 批量预加载：已有关系对
+        val allHolidayIds = holidayIdMap.values.toList()
+        val allExistingTagIds = existingTagMap.values.map { it.id }
+        val existingPairSet = if (allHolidayIds.isNotEmpty() && allExistingTagIds.isNotEmpty()) {
+            tagRepository.getExistingPairs(allHolidayIds, allExistingTagIds)
+                .map { it.holidayId to it.tagId }.toSet()
+        } else {
+            emptySet()
+        }
+        // 跟踪本批次新创建的关系（内存缓存，避免重复插入）
+        val newPairSet = mutableSetOf<Pair<Long, Long>>()
+
         for (syncTag in remoteTags) {
             val localHolidayId = holidayIdMap[syncTag.holidaySyncId] ?: continue
             for (tagName in syncTag.tagNames) {
                 val trimmedName = tagName.trim()
-                val existingTag = tagRepository.getTagByName(trimmedName)
+                var existingTag = existingTagMap[trimmedName]
                 val localTagId = if (existingTag != null) {
                     existingTag.id
                 } else if (createdTags.contains(trimmedName)) {
-                    // 当前批次中已创建过
-                    tagRepository.getTagByName(trimmedName)?.id ?: continue
+                    // 当前批次中已创建过，从缓存获取
+                    existingTag = existingTagMap[trimmedName]
+                    existingTag?.id ?: continue
                 } else {
                     val typeName = syncTag.tagTypes[trimmedName]
                     val type = safeTagType(typeName)
@@ -79,13 +96,16 @@ class SyncDataMerger @Inject constructor(
                     )
                     val newId = tagRepository.insertTagDirect(newTag)
                     createdTags.add(trimmedName)
+                    existingTagMap[trimmedName] = newTag.copy(id = newId)
                     tagsCreated++
                     newId
                 }
-                if (!tagRepository.relationExists(localHolidayId, localTagId)) {
+                val pair = localHolidayId to localTagId
+                if (pair !in existingPairSet && pair !in newPairSet) {
                     tagRepository.insertRelation(
                         HolidayTagRelation(holidayId = localHolidayId, tagId = localTagId)
                     )
+                    newPairSet.add(pair)
                     tagsLinked++
                 }
             }

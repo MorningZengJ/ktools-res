@@ -104,7 +104,7 @@ class TagHolidayListViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val holidayIds = tagRepository.getHolidayIdsForTag(tagId)
-                val holidayList = holidayIds.mapNotNull { holidayRepository.getHoliday(it) }.toMutableList()
+                val holidayList = holidayRepository.getHolidaysByIds(holidayIds).toMutableList()
 
                 // 检查该标签是否关联了虚拟节假日
                 val solarTermTagIds = preferencesRepository.getSolarTermTagIds()

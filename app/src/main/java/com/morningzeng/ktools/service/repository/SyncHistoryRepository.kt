@@ -30,9 +30,14 @@ class SyncHistoryRepository @Inject constructor(
         syncHistoryDAO.insert(history)
     }
 
+    /** 清理保留期限（毫秒）：30 天 */
+    companion object {
+        private const val CLEANUP_RETENTION_MS = 30L * 24 * 60 * 60 * 1000
+    }
+
     /** 清理 30 天前的记录 */
     suspend fun cleanupOldRecords() {
-        val thirtyDaysAgo = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000
+        val thirtyDaysAgo = System.currentTimeMillis() - CLEANUP_RETENTION_MS
         syncHistoryDAO.deleteOlderThan(thirtyDaysAgo)
     }
 }

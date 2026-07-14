@@ -44,6 +44,14 @@ class TagRepository @Inject constructor(
     suspend fun getTagByName(name: String): HolidayTag? = tagDAO.getByName(name)
 
     /**
+     * 批量根据名称获取标签
+     */
+    suspend fun getTagsByNames(names: List<String>): List<HolidayTag> {
+        if (names.isEmpty()) return emptyList()
+        return tagDAO.getByNames(names)
+    }
+
+    /**
      * 创建标签（如果已存在则返回已有标签）
      *
      * @param color 自定义颜色（ARGB Long），null 使用 TagType 默认颜色
@@ -100,7 +108,8 @@ class TagRepository @Inject constructor(
      */
     suspend fun getTagsForHoliday(holidayId: Long): List<HolidayTag> {
         val tagIds = relationDAO.getTagIdsByHolidayId(holidayId)
-        return tagIds.mapNotNull { tagDAO.get(it) }
+        if (tagIds.isEmpty()) return emptyList()
+        return tagDAO.getAllByIds(tagIds)
     }
 
     /**
@@ -172,6 +181,14 @@ class TagRepository @Inject constructor(
      */
     suspend fun relationExists(holidayId: Long, tagId: Long): Boolean =
         relationDAO.exists(holidayId, tagId)
+
+    /**
+     * 批量查询已存在的关联关系对
+     */
+    suspend fun getExistingPairs(holidayIds: List<Long>, tagIds: List<Long>): List<HolidayTagRelation> {
+        if (holidayIds.isEmpty() || tagIds.isEmpty()) return emptyList()
+        return relationDAO.getExistingPairs(holidayIds, tagIds)
+    }
 
     /**
      * 插入单个标签关联

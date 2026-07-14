@@ -76,9 +76,9 @@ class CheckinRepository @Inject constructor(
         siteDAO.delete(site)
     }
 
-    /** 持久化站点排序顺序 */
+    /** 持久化站点排序顺序（事务批量更新，避免 N 次独立写入） */
     suspend fun reorderSites(sites: List<CheckinSite>) {
-        sites.forEach { siteDAO.updateSortOrder(it.id, it.sortOrder, it.updatedAt) }
+        siteDAO.batchUpdateSortOrders(sites)
     }
 
     /** 复制站点及其认证状态，返回新站点 */

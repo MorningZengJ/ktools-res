@@ -48,6 +48,9 @@ interface HolidayDAO {
     @Query("SELECT * FROM holiday WHERE id = :id")
     suspend fun get(id: Long): Holiday?
 
+    @Query("SELECT * FROM holiday WHERE id IN (:ids)")
+    suspend fun getAllByIds(ids: List<Long>): List<Holiday>
+
     @Query("SELECT * FROM holiday WHERE title LIKE '%' || :keyword || '%'")
     fun searchByTitle(keyword: String): Flow<List<Holiday>>
 
@@ -59,6 +62,9 @@ interface HolidayDAO {
      */
     @Query("SELECT * FROM holiday WHERE sync_id = :syncId LIMIT 1")
     suspend fun getBySyncId(syncId: String): Holiday?
+
+    @Query("SELECT * FROM holiday WHERE sync_id IN (:syncIds)")
+    suspend fun getBySyncIds(syncIds: List<String>): List<Holiday>
 
     /**
      * 查询缺少 syncId 的记录（用于迁移后填充）
@@ -82,11 +88,14 @@ interface HolidayDAO {
      * - 远端记录本地不存在 → 插入（id=0 自增）
      * - 远端记录本地存在且 updatedAt 更新 → 覆盖（保留本地 id）
      * - 远端记录本地存在但 updatedAt 更旧 → 跳过
+     *
+     * 使用批量查询避免 N+1 问题。
      */
     @Transaction
     suspend fun syncMerge(incoming: List<Holiday>) {
+        val existingMap = getBySyncIds(incoming.map { it.syncId }).associateBy { it.syncId }
         for (item in incoming) {
-            val existing = getBySyncId(item.syncId)
+            val existing = existingMap[item.syncId]
             when {
                 existing == null -> insert(item.copy(id = 0))
                 item.updatedAt > existing.updatedAt -> update(item.copy(id = existing.id))

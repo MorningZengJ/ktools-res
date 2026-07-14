@@ -2,6 +2,7 @@ package com.morningzeng.ktools.model.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
@@ -12,7 +13,13 @@ import androidx.room.PrimaryKey
  * @author Morning Zeng
  * @since 2026-06-29
  */
-@Entity(tableName = "checkin_site")
+@Entity(
+    tableName = "checkin_site",
+    indices = [
+        Index(value = ["sort_order"], name = "idx_checkin_site_sort_order"),
+        Index(value = ["base_url"], name = "idx_checkin_site_base_url")
+    ]
+)
 data class CheckinSite(
     @PrimaryKey(autoGenerate = true)
     @ColumnInfo(name = "id")

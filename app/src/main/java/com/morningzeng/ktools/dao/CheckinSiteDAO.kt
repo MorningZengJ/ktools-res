@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.morningzeng.ktools.model.entity.CheckinSite
 import kotlinx.coroutines.flow.Flow
 
@@ -50,4 +51,12 @@ interface CheckinSiteDAO {
     /** 更新单个站点的排序权重 */
     @Query("UPDATE checkin_site SET sort_order = :sortOrder, updated_at = :updatedAt WHERE id = :id")
     suspend fun updateSortOrder(id: Long, sortOrder: Int, updatedAt: Long = System.currentTimeMillis())
+
+    /** 批量更新站点排序权重（事务） */
+    @Transaction
+    suspend fun batchUpdateSortOrders(sites: List<CheckinSite>) {
+        sites.forEach { site ->
+            updateSortOrder(site.id, site.sortOrder, site.updatedAt)
+        }
+    }
 }

@@ -5,6 +5,7 @@ import android.os.Parcelable
 import androidx.compose.runtime.Immutable
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.DayOfWeek
@@ -22,7 +23,16 @@ import java.util.UUID
  * @since 2025-02-11
  */
 @Immutable
-@Entity(tableName = "holiday")
+@Entity(
+    tableName = "holiday",
+    indices = [
+        Index(value = ["sync_id"], name = "idx_holiday_sync_id"),
+        Index(value = ["month"], name = "idx_holiday_month"),
+        Index(value = ["day"], name = "idx_holiday_day"),
+        Index(value = ["calendar_type"], name = "idx_holiday_calendar_type"),
+        Index(value = ["repeat_type"], name = "idx_holiday_repeat_type")
+    ]
+)
 @JsonClass(generateAdapter = true)
 data class Holiday(
     @PrimaryKey(autoGenerate = true) var id: Long = 0,

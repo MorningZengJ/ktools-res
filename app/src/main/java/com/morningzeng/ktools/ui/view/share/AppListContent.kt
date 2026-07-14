@@ -44,7 +44,7 @@ import com.morningzeng.ktools.model.seal.AppSortConfig
 import com.morningzeng.ktools.model.seal.SortDimension
 import com.morningzeng.ktools.ui.compose.AppCard
 import com.morningzeng.ktools.ui.theme.Dimens
-import com.morningzeng.ktools.vm.ScanState
+import com.morningzeng.ktools.model.seal.ScanState
 
 /**
  * 应用列表 Tab 内容

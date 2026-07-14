@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
+    <!--
+        允许明文流量：因为 JustMySocks 主机和签到站点 URL 均为用户可配置，
+        可能使用 HTTP 协议。生产环境中已在 JustMySocks 和 checkin 功能中
+        默认使用 HTTPS。对所有经过系统证书签名的 HTTPS 连接启用证书校验。
+    -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
 </network-security-config>

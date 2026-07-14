@@ -2,7 +2,7 @@
 
 ## 项目概述
 
-KTools 是一个个人工具类 Android 应用，采用单 Activity + Jetpack Compose 架构。包名 `com.morningzeng.ktools`，作者 Morning Zeng。190 个 Kotlin 源文件，约 29,000 行代码。
+KTools 是一个个人工具类 Android 应用，采用单 Activity + Jetpack Compose 架构。包名 `com.morningzeng.ktools`，作者 Morning Zeng。263 个 Kotlin 源文件。
 
 ## 项目目标
 
@@ -31,7 +31,7 @@ KTools 是一个个人工具类 Android 应用，采用单 Activity + Jetpack Co
 - **图片**: Coil（头像加载）+ Image Cropper（头像裁剪）
 - **后台任务**: WorkManager（节假日提醒通知）
 - **构建**: Gradle Kotlin DSL + Version Catalog（libs.versions.toml）
-- **SDK**: compileSdk 36, minSdk 26, targetSdk 35, JVM 11
+- **SDK**: compileSdk 37, minSdk 26, targetSdk 37, JVM 17
 
 ## 模块结构
 
@@ -89,7 +89,7 @@ app/src/main/java/com/morningzeng/ktools/
 - 数据存储：Room + SQLCipher 加密（数据库名 `k_tools`），密钥通过 `KeyStoreManager` 存入 EncryptedSharedPreferences
 - UI：滑动揭示编辑/删除、可拖拽 FAB
 - View: `HolidayView`、`HolidayEditorView`、`HolidayCard`、`HolidayFilterComponents`、`SwipeItem`、`RepeatRuleComponents`
-- ViewModel: `HolidayViewModel`（528 行，需拆分）、`HolidayReportViewModel`
+- ViewModel: `HolidayViewModel`（351 行）、`HolidayReportViewModel`
 - Repository: `HolidayRepository`
 
 ### 2. Tag（标签管理）
@@ -217,13 +217,13 @@ ViewModel 通过 Hilt `@HiltViewModel` 注入，持有 Repository 引用。View 
 
 ## 测试
 
-- 单元测试：12 个文件，约 2,500 行（ViewModel、Repository、DTO、Calendar 工具）
+- 单元测试：19 个文件（ViewModel、Repository、DTO、Calendar 工具、Service 测试）
 - 仪器化测试：2 个文件（HolidayDAO 测试 + 示例）
 - 测试框架：MockK + Coroutines Test
 
 ## 已知风险
 
-- 多个文件超过 300 行拆分阈值（HolidayViewModel 528 行、DataSelectionContent 538 行、CommonComponents 518 行等，共 20+ 文件超过 300 行）
+- 多个文件超过 300 行拆分阈值（AppShareViewModel 511 行、HolidayDetailView 486 行、SyncDataSheet 483 行等，约 30 个文件超过 300 行）
 - `service/impl/` 目录为空，可能为预留但未实现
 - 部分硬编码中文字符串仍存在（主要在代码逻辑中，非 UI 文案）
 - Debug 签名密钥密码明文写在 build.gradle.kts 中（共享调试密钥，低风险）

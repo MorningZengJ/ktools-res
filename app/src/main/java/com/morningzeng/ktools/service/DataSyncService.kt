@@ -85,10 +85,21 @@ class DataSyncService @Inject constructor(
         val (justMySocksConfig, profile, settings, checkinSites, checkinAuths, aiConfigs) =
             getExtendedData()
 
+        // 批量加载标签关系（2 次查询，替换 N+1 模式）
+        val allRelations = tagRepository.getAllRelationsSync()
+        val holidayIds = holidays.map { it.id }
+        val allTagIds = allRelations.map { it.tagId }.distinct()
+        val tagMap = if (allTagIds.isNotEmpty()) {
+            tagRepository.getTagsByIds(allTagIds).associateBy { it.id }
+        } else {
+            emptyMap()
+        }
+        val holidayTagsMap: Map<Long, List<HolidayTag>> = allRelations
+            .groupBy({ it.holidayId }, { tagMap[it.tagId] })
+            .mapValues { (_, tags) -> tags.filterNotNull() }
+
         val holidayTags = holidays.mapNotNull { holiday ->
-            val tagIds = tagRepository.getTagIdsForHoliday(holiday.id)
-            if (tagIds.isEmpty()) return@mapNotNull null
-            val tags = tagIds.mapNotNull { tagRepository.getTag(it) }
+            val tags = holidayTagsMap[holiday.id] ?: return@mapNotNull null
             if (tags.isEmpty()) return@mapNotNull null
             val tagNames = tags.map { it.name }
             val tagTypes = tags.associate { it.name to it.type.name }
