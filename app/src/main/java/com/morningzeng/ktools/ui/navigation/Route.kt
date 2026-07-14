@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.model.seal.IconType
+import com.morningzeng.ktools.utils.MoshiUtils
 import java.net.URLEncoder
 
 /**
@@ -106,6 +107,33 @@ sealed class Route(
 
     data object HolidayReport : Route("holiday_report") {
         fun createRoute() = pattern
+    }
+
+    data object HolidayDetail : Route("holiday_detail/{holidayId}?params={params}") {
+        fun createRoute(holidayId: Long) = "holiday_detail/$holidayId?params=${URLEncoder.encode("{}", "UTF-8")}"
+        fun createVirtualRoute(
+            holidayId: Long,
+            title: String,
+            calendarTypeOrdinal: Int,
+            month: Int,
+            day: Int,
+            repeatTypeOrdinal: Int,
+            repeatInterval: Int? = null,
+            dayOfWeekOrdinal: Int? = null,
+        ): String {
+            val params = buildMap {
+                put("title", title)
+                put("calendarType", calendarTypeOrdinal.toString())
+                put("month", month.toString())
+                put("day", day.toString())
+                put("repeatType", repeatTypeOrdinal.toString())
+                repeatInterval?.let { put("repeatInterval", it.toString()) }
+                dayOfWeekOrdinal?.let { put("dayOfWeek", it.toString()) }
+            }
+            val json = MoshiUtils.toJson(params)
+            val encoded = URLEncoder.encode(json, "UTF-8")
+            return "holiday_detail/$holidayId?params=$encoded"
+        }
     }
 
     // ==================== 裁切页面 ====================

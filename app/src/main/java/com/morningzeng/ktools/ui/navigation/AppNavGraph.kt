@@ -14,6 +14,7 @@ import com.morningzeng.ktools.ui.view.AppShareView
 import com.morningzeng.ktools.ui.view.checkin.CheckinView
 import com.morningzeng.ktools.ui.view.HolidayEditorView
 import com.morningzeng.ktools.ui.view.HolidayView
+import com.morningzeng.ktools.ui.view.holiday.HolidayDetailView
 import com.morningzeng.ktools.ui.view.holiday.report.HolidayReportView
 import com.morningzeng.ktools.ui.view.JustMySocksEditorView
 import com.morningzeng.ktools.ui.view.JustMySocksView
@@ -23,6 +24,7 @@ import com.morningzeng.ktools.ui.view.TagHolidayListView
 import com.morningzeng.ktools.ui.view.ProfileView
 import com.morningzeng.ktools.ui.view.TagManagerView
 import com.morningzeng.ktools.ui.view.crop.ImageCropView
+import com.morningzeng.ktools.utils.MoshiUtils
 import com.morningzeng.ktools.vm.SettingsViewModel
 
 /**
@@ -76,6 +78,27 @@ fun AppNavGraph(
         ) { entry ->
             val holidayId = entry.arguments?.getLong("holidayId")
             HolidayEditorView(holidayId)
+        }
+        composable(
+            Route.HolidayDetail.pattern,
+            arguments = listOf(
+                navArgument("holidayId") { type = NavType.LongType },
+                navArgument("params") { type = NavType.StringType }
+            )
+        ) { entry ->
+            val holidayId = entry.arguments?.getLong("holidayId") ?: return@composable
+            val paramsJson = entry.arguments?.getString("params") ?: "{}"
+            val virtualParams = if (paramsJson == "{}") {
+                emptyMap()
+            } else {
+                val params = MoshiUtils.fromJson<Map<String, String>>(paramsJson)
+                    ?: return@composable
+                params
+            }
+            HolidayDetailView(
+                holidayId = holidayId,
+                virtualParams = virtualParams
+            )
         }
         composable(
             Route.TagHolidayList.pattern,

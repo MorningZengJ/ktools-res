@@ -1,6 +1,7 @@
 package com.morningzeng.ktools.ui.view.holiday
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,10 +51,13 @@ fun HolidayCardContent(
     contextLine: String,
     distance: Int,
     showTagIcon: Boolean = true,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier,
+        modifier = modifier.then(
+            if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+        ),
         shape = RoundedCornerShape(Dimens.radiusLg),
         elevation = CardDefaults.cardElevation(defaultElevation = Dimens.cardElevationLow),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)

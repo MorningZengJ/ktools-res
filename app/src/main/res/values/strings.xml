@@ -454,6 +454,13 @@
     <!-- Holiday Card -->
     <string name="holiday_today_label">今天</string>
 
+    <!-- Holiday Detail -->
+    <string name="holiday_detail_date_info">日期信息</string>
+    <string name="holiday_detail_calendar">日历</string>
+    <string name="holiday_detail_distance_today">今天</string>
+    <string name="holiday_detail_distance_days">还有%d天</string>
+    <string name="holiday_not_found">未找到该节假日</string>
+
     <!-- 多选删除 -->
     <string name="selection_count">已选 %d 项</string>
     <string name="selection_select_all">全选</string>

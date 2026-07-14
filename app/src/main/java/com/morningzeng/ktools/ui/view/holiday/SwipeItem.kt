@@ -1,11 +1,8 @@
 package com.morningzeng.ktools.ui.view.holiday
 
-import android.os.Build
-import androidx.annotation.RequiresApi
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
@@ -14,6 +11,7 @@ import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -60,15 +58,16 @@ import kotlin.math.roundToInt
  * @param holiday 节假日实体
  * @param tags 关联标签列表
  * @param dateLine 日期行文案
+ * @param secondaryDateLine 副日期行文案
  * @param contextLine 情境行文案
  * @param distance 距离天数
  * @param onDelete 删除回调
  * @param isSelectionMode 是否为选择模式
+ * @param onClick 点击回调（用于打开详情页）
  *
  * @author Morning Zeng
  * @since 2025-02-26
  */
-@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SwipeItem(
@@ -79,7 +78,8 @@ fun SwipeItem(
     contextLine: String,
     distance: Int,
     onDelete: (Holiday) -> Unit,
-    isSelectionMode: Boolean = false
+    isSelectionMode: Boolean = false,
+    onClick: (() -> Unit)? = null,
 ) {
     val navController = LocalNavController.current
     val density = LocalDensity.current
@@ -175,13 +175,14 @@ fun SwipeItem(
                         flingBehavior = AnchoredDraggableDefaults.flingBehavior(
                             state = state,
                             positionalThreshold = { distance: Float -> distance * 0.5f },
-                            animationSpec = spring(
-                                stiffness = Spring.StiffnessMediumLow,
+                            animationSpec = androidx.compose.animation.core.spring(
+                                stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
                                 visibilityThreshold = 0.5f
                             ),
-                        )
+                        ),
                     )
                 )
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         )
     }
 }
@@ -194,11 +195,13 @@ fun SwipeItem(
  * @param holiday 节假日实体
  * @param tags 关联标签列表
  * @param dateLine 日期行文案
+ * @param secondaryDateLine 副日期行文案
  * @param contextLine 情境行文案
  * @param distance 距离天数
+ * @param onClick 点击回调（用于打开详情页）
  *
  * @author Morning Zeng
- * @since 2025-06-02
+ * @since 2026-06-02
  */
 @Composable
 fun VirtualHolidayItem(
@@ -207,7 +210,8 @@ fun VirtualHolidayItem(
     dateLine: String,
     secondaryDateLine: String,
     contextLine: String,
-    distance: Int
+    distance: Int,
+    onClick: (() -> Unit)? = null,
 ) {
     HolidayCardContent(
         holiday = holiday,
@@ -215,6 +219,7 @@ fun VirtualHolidayItem(
         dateLine = dateLine,
         secondaryDateLine = secondaryDateLine,
         contextLine = contextLine,
-        distance = distance
+        distance = distance,
+        modifier = Modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     )
 }

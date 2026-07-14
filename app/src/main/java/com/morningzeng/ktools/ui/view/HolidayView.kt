@@ -230,7 +230,21 @@ fun HolidayView(
                                 dateLine = dateLine,
                                 secondaryDateLine = secondaryDateLine,
                                 contextLine = contextLine,
-                                distance = distance
+                                distance = distance,
+                                onClick = {
+                                    navController.navigate(
+                                        Route.HolidayDetail.createVirtualRoute(
+                                            holidayId = holiday.id,
+                                            title = holiday.title,
+                                            calendarTypeOrdinal = holiday.calendarType.ordinal,
+                                            month = holiday.month ?: 1,
+                                            day = holiday.day ?: 1,
+                                            repeatTypeOrdinal = holiday.repeatType.ordinal,
+                                            repeatInterval = holiday.repeatInterval,
+                                            dayOfWeekOrdinal = holiday.dayOfWeek?.ordinal
+                                        )
+                                    )
+                                }
                             )
                         } else {
                             SelectableItem(
@@ -247,7 +261,8 @@ fun HolidayView(
                                     contextLine = contextLine,
                                     distance = distance,
                                     onDelete = { viewModel.deleteHoliday(it) },
-                                    isSelectionMode = isSelectionMode
+                                    isSelectionMode = isSelectionMode,
+                                    onClick = { navController.navigate(Route.HolidayDetail.createRoute(holiday.id)) }
                                 )
                             }
                         }
