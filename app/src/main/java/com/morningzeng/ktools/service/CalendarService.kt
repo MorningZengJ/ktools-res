@@ -34,17 +34,17 @@ class CalendarService @Inject constructor(
 
     // ==================== 委托给 CalendarCalculator ====================
 
-    fun toSolarString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String =
-        calculator.toSolarString(year, month, day, calendarType)
+    fun toSolarString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType, showYear: Boolean = true): String =
+        calculator.toSolarString(year, month, day, calendarType, showYear)
 
-    fun toLunarString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String =
-        calculator.toLunarString(year, month, day, calendarType)
+    fun toLunarString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType, showYear: Boolean = true): String =
+        calculator.toLunarString(year, month, day, calendarType, showYear)
 
-    fun toDateString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String =
-        calculator.toDateString(year, month, day, calendarType)
+    fun toDateString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType, showYear: Boolean = true): String =
+        calculator.toDateString(year, month, day, calendarType, showYear)
 
-    fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: CalendarType): String =
-        calculator.toSolarAndLunarString(year, month, day, calendarType)
+    fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: CalendarType, showYear: Boolean = true): String =
+        calculator.toSolarAndLunarString(year, month, day, calendarType, showYear)
 
     fun calculateDistance(
         year: Int?, month: Int?, day: Int?,

@@ -257,11 +257,15 @@ private fun DateInfoCard(
     val primaryDate = remember(holiday) {
         val currentYear = LocalDate.now().year
         if (holiday.calendarType == CalendarType.SOLAR) {
-            "${currentYear}年${holiday.month}月${holiday.day}日"
+            if (holiday.year != null) {
+                "${currentYear}年${holiday.month}月${holiday.day}日"
+            } else {
+                "${holiday.month}月${holiday.day}日"
+            }
         } else {
             try {
                 val lunar = ChineseCalendar(currentYear, holiday.month ?: 1, holiday.day ?: 1, CalendarType.LUNAR)
-                lunar.lunar.toString(false)
+                lunar.lunar.toString(holiday.year != null)
             } catch (_: Exception) {
                 "农历${holiday.month}月${holiday.day}日"
             }

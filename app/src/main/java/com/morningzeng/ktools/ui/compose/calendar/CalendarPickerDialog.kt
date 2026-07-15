@@ -37,13 +37,13 @@ import java.time.YearMonth
 @Composable
 fun CalendarPickerDialog(
     holiday: Holiday,
-    toDateString: (Int?, Int?, Int?, CalendarType) -> String,
-    toSolarAndLunarString: (Int, Int, Int, CalendarType) -> String,
+    toDateString: (Int?, Int?, Int?, CalendarType, Boolean) -> String,
+    toSolarAndLunarString: (Int, Int, Int, CalendarType, Boolean) -> String,
     onValueChange: (Holiday) -> Unit
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     var dateText by remember {
-        mutableStateOf(toDateString(holiday.year, holiday.month, holiday.day, holiday.calendarType))
+        mutableStateOf(toDateString(holiday.year, holiday.month, holiday.day, holiday.calendarType, holiday.year != null))
     }
     var ignoreYear by remember { mutableStateOf(holiday.year == null) }
     var calendarType by remember { mutableStateOf(holiday.calendarType) }
@@ -60,8 +60,12 @@ fun CalendarPickerDialog(
     var displayYear by remember { mutableIntStateOf(selectedYear) }
     var displayMonth by remember { mutableIntStateOf(selectedMonth) }
 
-    // 预览卡片仅在对话框打开时计算
-    var previewDate by remember { mutableStateOf("") }
+    // 预览卡片仅在对话框打开时计算，响应 switch 状态变化
+    val previewDate = remember(selectedYear, selectedMonth, selectedDay, ignoreYear, showDatePicker) {
+        if (showDatePicker) {
+            toSolarAndLunarString(selectedYear, selectedMonth, selectedDay, CalendarType.SOLAR, !ignoreYear)
+        } else ""
+    }
 
     val solarLabel = stringResource(R.string.holiday_editor_solar)
     val lunarLabel = stringResource(R.string.holiday_editor_lunar)
@@ -96,7 +100,7 @@ fun CalendarPickerDialog(
             .collect { showDatePicker = true }
     }
 
-    // 对话框打开时同步：如有农历日期则转换为公历，更新预览
+    // 对话框打开时同步：如有农历日期则转换为公历
     LaunchedEffect(showDatePicker) {
         if (showDatePicker) {
             val hYear = holiday.year ?: now.year
@@ -110,7 +114,6 @@ fun CalendarPickerDialog(
                     selectedDay = solar.day
                 } catch (_: Exception) { }
             }
-            previewDate = toSolarAndLunarString(selectedYear, selectedMonth, selectedDay, CalendarType.SOLAR)
         }
     }
 
@@ -160,7 +163,7 @@ fun CalendarPickerDialog(
                                 )
                             }
                             onValueChange(updated)
-                            dateText = toDateString(updated.year, updated.month, updated.day, updated.calendarType)
+                            dateText = toDateString(updated.year, updated.month, updated.day, updated.calendarType, !ignoreYear)
                         },
                         shape = RoundedCornerShape(Dimens.radiusMd),
                         colors = ButtonDefaults.buttonColors(

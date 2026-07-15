@@ -69,24 +69,32 @@ class CalendarCalculator @Inject constructor(
 
     /**
      * 转换为公历字符串
+     *
+     * @param showYear 是否显示年份，默认 true 保持向后兼容
      */
-    fun toSolarString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String {
+    fun toSolarString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType, showYear: Boolean = true): String {
         val msg = if (month == null || day == null) "" else {
-            val y = year ?: Year.now().value
-            val chineseCalendar = try {
-                getCachedCalendar(y, month, day, calendarType)
-            } catch (_: Exception) {
-                return context.getString(R.string.holiday_desc_solar, "")
+            if (showYear) {
+                val y = year ?: Year.now().value
+                val chineseCalendar = try {
+                    getCachedCalendar(y, month, day, calendarType)
+                } catch (_: Exception) {
+                    return context.getString(R.string.holiday_desc_solar, "")
+                }
+                chineseCalendar.solar.toString()
+            } else {
+                context.getString(R.string.holiday_date_monthly_format_no_prefix, month, day)
             }
-            chineseCalendar.solar.toString()
         }
         return context.getString(R.string.holiday_desc_solar, msg)
     }
 
     /**
      * 转换为农历字符串
+     *
+     * @param showYear 是否显示年份，默认 true 保持向后兼容
      */
-    fun toLunarString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String {
+    fun toLunarString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType, showYear: Boolean = true): String {
         val msg = if (month == null || day == null) "" else {
             val y = year ?: Year.now().value
             val chineseCalendar = try {
@@ -94,33 +102,40 @@ class CalendarCalculator @Inject constructor(
             } catch (_: Exception) {
                 return context.getString(R.string.holiday_desc_lunar, "")
             }
-            chineseCalendar.lunar.toString()
+            chineseCalendar.lunar.toString(showYear)
         }
         return context.getString(R.string.holiday_desc_lunar, msg)
     }
 
     /**
      * 获取日期字符串
+     *
+     * @param showYear 是否显示年份，默认 true 保持向后兼容
      */
-    fun toDateString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String {
+    fun toDateString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType, showYear: Boolean = true): String {
         return if (calendarType == CalendarType.SOLAR) {
-            toSolarString(year, month, day, calendarType)
+            toSolarString(year, month, day, calendarType, showYear)
         } else {
-            toLunarString(year, month, day, calendarType)
+            toLunarString(year, month, day, calendarType, showYear)
         }
     }
 
     /**
      * 获取公历和农历字符串组合
      */
-    fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: CalendarType): String {
+    fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: CalendarType, showYear: Boolean = true): String {
         val chineseCalendar = try {
             getCachedCalendar(year, month, day, calendarType)
         } catch (_: Exception) {
             return ""
         }
-        val solar = context.getString(R.string.holiday_desc_solar, chineseCalendar.solar.toString())
-        val lunar = context.getString(R.string.holiday_desc_lunar, chineseCalendar.lunar.toString())
+        val solarText = if (showYear) {
+            chineseCalendar.solar.toString()
+        } else {
+            context.getString(R.string.holiday_date_monthly_format_no_prefix, chineseCalendar.solar.month, chineseCalendar.solar.day)
+        }
+        val solar = context.getString(R.string.holiday_desc_solar, solarText)
+        val lunar = context.getString(R.string.holiday_desc_lunar, chineseCalendar.lunar.toString(showYear))
         return "$solar\n$lunar"
     }
 

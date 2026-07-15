@@ -194,11 +194,12 @@ class HolidayUseCase @Inject constructor(
      * 日期转字符串
      *
      * @param holiday 节假日实体
+     * @param showYear 是否显示年份，默认 true 保持向后兼容
      * @return 日期字符串
      */
-    fun toDateString(holiday: Holiday): String {
+    fun toDateString(holiday: Holiday, showYear: Boolean = true): String {
         return calendarService.toDateString(
-            holiday.year ?: 0, holiday.month ?: 0, holiday.day ?: 0, holiday.calendarType
+            holiday.year ?: 0, holiday.month ?: 0, holiday.day ?: 0, holiday.calendarType, showYear
         )
     }
 
@@ -206,11 +207,12 @@ class HolidayUseCase @Inject constructor(
      * 转为公历和农历字符串
      *
      * @param holiday 节假日实体
+     * @param showYear 是否显示年份，默认 true 保持向后兼容
      * @return 公历和农历字符串
      */
-    fun toSolarAndLunarString(holiday: Holiday): String {
+    fun toSolarAndLunarString(holiday: Holiday, showYear: Boolean = true): String {
         return calendarService.toSolarAndLunarString(
-            holiday.year ?: 0, holiday.month ?: 0, holiday.day ?: 0, holiday.calendarType
+            holiday.year ?: 0, holiday.month ?: 0, holiday.day ?: 0, holiday.calendarType, showYear
         )
     }
 }

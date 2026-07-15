@@ -160,15 +160,15 @@ class HolidayEditorViewModel @Inject constructor(
     /**
      * 日期转字符串
      */
-    fun toDateString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType): String {
-        return calendarService.toDateString(year, month, day, calendarType)
+    fun toDateString(year: Int?, month: Int?, day: Int?, calendarType: CalendarType, showYear: Boolean): String {
+        return calendarService.toDateString(year, month, day, calendarType, showYear)
     }
 
     /**
      * 转为公历和农历字符串
      */
-    fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: CalendarType): String {
-        return calendarService.toSolarAndLunarString(year, month, day, calendarType)
+    fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: CalendarType, showYear: Boolean): String {
+        return calendarService.toSolarAndLunarString(year, month, day, calendarType, showYear)
     }
 
     // ==================== 生命周期 ====================
