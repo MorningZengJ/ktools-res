@@ -240,6 +240,9 @@
     <string name="cd_delete">Delete</string>
     <string name="cd_add">Add</string>
     <string name="cd_close">Close</string>
+    <string name="cd_select_year">选择年份</string>
+    <string name="cd_previous_decade">前十年</string>
+    <string name="cd_next_decade">后十年</string>
     <string name="cd_head_image">head image</string>
     <string name="cd_search">搜索</string>
     <string name="cd_clear_search">清空搜索</string>

@@ -36,7 +36,8 @@ fun CalendarGrid(
     surfaceElevated: Color,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
-    onDaySelected: (LocalDate) -> Unit
+    onDaySelected: (LocalDate) -> Unit,
+    onYearClick: (() -> Unit)? = null
 ) {
     val today = LocalDate.now()
     val yearMonth = YearMonth.of(displayYear, displayMonth)
@@ -85,7 +86,8 @@ fun CalendarGrid(
             displayMonth = displayMonth,
             accentColor = accentRed,
             onPreviousMonth = onPreviousMonth,
-            onNextMonth = onNextMonth
+            onNextMonth = onNextMonth,
+            onYearClick = onYearClick
         )
 
         Spacer(modifier = Modifier.height(Dimens.spacingMd))

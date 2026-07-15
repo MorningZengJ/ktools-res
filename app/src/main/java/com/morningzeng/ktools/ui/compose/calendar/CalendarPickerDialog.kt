@@ -60,6 +60,9 @@ fun CalendarPickerDialog(
     var displayYear by remember { mutableIntStateOf(selectedYear) }
     var displayMonth by remember { mutableIntStateOf(selectedMonth) }
 
+    // 年份选择器可见性
+    var showYearPicker by remember { mutableStateOf(false) }
+
     // 预览卡片仅在对话框打开时计算，响应 switch 状态变化
     val previewDate = remember(selectedYear, selectedMonth, selectedDay, ignoreYear, showDatePicker) {
         if (showDatePicker) {
@@ -189,11 +192,12 @@ fun CalendarPickerDialog(
                 shape = RoundedCornerShape(Dimens.radius2xl),
                 tonalElevation = 0.dp
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = Dimens.spacingLg, vertical = Dimens.spacingMd),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
-                ) {
+                Box {
+                    Column(
+                        modifier = Modifier.padding(horizontal = Dimens.spacingLg, vertical = Dimens.spacingMd),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Dimens.spacingMd)
+                    ) {
                     // ── 选项栏：年份开关 + 公历/农历 ──
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -288,11 +292,26 @@ fun CalendarPickerDialog(
                                 displayYear = date.year
                                 displayMonth = date.monthValue
                             }
-                        }
+                        },
+                        onYearClick = { showYearPicker = true }
                     )
 
                     Spacer(Modifier.height(Dimens.spacingXs))
-                }
+                    } // Column end
+
+                    // ── 年份选择弹出面板 ──
+                    YearPickerPopup(
+                        visible = showYearPicker,
+                        currentYear = now.year,
+                        displayYear = displayYear,
+                        accentColor = accentRed,
+                        onYearSelected = { year ->
+                            displayYear = year
+                            showYearPicker = false
+                        },
+                        onDismiss = { showYearPicker = false }
+                    )
+                } // Box end
             }
         }
     }

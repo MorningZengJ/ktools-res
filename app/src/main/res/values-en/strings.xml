@@ -235,6 +235,9 @@
     <string name="cd_delete">Delete</string>
     <string name="cd_add">Add</string>
     <string name="cd_close">Close</string>
+    <string name="cd_select_year">Select year</string>
+    <string name="cd_previous_decade">Previous decade</string>
+    <string name="cd_next_decade">Next decade</string>
     <string name="cd_head_image">head image</string>
     <string name="cd_search">Search</string>
     <string name="cd_clear_search">Clear search</string>

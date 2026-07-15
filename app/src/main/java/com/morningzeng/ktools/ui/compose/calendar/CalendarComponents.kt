@@ -2,16 +2,25 @@ package com.morningzeng.ktools.ui.compose.calendar
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -156,7 +165,8 @@ fun MonthNavigationBar(
     displayMonth: Int,
     accentColor: Color,
     onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit
+    onNextMonth: () -> Unit,
+    onYearClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -186,12 +196,39 @@ fun MonthNavigationBar(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(
-                text = "${displayYear}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                letterSpacing = 2.sp
-            )
+            // 年份 — 可点击打开年份选择器
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(Dimens.radiusXs))
+                    .then(
+                        if (onYearClick != null) {
+                            Modifier.clickable { onYearClick.invoke() }
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .padding(horizontal = Dimens.spacingXs, vertical = Dimens.spacingXxs)
+            ) {
+                Text(
+                    text = "${displayYear}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (onYearClick != null)
+                        accentColor.copy(alpha = 0.8f)
+                    else
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    letterSpacing = 2.sp
+                )
+                if (onYearClick != null) {
+                    Spacer(modifier = Modifier.width(Dimens.spacingXxxs))
+                    Icon(
+                        imageVector = Icons.Default.ArrowDropDown,
+                        contentDescription = stringResource(R.string.cd_select_year),
+                        modifier = Modifier.size(Dimens.iconTiny),
+                        tint = accentColor.copy(alpha = 0.6f)
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(Dimens.spacingXxs))
             Text(
                 text = stringResource(R.string.calendar_month_format, displayMonth),
@@ -246,6 +283,213 @@ fun WeekdayHeader(
                 letterSpacing = 1.sp,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+/**
+ * 年份选择弹出面板
+ *
+ * 以当前显示年份所在十年为基准，展示 4 列年份网格。
+ * 支持十年间导航、当前年/已选年高亮。
+ * 年份范围受农历库限制：1900-2100。
+ *
+ * @author Morning Zeng
+ * @since 2026-07-15
+ */
+@Composable
+fun YearPickerPopup(
+    visible: Boolean,
+    currentYear: Int,
+    displayYear: Int,
+    minYear: Int = 1900,
+    maxYear: Int = 2100,
+    accentColor: Color,
+    onYearSelected: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    if (!visible) return
+
+    // 十年起始年份，以 displayYear 所在十年为基准
+    var decadeStart by remember { mutableIntStateOf((displayYear / 10) * 10) }
+
+    // 打开时自动对齐到 displayYear 所在的十年
+    LaunchedEffect(visible) {
+        decadeStart = (displayYear / 10) * 10
+    }
+
+    val decadeEnd = (decadeStart + 9).coerceAtMost(maxYear)
+    val canGoPrevious = decadeStart > minYear
+    val canGoNext = decadeEnd < maxYear
+
+    // 半透明遮罩 + 居中卡片
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.3f))
+            .clickable(onClick = onDismiss),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            modifier = Modifier
+                .width(260.dp)
+                .clickable(enabled = false) { }, // 阻止点击穿透
+            shape = RoundedCornerShape(Dimens.radiusLg),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = Dimens.cardElevationDialog)
+        ) {
+            Column(
+                modifier = Modifier.padding(Dimens.spacingMd),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // ── 十年导航栏 ──
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = { if (canGoPrevious) decadeStart -= 10 },
+                        enabled = canGoPrevious,
+                        modifier = Modifier.size(Dimens.iconLg)
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            contentDescription = stringResource(R.string.cd_previous_decade),
+                            modifier = Modifier.size(Dimens.iconSm)
+                        )
+                    }
+
+                    Text(
+                        text = "$decadeStart - $decadeEnd",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    IconButton(
+                        onClick = { if (canGoNext) decadeStart += 10 },
+                        enabled = canGoNext,
+                        modifier = Modifier.size(Dimens.iconLg)
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = stringResource(R.string.cd_next_decade),
+                            modifier = Modifier.size(Dimens.iconSm)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(Dimens.spacingSm))
+
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                    thickness = 0.5.dp
+                )
+
+                Spacer(modifier = Modifier.height(Dimens.spacingSm))
+
+                // ── 年份网格（4 列） ──
+                val yearsInDecade = (decadeStart..decadeEnd).toList()
+                val rows = yearsInDecade.chunked(4)
+
+                rows.forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacingXs)
+                    ) {
+                        val padded = row + List(4 - row.size) { null }
+                        padded.forEach { year ->
+                            if (year != null) {
+                                YearCell(
+                                    year = year,
+                                    isCurrentYear = year == currentYear,
+                                    isDisplayYear = year == displayYear,
+                                    isInRange = year in minYear..maxYear,
+                                    accentColor = accentColor,
+                                    onClick = { onYearSelected(year) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            } else {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(Dimens.spacingXs))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 年份网格中的单个年份格子
+ *
+ * 三种状态：
+ * - 当前年（今天）：底部圆点指示器
+ * - 当前展示年（displayYear）：填充主色背景 + 白色文字
+ * - 默认：纯文本
+ * - 超出范围(outside 1900-2100)：灰色禁用
+ *
+ * @author Morning Zeng
+ * @since 2026-07-15
+ */
+@Composable
+private fun YearCell(
+    year: Int,
+    isCurrentYear: Boolean,
+    isDisplayYear: Boolean,
+    isInRange: Boolean,
+    accentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val backgroundColor = when {
+        isDisplayYear -> accentColor
+        else -> Color.Transparent
+    }
+
+    val textColor = when {
+        !isInRange -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+        isDisplayYear -> MaterialTheme.colorScheme.onPrimary
+        isCurrentYear -> accentColor
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+
+    val fontWeight = when {
+        isDisplayYear || isCurrentYear -> FontWeight.Bold
+        else -> FontWeight.Normal
+    }
+
+    Box(
+        modifier = modifier
+            .aspectRatio(1.2f)
+            .clip(RoundedCornerShape(Dimens.radiusSm))
+            .background(backgroundColor)
+            .then(
+                if (isInRange) Modifier.clickable(onClick = onClick)
+                else Modifier
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = year.toString(),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = fontWeight,
+            color = textColor
+        )
+
+        // 今天指示器（底部小圆点，复用 CalendarDayCell 的 today 点模式）
+        if (isCurrentYear && !isDisplayYear) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 3.dp)
+                    .size(4.dp)
+                    .background(accentColor, CircleShape)
             )
         }
     }

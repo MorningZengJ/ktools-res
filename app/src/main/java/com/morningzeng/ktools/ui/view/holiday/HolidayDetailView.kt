@@ -46,6 +46,7 @@ import com.morningzeng.ktools.model.TopBarTitleData
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.ui.compose.calendar.CalendarGrid
+import com.morningzeng.ktools.ui.compose.calendar.YearPickerPopup
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.theme.Dimens
@@ -423,6 +424,7 @@ private fun CalendarSection(holiday: Holiday) {
 
     var displayYear by remember { mutableIntStateOf(holidaySolarDate.year) }
     var displayMonth by remember { mutableIntStateOf(holidaySolarDate.monthValue) }
+    var showYearPicker by remember { mutableStateOf(false) }
 
     val weekdayLabels = listOf(
         stringResource(R.string.holiday_editor_weekday_sun),
@@ -440,51 +442,67 @@ private fun CalendarSection(holiday: Holiday) {
     val accentRed = MaterialTheme.colorScheme.primary
     val surfaceElevated = MaterialTheme.colorScheme.surfaceContainerLow
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Dimens.radiusLg))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(Dimens.spacingMd)
-    ) {
-        // 日历标题
-        Text(
-            text = stringResource(R.string.holiday_detail_calendar),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Medium,
-            letterSpacing = 1.sp,
-            modifier = Modifier.padding(bottom = Dimens.spacingSm)
-        )
+    Box {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Dimens.radiusLg))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .padding(Dimens.spacingMd)
+        ) {
+            // 日历标题
+            Text(
+                text = stringResource(R.string.holiday_detail_calendar),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 1.sp,
+                modifier = Modifier.padding(bottom = Dimens.spacingSm)
+            )
 
-        // 日历网格
-        CalendarGrid(
+            // 日历网格
+            CalendarGrid(
+                displayYear = displayYear,
+                displayMonth = displayMonth,
+                selectedYear = holidaySolarDate.year,
+                selectedMonth = holidaySolarDate.monthValue,
+                selectedDay = holidaySolarDate.dayOfMonth,
+                weekdayLabels = weekdayLabels,
+                inkDark = inkDark,
+                inkMuted = inkMuted,
+                inkFaint = inkFaint,
+                accentRed = accentRed,
+                surfaceElevated = surfaceElevated,
+                onPreviousMonth = {
+                    val prev = YearMonth.of(displayYear, displayMonth).minusMonths(1)
+                    displayYear = prev.year
+                    displayMonth = prev.monthValue
+                },
+                onNextMonth = {
+                    val next = YearMonth.of(displayYear, displayMonth).plusMonths(1)
+                    displayYear = next.year
+                    displayMonth = next.monthValue
+                },
+                onDaySelected = {
+                    // 仅切换显示月份，不改变选中日期（保持节假日高亮）
+                    displayYear = it.year
+                    displayMonth = it.monthValue
+                },
+                onYearClick = { showYearPicker = true }
+            )
+        }
+
+        // ── 年份选择弹出面板 ──
+        YearPickerPopup(
+            visible = showYearPicker,
+            currentYear = LocalDate.now().year,
             displayYear = displayYear,
-            displayMonth = displayMonth,
-            selectedYear = holidaySolarDate.year,
-            selectedMonth = holidaySolarDate.monthValue,
-            selectedDay = holidaySolarDate.dayOfMonth,
-            weekdayLabels = weekdayLabels,
-            inkDark = inkDark,
-            inkMuted = inkMuted,
-            inkFaint = inkFaint,
-            accentRed = accentRed,
-            surfaceElevated = surfaceElevated,
-            onPreviousMonth = {
-                val prev = YearMonth.of(displayYear, displayMonth).minusMonths(1)
-                displayYear = prev.year
-                displayMonth = prev.monthValue
+            accentColor = accentRed,
+            onYearSelected = { year ->
+                displayYear = year
+                showYearPicker = false
             },
-            onNextMonth = {
-                val next = YearMonth.of(displayYear, displayMonth).plusMonths(1)
-                displayYear = next.year
-                displayMonth = next.monthValue
-            },
-            onDaySelected = {
-                // 仅切换显示月份，不改变选中日期（保持节假日高亮）
-                displayYear = it.year
-                displayMonth = it.monthValue
-            }
+            onDismiss = { showYearPicker = false }
         )
     }
 }
