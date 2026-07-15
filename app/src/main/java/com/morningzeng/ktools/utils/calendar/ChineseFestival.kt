@@ -111,8 +111,6 @@ enum class ChineseFestival(
          *
          * 需要检查 3 个农历年份的原因：农历年末（10-12月）的公历对应日期在下一年，
          * 当 fromDate 在公历年初时，农历前一年的年末节日可能是最近的。
-         *
-         * 除夕特殊处理：农历 12 月可能只有 29 天，需尝试 30 和 29。
          */
         private fun getNextLunarOccurrence(festival: ChineseFestival, fromDate: LocalDate): LocalDate {
             val candidates = mutableListOf<LocalDate>()
@@ -135,11 +133,8 @@ enum class ChineseFestival(
          * @return 公历日期，转换失败返回 null
          */
         private fun lunarToSolar(solarYear: Int, festival: ChineseFestival): LocalDate? {
-            // 除夕特殊处理：尝试 30 和 29
-            if (festival == CHINESE_NEW_YEAR_EVE) {
-                return lunarToSolar(solarYear, 12, 30)
-                    ?: lunarToSolar(solarYear, 12, 29)
-            }
+            // 当日超出当月实际天数时，ChineseCalendar 会自动钳位到最后一天，
+            // 因此除夕（day=30）在腊月只有29天的年份会自动落到廿九。
             return lunarToSolar(solarYear, festival.month, festival.day)
         }
 

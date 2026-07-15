@@ -223,6 +223,71 @@ class ChineseCalendarTest {
         assertNotNull(calendar.solar)
         assertNotNull(calendar.lunar)
     }
+
+    // ========== 农历日钳位测试 ==========
+
+    @Test
+    fun `lunar day 30 clamps to 29 when month has only 29 days`() {
+        // 2026年农历8月只有29天，构造day=30应自动钳位到29
+        val calendar = ChineseCalendar(2026, 8, 30, CalendarType.LUNAR)
+        assertTrue("lunarDayClamped should be true when day exceeds month days",
+            calendar.lunarDayClamped)
+        assertEquals(30, calendar.originalLunarDay)
+        assertEquals(2026, calendar.lunar.year)
+        assertEquals(8, calendar.lunar.month)
+        assertEquals(29, calendar.lunar.day)
+        assertFalse(calendar.lunar.leap)
+        assertNotNull(calendar.solar)
+        assertTrue(calendar.solar.year > 0)
+    }
+
+    @Test
+    fun `lunar day 30 conversion succeeds and produces valid solar date`() {
+        // 无论农历月是29还是30天，构造day=30都应成功（必要时钳位）
+        val calendar = ChineseCalendar(2025, 8, 30, CalendarType.LUNAR)
+        // 验证转换成功
+        assertEquals(2025, calendar.lunar.year)
+        assertEquals(8, calendar.lunar.month)
+        assertTrue("Day should be 29 or 30", calendar.lunar.day in 29..30)
+        // lunarDayClamped 应与实际钳位情况一致
+        assertEquals(calendar.lunar.day != 30, calendar.lunarDayClamped)
+        assertNotNull(calendar.solar)
+    }
+
+    @Test
+    fun `lunar day 15 never clamped even in 29-day month`() {
+        val calendar = ChineseCalendar(2026, 8, 15, CalendarType.LUNAR)
+        assertFalse(calendar.lunarDayClamped)
+        assertEquals(2026, calendar.lunar.year)
+        assertEquals(8, calendar.lunar.month)
+        assertEquals(15, calendar.lunar.day)
+    }
+
+    @Test
+    fun `chinese new year eve clamps day 30 to 29 in short 12th month`() {
+        // 2025年农历12月（腊月）只有29天，除夕day=30应钳位到29
+        val calendar = ChineseCalendar(2025, 12, 30, CalendarType.LUNAR)
+        assertTrue(calendar.lunarDayClamped)
+        assertEquals(30, calendar.originalLunarDay)
+        assertEquals(2025, calendar.lunar.year)
+        assertEquals(12, calendar.lunar.month)
+        assertEquals(29, calendar.lunar.day)
+    }
+
+    @Test
+    fun `solar type never triggers lunar day clamping`() {
+        val calendar = ChineseCalendar(2026, 8, 30, CalendarType.SOLAR)
+        assertFalse("SOLAR type should never clamp lunar day",
+            calendar.lunarDayClamped)
+        assertEquals(30, calendar.originalLunarDay)
+    }
+
+    @Test
+    fun `lunar day 1 never clamped`() {
+        val calendar = ChineseCalendar(2026, 8, 1, CalendarType.LUNAR)
+        assertFalse(calendar.lunarDayClamped)
+        assertEquals(1, calendar.lunar.day)
+    }
 }
 
 /**

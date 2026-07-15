@@ -422,16 +422,15 @@ class CalendarCalculatorTest {
     // ========== Invalid lunar date edge cases (crash prevention) ==========
 
     @Test
-    fun `calculateDistance - YEARLY invalid lunar date does not crash`() {
-        // 2026年农历8月只有29天，存储的30日不存在
+    fun `calculateDistance - YEARLY lunar day 30 clamps and returns positive distance`() {
+        // 2026年农历8月只有29天，day=30 会钳位到29，距离计算应正常
         // year=2025, month=8, day=30, calendarType=LUNAR, now=2026-07-06
-        // calculateTargetYear will advance year to 2026, then ChineseCalendar(2026, 8, 30, LUNAR) throws
         val result = calculator.calculateDistance(
             2025, 8, 30, CalendarType.LUNAR,
             RepeatType.YEARLY, now = LocalDate.of(2026, 7, 6)
         )
-        // Should not throw; should return -1 as fallback
-        assertEquals(-1, result)
+        // Should not throw; should return positive distance after clamping
+        assertTrue("Distance should be positive after clamping", result > 0)
     }
 
     @Test
@@ -445,64 +444,67 @@ class CalendarCalculatorTest {
     }
 
     @Test
-    fun `calculateTargetYear - invalid lunar date returns safe year`() {
-        // 2026年农历8月只有29天，30日无效
+    fun `calculateTargetYear - lunar day 30 clamps and returns valid year`() {
+        // 2026年农历8月只有29天，day=30 钳位到29后转换成功
         val result = calculator.calculateTargetYear(
             2025, 8, 30, CalendarType.LUNAR,
             LocalDate.of(2026, 7, 6)
         )
-        // Should not throw; should return now.year as fallback
-        assertEquals(2026, result)
+        // Should not throw; should return a valid target year (2026 or 2027)
+        assertTrue("Target year should be valid after clamping", result >= 2026)
     }
 
     @Test
-    fun `isRepeatExhausted - invalid lunar date returns false`() {
-        // 2026年农历8月只有29天，30日无效
+    fun `isRepeatExhausted - lunar day 30 clamps and computes correctly`() {
+        // 2026年农历8月只有29天，day=30 钳位到29后正常计算
         val result = calculator.isRepeatExhausted(
             2025, 8, 30, CalendarType.LUNAR,
             RepeatType.YEARLY, null, 3,
             LocalDate.of(2026, 7, 6)
         )
-        // Should not throw; should return false (not exhausted)
+        // Should not throw; repeatCount=3, only 2 occurrences passed → not exhausted
         assertFalse(result)
     }
 
     @Test
-    fun `calculateCustomDistance - invalid lunar date returns -1`() {
+    fun `calculateCustomDistance - lunar day 30 clamps and returns distance`() {
         val result = calculator.calculateDistance(
             2025, 8, 30, CalendarType.LUNAR,
             RepeatType.CUSTOM, repeatInterval = 10,
             now = LocalDate.of(2026, 7, 6)
         )
-        // Should not throw; should return -1
-        assertEquals(-1, result)
+        // Should not throw; should return actual distance after clamping (>= 0)
+        assertTrue("Distance should be >= 0 after clamping", result >= 0)
     }
 
     @Test
-    fun `toSolarString - invalid lunar date does not crash`() {
+    fun `toSolarString - lunar day 30 clamps and produces solar date`() {
         every { context.getString(any(), any()) } returns "2026-1-1"
         val result = calculator.toSolarString(
             2026, 8, 30, CalendarType.LUNAR
         )
-        assertTrue(result.isNotEmpty())
+        // Should not throw; should produce a valid solar date string after clamping
+        assertTrue("Result should contain real solar date", result.isNotEmpty())
     }
 
     @Test
-    fun `toLunarString - invalid lunar date does not crash`() {
+    fun `toLunarString - lunar day 30 clamps and produces lunar date`() {
         every { context.getString(any(), any()) } returns "八月初一"
         val result = calculator.toLunarString(
             2026, 8, 30, CalendarType.LUNAR
         )
-        assertTrue(result.isNotEmpty())
+        // Should not throw; should produce a valid lunar date string after clamping
+        assertTrue("Result should contain real lunar date", result.isNotEmpty())
     }
 
     @Test
-    fun `toSolarAndLunarString - invalid lunar date returns empty string`() {
+    fun `toSolarAndLunarString - lunar day 30 clamps and produces valid string`() {
+        every { context.getString(any<Int>(), any<String>()) } returns "ok"
         val result = calculator.toSolarAndLunarString(
             2026, 8, 30, CalendarType.LUNAR
         )
-        // Should not throw; should return empty string
-        assertEquals("", result)
+        // Should not throw; should produce a valid combined string after clamping
+        assertTrue("Result should be non-empty after clamping", result.isNotEmpty())
     }
 
     // ========== SOLAR type: secondary date shows same solar date ==========

@@ -47,7 +47,8 @@ data class Lunar(
         require(year in MIN_YEAR..MAX_YEAR) { "农历年份超出支持范围：$year，支持范围为 $MIN_YEAR-$MAX_YEAR" }
         require(month in 1..12) { "农历月份必须在 1-12 之间：$month" }
         require(day in 1..30) { "农历日期必须在 1-30 之间：$day" }
-        // Validate day against actual month length using library data
+        // 注意：ChineseCalendar 会在构造 Lunar 前自动钳位 day 到当月实际最大天数。
+        // 直接构造 Lunar 的调用者需自行处理 day 超出当月天数的情况。
         val libMonth = LunarYear.fromYear(year).getMonth(if (leap) -month else month)
         if (libMonth != null) {
             require(day <= libMonth.dayCount) {

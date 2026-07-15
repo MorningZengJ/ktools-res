@@ -255,23 +255,33 @@ private fun DateInfoCard(
     contextLine: String,
     modifier: Modifier = Modifier
 ) {
-    val primaryDate = remember(holiday) {
+    val (primaryDate, wasClamped, originalDay) = remember(holiday) {
         val currentYear = LocalDate.now().year
         if (holiday.calendarType == CalendarType.SOLAR) {
-            if (holiday.year != null) {
+            val dateStr = if (holiday.year != null) {
                 "${currentYear}年${holiday.month}月${holiday.day}日"
             } else {
                 "${holiday.month}月${holiday.day}日"
             }
+            Triple(dateStr, false, 0)
         } else {
-            try {
-                val lunar = ChineseCalendar(currentYear, holiday.month ?: 1, holiday.day ?: 1, CalendarType.LUNAR)
-                lunar.lunar.toString(holiday.year != null)
+            val cal = try {
+                ChineseCalendar(currentYear, holiday.month ?: 1, holiday.day ?: 1, CalendarType.LUNAR)
             } catch (_: Exception) {
-                "农历${holiday.month}月${holiday.day}日"
+                null
+            }
+            if (cal != null) {
+                val lunarStr = cal.lunar.toString(holiday.year != null)
+                Triple(lunarStr, cal.lunarDayClamped, cal.originalLunarDay)
+            } else {
+                Triple("农历${holiday.month}月${holiday.day}日", false, 0)
             }
         }
     }
+
+    val clampedHint = if (wasClamped) {
+        stringResource(R.string.holiday_lunar_day_clamped_hint, originalDay)
+    } else ""
 
     // 对侧日期
     val secondaryDate = remember(holiday) {
@@ -330,6 +340,16 @@ private fun DateInfoCard(
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(bottom = Dimens.spacingXxs)
         )
+
+        // 钳位提示（农历日超出当月实际天数时显示）
+        if (clampedHint.isNotBlank()) {
+            Text(
+                text = clampedHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                modifier = Modifier.padding(bottom = Dimens.spacingXxs)
+            )
+        }
 
         // 对侧日期
         if (secondaryDate.isNotBlank()) {

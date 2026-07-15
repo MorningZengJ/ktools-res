@@ -463,6 +463,7 @@
     <string name="holiday_detail_distance_today">今天</string>
     <string name="holiday_detail_distance_days">还有%d天</string>
     <string name="holiday_not_found">未找到该节假日</string>
+    <string name="holiday_lunar_day_clamped_hint">本月无%1$d日，已显示最后一天</string>
 
     <!-- 多选删除 -->
     <string name="selection_count">已选 %d 项</string>

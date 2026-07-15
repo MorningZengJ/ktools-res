@@ -9,7 +9,6 @@ import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.seal.DescriptionResult
 import com.morningzeng.ktools.utils.calendar.ChineseCalendar
-import com.nlf.calendar.LunarYear
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import java.time.Year
@@ -225,8 +224,7 @@ class HolidayDescriptionBuilder @Inject constructor(
                 if (month == null || day == null) return "" to ""
                 if (calendarType == CalendarType.LUNAR) {
                     val targetYear = Year.now().value
-                    val safeDay = clampLunarDay(targetYear, month, day)
-                    val calendar = ChineseCalendar(targetYear, month, safeDay, calendarType)
+                    val calendar = ChineseCalendar(targetYear, month, day, calendarType)
                     calendar.lunar.toString(false)
                 } else {
                     context.getString(R.string.holiday_date_monthly_format_no_prefix, month, day)
@@ -278,8 +276,7 @@ class HolidayDescriptionBuilder @Inject constructor(
             calendar.lunar.toString(false)
         } else {
             // 阴历 → 副日期为阳历
-            val safeDay = clampLunarDay(targetYear, month, day)
-            val calendar = ChineseCalendar(targetYear, month, safeDay, CalendarType.LUNAR)
+            val calendar = ChineseCalendar(targetYear, month, day, CalendarType.LUNAR)
             context.getString(
                 R.string.holiday_date_monthly_format_no_prefix,
                 calendar.solar.month,
@@ -296,15 +293,6 @@ class HolidayDescriptionBuilder @Inject constructor(
     }
 
     // ==================== 私有方法 ====================
-
-    /**
-     * 将农历日期钳位到该月实际天数范围内。
-     * 农历月天数每年可能为 29 或 30 天，存储的 day 值在当前年可能超出实际天数。
-     */
-    private fun clampLunarDay(year: Int, month: Int, day: Int): Int {
-        val maxDay = LunarYear.fromYear(year).getMonth(month)?.dayCount ?: return day
-        return day.coerceAtMost(maxDay)
-    }
 
     private fun appendRepeatCountSuffix(base: String, repeatCount: Int?): String {
         if (base.isEmpty()) return base

@@ -449,6 +449,7 @@
 
     <!-- Holiday Card -->
     <string name="holiday_today_label">Today</string>
+    <string name="holiday_lunar_day_clamped_hint">This month has no day %1$d, showing last day</string>
 
     <!-- Repeat Type -->
     <string name="repeat_type_yearly">Yearly</string>
