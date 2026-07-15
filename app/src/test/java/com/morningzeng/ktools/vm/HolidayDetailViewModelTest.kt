@@ -10,6 +10,7 @@ import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.TagRepository
 import com.morningzeng.ktools.service.usecase.HolidayUseCase
 import com.morningzeng.ktools.service.usecase.TagUseCase
+import com.morningzeng.ktools.service.repository.PreferencesRepository
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,6 +45,9 @@ class HolidayDetailViewModelTest {
 
     @MockK(relaxed = true)
     private lateinit var savedStateHandle: androidx.lifecycle.SavedStateHandle
+
+    @MockK
+    private lateinit var preferencesRepository: PreferencesRepository
 
     private val testDispatcher = UnconfinedTestDispatcher()
 
@@ -138,7 +142,8 @@ class HolidayDetailViewModelTest {
             calendarService = calendarService,
             holidayUseCase = holidayUseCase,
             tagUseCase = tagUseCase,
-            savedStateHandle = savedStateHandle
+            savedStateHandle = savedStateHandle,
+            preferencesRepository = preferencesRepository
         )
     }
 }
