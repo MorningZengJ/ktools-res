@@ -71,6 +71,9 @@ class CheckinViewModel @Inject constructor(
     private val _error = MutableSharedFlow<UiMessage>()
     val error: SharedFlow<UiMessage> = _error.asSharedFlow()
 
+    /** 正在进行签到操作的站点 ID 集合，防止同一站点重复签到 */
+    private val _checkingInProgress = mutableSetOf<Long>()
+
     // ==================== Edit Mode ====================
 
     private val _isEditMode = MutableStateFlow(false)
@@ -106,7 +109,8 @@ class CheckinViewModel @Inject constructor(
                 val current = _siteStates.value[siteId] ?: SiteCheckinState()
                 _siteStates.value = _siteStates.value + (siteId to current.copy(isLoggedIn = loggedIn))
                 if (loggedIn) {
-                    loadStatus(siteId)
+                    // 在同一协程中串行加载状态，避免额外协程
+                    loadStatusInternal(siteId)
                 } else {
                     _siteStates.value = _siteStates.value + (siteId to SiteCheckinState())
                 }
@@ -141,85 +145,104 @@ class CheckinViewModel @Inject constructor(
         }
     }
 
+    /** 加载站点签到状态（公开方法：fire-and-forget） */
     fun loadStatus(siteId: Long) {
+        viewModelScope.launch { loadStatusInternal(siteId) }
+    }
+
+    /** 加载站点签到状态（内部 suspend：在同一协程中串行调用） */
+    private suspend fun loadStatusInternal(siteId: Long) {
         val month = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM"))
 
-        viewModelScope.launch {
-            _siteStates.value = _siteStates.value + (siteId to (_siteStates.value[siteId] ?: SiteCheckinState()).copy(
-                loadState = LoadState.LOADING
-            ))
-            when (val result = repository.getStatus(siteId, month)) {
-                is OperationResult.Success -> {
-                    _siteStates.value = _siteStates.value + (siteId to _siteStates.value[siteId]!!.copy(
-                        loadState = LoadState.FINISH,
-                        checkinDays = result.data.stats.records,
-                        checkedInToday = result.data.stats.checkedInToday,
-                        checkinCount = result.data.stats.checkinCount,
-                        totalQuota = result.data.stats.totalQuota,
-                    ))
-                    loadBalance(siteId)
-                }
-
-                is OperationResult.Error -> {
-                    _siteStates.value =
-                        _siteStates.value + (siteId to _siteStates.value[siteId]!!.copy(loadState = LoadState.FAILED))
-                    if (result.code == 401) {
-                        repository.logout(siteId)
-                    } else {
-                        _error.emit(UiMessage.Raw(result.message))
-                    }
-                }
-
-                is OperationResult.Loading -> {}
+        val current = _siteStates.value[siteId] ?: SiteCheckinState()
+        _siteStates.value = _siteStates.value + (siteId to current.copy(
+            loadState = LoadState.LOADING
+        ))
+        when (val result = repository.getStatus(siteId, month)) {
+            is OperationResult.Success -> {
+                _siteStates.value = _siteStates.value + (siteId to _siteStates.value[siteId]!!.copy(
+                    loadState = LoadState.FINISH,
+                    checkinDays = result.data.stats.records,
+                    checkedInToday = result.data.stats.checkedInToday,
+                    checkinCount = result.data.stats.checkinCount,
+                    totalQuota = result.data.stats.totalQuota,
+                ))
+                // 在同一协程中串行加载余额，避免协程泛滥
+                loadBalanceInternal(siteId)
             }
+
+            is OperationResult.Error -> {
+                _siteStates.value =
+                    _siteStates.value + (siteId to _siteStates.value[siteId]!!.copy(loadState = LoadState.FAILED))
+                if (result.code == 401) {
+                    repository.logout(siteId)
+                } else {
+                    _error.emit(UiMessage.Raw(result.message))
+                }
+            }
+
+            is OperationResult.Loading -> {}
         }
     }
 
-    /** 查询当前用户余额 */
+    /** 查询当前用户余额（公开方法：fire-and-forget） */
     fun loadBalance(siteId: Long) {
-        viewModelScope.launch {
-            when (val result = repository.getUserSelf(siteId)) {
-                is OperationResult.Success -> {
-                    val current = _siteStates.value[siteId] ?: SiteCheckinState()
-                    _siteStates.value = _siteStates.value + (siteId to current.copy(balance = result.data.quota))
-                }
+        viewModelScope.launch { loadBalanceInternal(siteId) }
+    }
 
-                is OperationResult.Error -> {
-                    // 静默处理，不影响其他信息展示
-                }
-
-                is OperationResult.Loading -> {}
+    /** 查询当前用户余额（内部 suspend：在同一协程中串行调用） */
+    private suspend fun loadBalanceInternal(siteId: Long) {
+        when (val result = repository.getUserSelf(siteId)) {
+            is OperationResult.Success -> {
+                val current = _siteStates.value[siteId] ?: SiteCheckinState()
+                _siteStates.value = _siteStates.value + (siteId to current.copy(balance = result.data.quota))
             }
+
+            is OperationResult.Error -> {
+                // 静默处理，不影响其他信息展示
+            }
+
+            is OperationResult.Loading -> {}
         }
     }
 
     fun checkin(siteId: Long) {
         val current = _siteStates.value[siteId] ?: return
 
+        // 防止重复签到：同一站点正在签到中或已在加载中则忽略
+        if (siteId in _checkingInProgress) return
+        if (current.loadState == LoadState.LOADING) return
+
+        _checkingInProgress += siteId
         viewModelScope.launch {
-            _siteStates.value = _siteStates.value + (siteId to current.copy(loadState = LoadState.LOADING))
-            when (val result = repository.checkin(siteId)) {
-                is OperationResult.Success -> {
-                    val rmb = Constants.Checkin.quotaToRmb(result.data.quotaAwarded)
-                    _error.emit(
-                        UiMessage.Resource(
-                            R.string.checkin_success_with_reward,
-                            listOf(rmb)
+            try {
+                _siteStates.value = _siteStates.value + (siteId to current.copy(loadState = LoadState.LOADING))
+                when (val result = repository.checkin(siteId)) {
+                    is OperationResult.Success -> {
+                        val rmb = Constants.Checkin.quotaToRmb(result.data.quotaAwarded)
+                        _error.emit(
+                            UiMessage.Resource(
+                                R.string.checkin_success_with_reward,
+                                listOf(rmb)
+                            )
                         )
-                    )
-                    loadStatus(siteId)
-                }
-
-                is OperationResult.Error -> {
-                    _siteStates.value = _siteStates.value + (siteId to current.copy(loadState = LoadState.FAILED))
-                    if (result.code == 401) {
-                        repository.logout(siteId)
-                    } else {
-                        _error.emit(UiMessage.Raw(result.message))
+                        // 在同一协程中串行加载状态和余额，避免协程泛滥
+                        loadStatusInternal(siteId)
                     }
-                }
 
-                is OperationResult.Loading -> {}
+                    is OperationResult.Error -> {
+                        _siteStates.value = _siteStates.value + (siteId to current.copy(loadState = LoadState.FAILED))
+                        if (result.code == 401) {
+                            repository.logout(siteId)
+                        } else {
+                            _error.emit(UiMessage.Raw(result.message))
+                        }
+                    }
+
+                    is OperationResult.Loading -> {}
+                }
+            } finally {
+                _checkingInProgress -= siteId
             }
         }
     }
