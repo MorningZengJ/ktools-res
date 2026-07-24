@@ -6,10 +6,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
 import com.morningzeng.ktools.R
+import com.morningzeng.ktools.enums.MediaType
 import com.morningzeng.ktools.model.seal.IconType
 import com.morningzeng.ktools.utils.MoshiUtils
 import java.net.URLEncoder
@@ -136,6 +138,29 @@ sealed class Route(
         }
     }
 
+    data object Watchlist : Route(
+        pattern = "watchlist",
+        titleRes = R.string.nav_watchlist,
+        icon = IconType.VI(Icons.Outlined.Movie),
+        showInBottomBar = true,
+        showInDrawer = true,
+    )
+
+    data object WatchlistDetail : Route("watchlist_detail/{tmdbId}/{mediaType}") {
+        fun createRoute(tmdbId: Int, mediaType: MediaType) =
+            "watchlist_detail/$tmdbId/${mediaType.name}"
+    }
+
+    // ==================== TMDB 登录 ====================
+
+    data object TmdbLogin : Route(
+        pattern = "tmdb_login",
+        titleRes = R.string.tmdb_login_title,
+        fullscreen = true,
+    ) {
+        const val LOGIN_RESULT_KEY = "tmdb_login_success"
+    }
+
     // ==================== 裁切页面 ====================
 
     data object ImageCrop : Route(
@@ -149,11 +174,11 @@ sealed class Route(
     companion object {
         /** 所有出现在底部导航栏的路由 */
         val bottomBarRoutes: List<Route>
-            get() = listOf(Holiday, AppShare, Checkin, JustMySocks)
+            get() = listOf(Holiday, AppShare, Watchlist, Checkin, JustMySocks)
 
         /** 所有出现在抽屉导航中的路由 */
         val drawerRoutes: List<Route>
-            get() = listOf(Holiday, TagManager, Checkin, JustMySocks, Sync, AppShare, Settings)
+            get() = listOf(Holiday, TagManager, Checkin, JustMySocks, Sync, AppShare, Settings, Watchlist)
 
         /**
          * 根据当前路由字符串查找匹配的 [Route] 对象。

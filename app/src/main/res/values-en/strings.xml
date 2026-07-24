@@ -5,6 +5,7 @@
     <string name="action_save">Save</string>
     <string name="action_confirm">Confirm</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_clear">Clear</string>
     <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_remove">Remove</string>
@@ -792,6 +793,30 @@
     <string name="ai_provider_kimi">Kimi</string>
     <string name="ai_provider_custom">Custom</string>
 
+    <!-- TMDB Settings -->
+    <string name="settings_tmdb_api">TMDB API</string>
+    <string name="settings_tmdb_api_key_label">TMDB v3 API Key</string>
+    <string name="settings_tmdb_api_key_hint">Enter your TMDB API v3 Key</string>
+    <string name="settings_tmdb_token">Bearer Token</string>
+    <string name="settings_tmdb_token_hint">Enter your TMDB API v4 Bearer Token</string>
+    <string name="settings_tmdb_token_description">Required for watchlist search and details</string>
+    <string name="settings_tmdb_token_saved">Token saved</string>
+    <string name="settings_tmdb_token_cleared">Token cleared</string>
+    <string name="tmdb_api_key_save">Save</string>
+    <string name="tmdb_api_key_clear">Clear</string>
+
+    <!-- TMDB Login -->
+    <string name="tmdb_login">Login with TMDB</string>
+    <string name="tmdb_logout">Logout</string>
+    <string name="tmdb_login_title">TMDB Login</string>
+    <string name="tmdb_login_status_logged_in">Logged in to TMDB</string>
+    <string name="tmdb_login_status_logged_out">Not logged in to TMDB</string>
+    <string name="tmdb_login_processing">Logging in…</string>
+    <string name="tmdb_login_failed">TMDB login failed</string>
+    <string name="tmdb_login_v4_permission_error">TMDB API v4 access is not enabled. Please check your API key permissions at themoviedb.org/settings/api</string>
+    <string name="tmdb_logout_confirm_title">Logout</string>
+    <string name="tmdb_logout_confirm_message">Are you sure you want to log out of TMDB? You won\'t be able to search for movies or TV shows.</string>
+
     <!-- Check-in -->
     <string name="checkin_title">Daily Check-in</string>
     <string name="checkin_login_title">Login to Check-in</string>
@@ -844,4 +869,34 @@
     <!-- Content Description -->
     <string name="cd_previous_month">Previous Month</string>
     <string name="cd_next_month">Next Month</string>
+
+    <!-- Watchlist -->
+    <string name="nav_watchlist">Watchlist</string>
+    <string name="watchlist_search_hint">Search movies &amp; TV…</string>
+    <string name="watchlist_tab_all">All</string>
+    <string name="watchlist_tab_unwatched">Want to Watch</string>
+    <string name="watchlist_tab_watched">Watched</string>
+    <string name="watchlist_add">Add to Watchlist</string>
+    <string name="watchlist_remove">Remove</string>
+    <string name="watchlist_mark_watched">Mark as Watched</string>
+    <string name="watchlist_mark_unwatched">Mark as Unwatched</string>
+    <string name="watchlist_detail_cast">Cast</string>
+    <string name="watchlist_detail_recommendations">Recommendations</string>
+    <string name="watchlist_detail_seasons">Seasons</string>
+    <string name="watchlist_detail_episodes">Episodes</string>
+    <string name="watchlist_detail_user_notes">My Notes</string>
+    <string name="watchlist_detail_user_rating">My Rating</string>
+    <string name="watchlist_empty">Your watchlist is empty. Start adding movies and shows!</string>
+    <string name="watchlist_disambiguate_title">Please Select</string>
+    <string name="watchlist_trending">Trending</string>
+    <string name="watchlist_browse">Browse</string>
+    <string name="watchlist_media_movie">Movie</string>
+    <string name="watchlist_media_tv">TV Series</string>
+    <string name="watchlist_language">Metadata Language</string>
+    <string name="watchlist_language_zh">Chinese</string>
+    <string name="watchlist_language_en">English</string>
+    <string name="watchlist_already_in_list">Already in watchlist</string>
+    <string name="watchlist_added">Added to watchlist</string>
+    <string name="watchlist_removed">Removed from watchlist</string>
+    <string name="watchlist_load_detail_failed">Failed to load details</string>
 </resources>

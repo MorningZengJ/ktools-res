@@ -18,6 +18,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.AIProvider
 import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.theme.Dimens
@@ -60,6 +61,10 @@ fun SettingsView(
     val chineseFestivalTags by settingsViewModel.chineseFestivalTags.collectAsState()
     val reminderHour by settingsViewModel.reminderHour.collectAsState()
     val advanceDays by settingsViewModel.advanceDays.collectAsState()
+    val isTmdbLoggedIn by settingsViewModel.isTmdbLoggedIn.collectAsState()
+    val tmdbApiKey by settingsViewModel.tmdbApiKey.collectAsState()
+    val tmdbV4Token by settingsViewModel.tmdbV4Token.collectAsState()
+    val navController = LocalNavController.current
 
     // AI 设置状态
     val aiIsEnabled by aiSettingsViewModel.isEnabled.collectAsState()
@@ -132,10 +137,25 @@ fun SettingsView(
         }
     }
 
+    // 观察 TMDB 登录结果
+    val loginResult = navController.currentBackStackEntry
+        ?.savedStateHandle
+        ?.getStateFlow<Boolean?>(Route.TmdbLogin.LOGIN_RESULT_KEY, null)
+        ?.collectAsState()
+
+    LaunchedEffect(loginResult?.value) {
+        if (loginResult?.value == true) {
+            settingsViewModel.refreshTmdbLoginState()
+            navController.currentBackStackEntry
+                ?.savedStateHandle
+                ?.set(Route.TmdbLogin.LOGIN_RESULT_KEY, null)
+        }
+    }
+
     // 瀑布入场动画控制
     var visibleSectionCount by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
-        repeat(6) { index ->
+        repeat(7) { index ->
             delay(AnimationDurations.waterfallDelay.toLong())
             visibleSectionCount = index + 1
         }
@@ -222,8 +242,25 @@ fun SettingsView(
                 )
             }
 
-            // 数据管理卡片
+            // TMDB 接口设置卡片
             SettingsSection(visible = visibleSectionCount > 4) {
+                TmdbSettingsCard(
+                    isLoggedIn = isTmdbLoggedIn,
+                    onLoginClicked = {
+                        navController.navigate(Route.TmdbLogin.pattern)
+                    },
+                    onClearToken = { settingsViewModel.clearTmdbToken() },
+                    apiKey = tmdbApiKey,
+                    onSaveApiKey = { settingsViewModel.saveTmdbApiKey(it) },
+                    onClearApiKey = { settingsViewModel.clearTmdbApiKey() },
+                    v4Token = tmdbV4Token,
+                    onSaveV4Token = { settingsViewModel.saveTmdbV4Token(it) },
+                    onClearV4Token = { settingsViewModel.clearTmdbV4Token() },
+                )
+            }
+
+            // 数据管理卡片
+            SettingsSection(visible = visibleSectionCount > 5) {
                 DataManagementCard(
                     exportState = exportState,
                     importState = importState,
@@ -239,7 +276,7 @@ fun SettingsView(
             }
 
             // 关于卡片
-            SettingsSection(visible = visibleSectionCount > 5) {
+            SettingsSection(visible = visibleSectionCount > 6) {
                 AboutCard()
             }
 

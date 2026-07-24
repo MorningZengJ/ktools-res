@@ -9,6 +9,12 @@ android {
     namespace = "com.morningzeng.ktools"
     compileSdk = 37
 
+    sourceSets {
+        getByName("main") {
+            java.srcDir("../commonMain")
+        }
+    }
+
     defaultConfig {
         applicationId = "com.morningzeng.ktools"
         minSdk = 26
@@ -103,6 +109,10 @@ dependencies {
     implementation(libs.squareup.moshi.kotlin)
     ksp(libs.squareup.moshi.kotlin.codegen)
     implementation(libs.squareup.okhttp3.logging)
+
+    implementation(libs.tmdb.api)
+    implementation(libs.ktor.client.okhttp)
+    implementation(libs.slf4j.simple)
 
     implementation(libs.vanniktech.android.image.cropper)
 

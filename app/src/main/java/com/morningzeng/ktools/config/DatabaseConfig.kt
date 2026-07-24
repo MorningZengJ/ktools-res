@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverter
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.morningzeng.ktools.dao.CheckinAuthDAO
@@ -13,6 +14,7 @@ import com.morningzeng.ktools.dao.HolidayTagRelationDAO
 import com.morningzeng.ktools.dao.JustMySocksHistoryDAO
 import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.dao.SyncHistoryDAO
+import com.morningzeng.ktools.dao.WatchlistDAO
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.CheckinAuth
 import com.morningzeng.ktools.model.entity.CheckinSite
@@ -21,6 +23,8 @@ import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.entity.HolidayTagRelation
 import com.morningzeng.ktools.model.entity.JustMySocksHistory
 import com.morningzeng.ktools.model.entity.SyncHistory
+import com.morningzeng.ktools.model.entity.WatchlistItem
+import com.morningzeng.ktools.enums.MediaType
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 /**
@@ -30,8 +34,8 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * @since 2025-03-10
  */
 @Database(
-    entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class, JustMySocksHistory::class, CheckinAuth::class, CheckinSite::class, SyncHistory::class],
-    version = 17,
+    entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class, JustMySocksHistory::class, CheckinAuth::class, CheckinSite::class, SyncHistory::class, WatchlistItem::class],
+    version = 18,
     exportSchema = true
 )
 abstract class DatabaseConfig : RoomDatabase() {
@@ -43,6 +47,7 @@ abstract class DatabaseConfig : RoomDatabase() {
     abstract fun checkinAuthDAO(): CheckinAuthDAO
 
     abstract fun syncHistoryDAO(): SyncHistoryDAO
+    abstract fun watchlistDAO(): WatchlistDAO
 
     companion object {
         @Volatile
@@ -438,6 +443,38 @@ abstract class DatabaseConfig : RoomDatabase() {
             }
         }
 
+        /**
+         * 迁移 v17 → v18：影视清单表
+         *
+         * 新增 watchlist_item 表，用于持久化用户的影视想看清单，
+         * 包含本地缓存字段以便离线浏览列表。
+         */
+        private val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS watchlist_item (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        tmdb_id INTEGER NOT NULL,
+                        media_type TEXT NOT NULL,
+                        title TEXT NOT NULL,
+                        original_title TEXT,
+                        poster_path TEXT,
+                        release_date TEXT,
+                        overview TEXT,
+                        vote_average REAL,
+                        watched INTEGER NOT NULL DEFAULT 0,
+                        user_notes TEXT,
+                        user_rating REAL,
+                        created_at INTEGER NOT NULL DEFAULT 0,
+                        updated_at INTEGER NOT NULL DEFAULT 0
+                    )
+                """)
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_watchlist_tmdb ON watchlist_item(tmdb_id, media_type)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_watchlist_watched ON watchlist_item(watched)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_watchlist_created ON watchlist_item(created_at)")
+            }
+        }
+
         /** 每次打开数据库时确保默认 EB 站点存在（含破坏性迁移后的恢复） */
         private val defaultSiteCallback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
@@ -467,12 +504,18 @@ abstract class DatabaseConfig : RoomDatabase() {
                     Constants.DATABASE_NAME
                 )
                     .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18)
                     .addCallback(defaultSiteCallback)
                     .build()
                 INSTANCE = build
                 build
             }
         }
+
+        @TypeConverter
+        fun mediaTypeFromString(value: String): MediaType = MediaType.valueOf(value)
+
+        @TypeConverter
+        fun mediaTypeToString(type: MediaType): String = type.name
     }
 }

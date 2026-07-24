@@ -11,9 +11,12 @@ import com.morningzeng.ktools.dao.HolidayTagRelationDAO
 import com.morningzeng.ktools.dao.JustMySocksHistoryDAO
 import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.dao.SyncHistoryDAO
+import com.morningzeng.ktools.dao.WatchlistDAO
 import com.morningzeng.ktools.di.annotations.CheckinRetrofit
 import com.morningzeng.ktools.di.annotations.JustMySocksRetrofit
 import com.morningzeng.ktools.di.annotations.TestOkHttpClient
+import app.moviebase.tmdb.Tmdb3
+import app.moviebase.tmdb.Tmdb4
 import com.morningzeng.ktools.model.Constants
 import dagger.Module
 import dagger.Provides
@@ -84,6 +87,12 @@ object ProvideModule {
     @Singleton
     fun provideSyncHistoryDAO(databaseConfig: DatabaseConfig): SyncHistoryDAO {
         return databaseConfig.syncHistoryDAO()
+    }
+
+    @Provides
+    @Singleton
+    fun provideWatchlistDAO(databaseConfig: DatabaseConfig): WatchlistDAO {
+        return databaseConfig.watchlistDAO()
     }
 
     @Provides
@@ -159,6 +168,40 @@ object ProvideModule {
             .client(client)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideTmdb3(
+        @ApplicationContext context: Context,
+    ): Tmdb3 {
+        val apiKey = KeyStoreManager.getTmdbApiKey(context) ?: Constants.Tmdb.API_KEY
+        return Tmdb3 {
+            tmdbApiKey = apiKey
+            userAuthentication {
+                loadAccessToken {
+                    KeyStoreManager.getTmdbToken(context)
+                }
+            }
+        }
+    }
+
+    @Provides
+    @Singleton
+    fun provideTmdb4(
+        @ApplicationContext context: Context,
+    ): Tmdb4 {
+        val apiKey = KeyStoreManager.getTmdbApiKey(context) ?: Constants.Tmdb.API_KEY
+        val v4Token = KeyStoreManager.getTmdbV4Token(context)
+        return Tmdb4 {
+            tmdbApiKey = apiKey
+            userAuthentication {
+                authenticationToken = v4Token
+                loadAccessToken {
+                    KeyStoreManager.getTmdbToken(context)
+                }
+            }
+        }
     }
 
 }

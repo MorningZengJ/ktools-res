@@ -45,6 +45,7 @@ import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.model.TopBarTitleData
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.utils.Logger
 import com.morningzeng.ktools.ui.compose.calendar.CalendarGrid
 import com.morningzeng.ktools.ui.compose.calendar.YearPickerPopup
 import com.morningzeng.ktools.ui.navigation.LocalNavController
@@ -58,6 +59,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
+
+private const val TAG = "HolidayDetailView"
 
 /**
  * 节假日详情页面
@@ -267,7 +270,8 @@ private fun DateInfoCard(
         } else {
             val cal = try {
                 ChineseCalendar(currentYear, holiday.month ?: 1, holiday.day ?: 1, CalendarType.LUNAR)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Logger.w(TAG, "农历日期构造失败: year=$currentYear, month=${holiday.month}, day=${holiday.day}", e)
                 null
             }
             if (cal != null) {
@@ -290,12 +294,18 @@ private fun DateInfoCard(
             try {
                 val lunar = ChineseCalendar(currentYear, holiday.month ?: 1, holiday.day ?: 1, CalendarType.SOLAR)
                 lunar.lunar.toString(false)
-            } catch (_: Exception) { "" }
+            } catch (e: Exception) {
+                Logger.w(TAG, "公历转农历失败: year=$currentYear, month=${holiday.month}, day=${holiday.day}", e)
+                ""
+            }
         } else {
             try {
                 val solar = ChineseCalendar(currentYear, holiday.month ?: 1, holiday.day ?: 1, CalendarType.LUNAR).solar
                 "${solar.month}月${solar.day}日"
-            } catch (_: Exception) { "" }
+            } catch (e: Exception) {
+                Logger.w(TAG, "农历转公历失败: year=$currentYear, month=${holiday.month}, day=${holiday.day}", e)
+                ""
+            }
         }
     }
 
@@ -435,7 +445,8 @@ private fun CalendarSection(holiday: Holiday) {
                 val d = holiday.day ?: 1
                 try {
                     ChineseCalendar(currentYear, m, d, CalendarType.LUNAR).date
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Logger.w(TAG, "holidaySolarDate 农历转换失败: year=$currentYear, month=$m, day=$d", e)
                     LocalDate.of(currentYear, m, d)
                 }
             }

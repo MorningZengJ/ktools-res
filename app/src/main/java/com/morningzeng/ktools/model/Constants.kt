@@ -36,6 +36,9 @@ object Constants {
         const val WRITE_TIMEOUT_SECONDS = 15L
         const val TEST_CONNECT_TIMEOUT_SECONDS = 10L
         const val TEST_READ_TIMEOUT_SECONDS = 10L
+        const val TMDB_CONNECT_TIMEOUT_SECONDS = 30L
+        const val TMDB_READ_TIMEOUT_SECONDS = 30L
+        const val TMDB_WRITE_TIMEOUT_SECONDS = 30L
     }
 
     /**
@@ -131,5 +134,22 @@ object Constants {
 
         /** APK 临时存储目录（Download/KTools，与 DataExportService 保持一致） */
         const val APK_TRANSFER_DIR = "KTools"
+    }
+
+    object Tmdb {
+        /** TMDB API v3 key — 用于 OAuth 登录流程，在 themoviedb.org/settings/api 申请 */
+        const val API_KEY = "YOUR_TMDB_V3_API_KEY"
+
+        /** OAuth 回调 URI scheme */
+        const val AUTH_REDIRECT_SCHEME = "ktools"
+        const val AUTH_REDIRECT_HOST = "tmdb-auth"
+        val AUTH_REDIRECT_URI = "$AUTH_REDIRECT_SCHEME://$AUTH_REDIRECT_HOST"
+
+        /** 用户授权 URL（get request_token 成功后跳转至此） */
+        const val AUTH_APPROVE_URL = "https://www.themoviedb.org/auth/request_token_approve"
+
+        val languageKey = stringPreferencesKey("tmdb_language")
+        const val DEFAULT_LANGUAGE = "zh-CN"
+        const val FALLBACK_LANGUAGE = "en-US"
     }
 }

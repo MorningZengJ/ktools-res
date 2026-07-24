@@ -5,6 +5,7 @@ import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.CalendarType
 import com.morningzeng.ktools.enums.DayOfWeek
 import com.morningzeng.ktools.enums.RepeatType
+import com.morningzeng.ktools.utils.Logger
 import com.morningzeng.ktools.utils.calendar.ChineseCalendar
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.DayOfWeek as JavaDayOfWeek
@@ -27,6 +28,9 @@ import javax.inject.Singleton
 class CalendarCalculator @Inject constructor(
     @param:ApplicationContext private val context: Context
 ) {
+    companion object {
+        private const val TAG = "CalendarCalculator"
+    }
 
     /**
      * ChineseCalendar 缓存键
@@ -78,7 +82,8 @@ class CalendarCalculator @Inject constructor(
                 val y = year ?: Year.now().value
                 val chineseCalendar = try {
                     getCachedCalendar(y, month, day, calendarType)
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Logger.w(TAG, "toSolarString 失败: year=$y, month=$month, day=$day, type=$calendarType", e)
                     return context.getString(R.string.holiday_desc_solar, "")
                 }
                 chineseCalendar.solar.toString()
@@ -99,7 +104,8 @@ class CalendarCalculator @Inject constructor(
             val y = year ?: Year.now().value
             val chineseCalendar = try {
                 getCachedCalendar(y, month, day, calendarType)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Logger.w(TAG, "toLunarString 失败: year=$y, month=$month, day=$day, type=$calendarType", e)
                 return context.getString(R.string.holiday_desc_lunar, "")
             }
             chineseCalendar.lunar.toString(showYear)
@@ -126,7 +132,8 @@ class CalendarCalculator @Inject constructor(
     fun toSolarAndLunarString(year: Int, month: Int, day: Int, calendarType: CalendarType, showYear: Boolean = true): String {
         val chineseCalendar = try {
             getCachedCalendar(year, month, day, calendarType)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Logger.w(TAG, "toSolarAndLunarString 失败: year=$year, month=$month, day=$day, type=$calendarType", e)
             return ""
         }
         val solarText = if (showYear) {
@@ -157,7 +164,8 @@ class CalendarCalculator @Inject constructor(
         val startDate = if (calendarType == CalendarType.LUNAR) {
             try {
                 getCachedCalendar(year, month, day, CalendarType.LUNAR).date
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Logger.w(TAG, "isRepeatExhausted 失败: year=$year, month=$month, day=$day, type=$calendarType", e)
                 return false
             }
         } else {
@@ -222,7 +230,8 @@ class CalendarCalculator @Inject constructor(
         }
         val holiday = try {
             getCachedCalendar(targetYear, month, day, calendarType).date
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Logger.w(TAG, "calculateTargetYear 失败: targetYear=$targetYear, month=$month, day=$day, type=$calendarType", e)
             return now.year
         }
         return if (now.isAfter(holiday)) targetYear + 1 else targetYear
@@ -237,7 +246,8 @@ class CalendarCalculator @Inject constructor(
         val targetYear = calculateTargetYear(year, month, day, calendarType, now)
         val targetCalendar = try {
             getCachedCalendar(targetYear, month, day, calendarType)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Logger.w(TAG, "calculateYearlyDistance 失败: targetYear=$targetYear, month=$month, day=$day, type=$calendarType", e)
             return -1
         }
         val nowCalendar = getCachedCalendar(now)
@@ -288,7 +298,9 @@ class CalendarCalculator @Inject constructor(
             val targetCalendar = getCachedCalendar(currentLunarYear, currentLunarMonth, day, CalendarType.LUNAR)
             val distance = nowCalendar.distance(targetCalendar)
             if (distance > 0) return distance
-        } catch (_: Exception) { }
+        } catch (e: Exception) {
+            Logger.w(TAG, "calculateLunarMonthlyDistance 失败: day=$day, month=$currentLunarMonth, year=$currentLunarYear", e)
+        }
 
         var nextLunarMonth = currentLunarMonth + 1
         var nextLunarYear = currentLunarYear
@@ -300,7 +312,8 @@ class CalendarCalculator @Inject constructor(
         return try {
             val targetCalendar = getCachedCalendar(nextLunarYear, nextLunarMonth, day, CalendarType.LUNAR)
             nowCalendar.distance(targetCalendar)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Logger.w(TAG, "calculateLunarMonthlyDistance fallback 失败: day=$day, month=$nextLunarMonth, year=$nextLunarYear", e)
             -1
         }
     }
@@ -330,7 +343,8 @@ class CalendarCalculator @Inject constructor(
         val startDate = if (calendarType == CalendarType.LUNAR) {
             try {
                 getCachedCalendar(year, month, day, CalendarType.LUNAR).date
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Logger.w(TAG, "calculateCustomDistance 失败: year=$year, month=$month, day=$day, type=$calendarType", e)
                 return -1
             }
         } else {

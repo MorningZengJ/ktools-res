@@ -23,8 +23,12 @@ import com.morningzeng.ktools.ui.view.SyncView
 import com.morningzeng.ktools.ui.view.TagHolidayListView
 import com.morningzeng.ktools.ui.view.ProfileView
 import com.morningzeng.ktools.ui.view.TagManagerView
+import com.morningzeng.ktools.ui.view.WatchlistView
 import com.morningzeng.ktools.ui.view.crop.ImageCropView
+import com.morningzeng.ktools.ui.view.watchlist.WatchlistDetailView
+import com.morningzeng.ktools.ui.view.tmdb.TmdbLoginScreen
 import com.morningzeng.ktools.utils.MoshiUtils
+import com.morningzeng.ktools.enums.MediaType
 import com.morningzeng.ktools.vm.SettingsViewModel
 
 /**
@@ -66,6 +70,7 @@ fun AppNavGraph(
         composable(Route.Sync.pattern) { SyncView() }
         composable(Route.AppShare.pattern) { AppShareView() }
         composable(Route.Settings.pattern) { SettingsView(settingsViewModel) }
+        composable(Route.Watchlist.pattern) { WatchlistView() }
 
         // === 节假日子页面 ===
         composable(Route.HolidayReport.pattern) { HolidayReportView() }
@@ -120,6 +125,25 @@ fun AppNavGraph(
         // === 个人信息页面 ===
         composable(Route.Profile.pattern) {
             ProfileView()
+        }
+
+        // === 影视清单子页面 ===
+        composable(
+            Route.WatchlistDetail.pattern,
+            arguments = listOf(
+                navArgument("tmdbId") { type = NavType.IntType },
+                navArgument("mediaType") { type = NavType.StringType }
+            )
+        ) { entry ->
+            val tmdbId = entry.arguments?.getInt("tmdbId") ?: return@composable
+            val mediaTypeStr = entry.arguments?.getString("mediaType") ?: return@composable
+            val mediaType = enumValueOf<MediaType>(mediaTypeStr)
+            WatchlistDetailView(tmdbId = tmdbId, mediaType = mediaType)
+        }
+
+        // === TMDB 登录页 ===
+        composable(Route.TmdbLogin.pattern) {
+            TmdbLoginScreen()
         }
 
         // === 裁切页面 ===

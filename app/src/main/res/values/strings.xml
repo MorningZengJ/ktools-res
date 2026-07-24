@@ -5,6 +5,7 @@
     <string name="action_save">保存</string>
     <string name="action_confirm">确定</string>
     <string name="action_cancel">取消</string>
+    <string name="action_clear">清除</string>
     <string name="action_edit">编辑</string>
     <string name="action_delete">删除</string>
     <string name="action_remove">移除</string>
@@ -797,6 +798,30 @@
     <string name="ai_provider_kimi">Kimi</string>
     <string name="ai_provider_custom">自定义</string>
 
+    <!-- TMDB Settings -->
+    <string name="settings_tmdb_api">TMDB 接口</string>
+    <string name="settings_tmdb_api_key_label">TMDB v3 API Key</string>
+    <string name="settings_tmdb_api_key_hint">请输入 TMDB API v3 Key</string>
+    <string name="settings_tmdb_token">Bearer Token</string>
+    <string name="settings_tmdb_token_hint">请输入 TMDB API v4 Bearer Token</string>
+    <string name="settings_tmdb_token_description">影视清单功能需要此令牌才能搜索和获取影视详情</string>
+    <string name="settings_tmdb_token_saved">令牌已保存</string>
+    <string name="settings_tmdb_token_cleared">令牌已清除</string>
+    <string name="tmdb_api_key_save">保存</string>
+    <string name="tmdb_api_key_clear">清除</string>
+
+    <!-- TMDB Login -->
+    <string name="tmdb_login">登录 TMDB</string>
+    <string name="tmdb_logout">退出登录</string>
+    <string name="tmdb_login_title">TMDB 登录</string>
+    <string name="tmdb_login_status_logged_in">已登录 TMDB</string>
+    <string name="tmdb_login_status_logged_out">未登录 TMDB</string>
+    <string name="tmdb_login_processing">正在登录…</string>
+    <string name="tmdb_login_failed">TMDB 登录失败</string>
+    <string name="tmdb_login_v4_permission_error">TMDB API v4 未启用：请在 themoviedb.org/settings/api 检查 API Key 权限</string>
+    <string name="tmdb_logout_confirm_title">退出登录</string>
+    <string name="tmdb_logout_confirm_message">确定要退出 TMDB 登录吗？退出后将无法搜索影视。</string>
+
     <!-- Holiday Report -->
     <string name="report_title">节假日报表</string>
     <string name="report_overview_title">概览</string>
@@ -882,4 +907,34 @@
     <!-- Content Description -->
     <string name="cd_previous_month">上个月</string>
     <string name="cd_next_month">下个月</string>
+
+    <!-- Watchlist -->
+    <string name="nav_watchlist">影视清单</string>
+    <string name="watchlist_search_hint">搜索影视…</string>
+    <string name="watchlist_tab_all">全部</string>
+    <string name="watchlist_tab_unwatched">想看</string>
+    <string name="watchlist_tab_watched">已看</string>
+    <string name="watchlist_add">添加到清单</string>
+    <string name="watchlist_remove">移除</string>
+    <string name="watchlist_mark_watched">标记已看</string>
+    <string name="watchlist_mark_unwatched">标记想看</string>
+    <string name="watchlist_detail_cast">演员</string>
+    <string name="watchlist_detail_recommendations">推荐</string>
+    <string name="watchlist_detail_seasons">季</string>
+    <string name="watchlist_detail_episodes">集</string>
+    <string name="watchlist_detail_user_notes">我的备注</string>
+    <string name="watchlist_detail_user_rating">我的评分</string>
+    <string name="watchlist_empty">清单为空，开始添加影视吧！</string>
+    <string name="watchlist_disambiguate_title">请选择</string>
+    <string name="watchlist_trending">热门推荐</string>
+    <string name="watchlist_browse">浏览</string>
+    <string name="watchlist_media_movie">电影</string>
+    <string name="watchlist_media_tv">电视剧</string>
+    <string name="watchlist_language">影视语言</string>
+    <string name="watchlist_language_zh">中文</string>
+    <string name="watchlist_language_en">English</string>
+    <string name="watchlist_already_in_list">已在清单中</string>
+    <string name="watchlist_added">已添加到清单</string>
+    <string name="watchlist_removed">已从清单移除</string>
+    <string name="watchlist_load_detail_failed">加载详情失败</string>
 </resources>

@@ -1,13 +1,14 @@
 package com.morningzeng.ktools.vm
 
 import android.app.Application
+import android.content.Context
 import android.net.Uri
-import android.util.Log
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.morningzeng.ktools.R
+import com.morningzeng.ktools.config.KeyStoreManager
 import com.morningzeng.ktools.enums.TagType
 import com.morningzeng.ktools.enums.ThemeMode
 import com.morningzeng.ktools.enums.ThemePreset
@@ -19,6 +20,7 @@ import com.morningzeng.ktools.service.DataImportService
 import com.morningzeng.ktools.service.ImportResult
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
+import com.morningzeng.ktools.utils.Logger
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -100,6 +102,15 @@ class SettingsViewModel @Inject constructor(
     private val _advanceDays = MutableStateFlow(NotificationConstants.DEFAULT_ADVANCE_DAYS)
     val advanceDays: StateFlow<Int> = _advanceDays.asStateFlow()
 
+    private val _tmdbTokenSaved = MutableStateFlow(false)
+    val isTmdbLoggedIn: StateFlow<Boolean> = _tmdbTokenSaved.asStateFlow()
+
+    private val _tmdbApiKey = MutableStateFlow("")
+    val tmdbApiKey: StateFlow<String> = _tmdbApiKey.asStateFlow()
+
+    private val _tmdbV4Token = MutableStateFlow("")
+    val tmdbV4Token: StateFlow<String> = _tmdbV4Token.asStateFlow()
+
     init {
         loadSettings()
     }
@@ -118,6 +129,9 @@ class SettingsViewModel @Inject constructor(
             _showChineseFestivals.value = preferencesRepository.getShowChineseFestivals()
             _reminderHour.value = preferencesRepository.getReminderHour()
             _advanceDays.value = preferencesRepository.getAdvanceDays()
+            _tmdbTokenSaved.value = KeyStoreManager.getTmdbToken(getApplication())?.isNotBlank() ?: false
+            _tmdbApiKey.value = KeyStoreManager.getTmdbApiKey(getApplication()) ?: ""
+            _tmdbV4Token.value = KeyStoreManager.getTmdbV4Token(getApplication()) ?: ""
         }
 
         viewModelScope.launch {
@@ -248,6 +262,87 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun saveTmdbToken(token: String) {
+        viewModelScope.launch {
+            KeyStoreManager.saveTmdbToken(getApplication(), token)
+            _tmdbTokenSaved.value = token.isNotBlank()
+        }
+    }
+
+    fun clearTmdbToken() {
+        viewModelScope.launch {
+            KeyStoreManager.deleteTmdbToken(getApplication())
+            _tmdbTokenSaved.value = false
+        }
+    }
+
+    /**
+     * 刷新 TMDB 登录状态（从 KeyStoreManager 重新读取）
+     */
+    fun refreshTmdbLoginState() {
+        viewModelScope.launch {
+            _tmdbTokenSaved.value = KeyStoreManager.getTmdbToken(getApplication())?.isNotBlank() ?: false
+        }
+    }
+
+    /**
+     * 保存 TMDB v3 API Key 到 KeyStoreManager
+     */
+    fun saveTmdbApiKey(key: String) {
+        viewModelScope.launch {
+            val trimmed = key.trim()
+            if (trimmed.isBlank()) {
+                KeyStoreManager.deleteTmdbApiKey(getApplication())
+            } else {
+                KeyStoreManager.saveTmdbApiKey(getApplication(), trimmed)
+            }
+            _tmdbApiKey.value = trimmed
+        }
+    }
+
+    /**
+     * 清除已保存的 TMDB v3 API Key
+     */
+    fun clearTmdbApiKey() {
+        viewModelScope.launch {
+            KeyStoreManager.deleteTmdbApiKey(getApplication())
+            _tmdbApiKey.value = ""
+        }
+    }
+
+    /**
+     * 保存 TMDB v4 API Read Access Token 到 KeyStoreManager
+     */
+    fun saveTmdbV4Token(token: String) {
+        viewModelScope.launch {
+            val trimmed = token.trim()
+            if (trimmed.isBlank()) {
+                KeyStoreManager.deleteTmdbV4Token(getApplication())
+            } else {
+                KeyStoreManager.saveTmdbV4Token(getApplication(), trimmed)
+            }
+            _tmdbV4Token.value = trimmed
+        }
+    }
+
+    /**
+     * 清除已保存的 TMDB v4 API Read Access Token
+     */
+    fun clearTmdbV4Token() {
+        viewModelScope.launch {
+            KeyStoreManager.deleteTmdbV4Token(getApplication())
+            _tmdbV4Token.value = ""
+        }
+    }
+
+    /**
+     * 跳转到 TMDB OAuth 登录页
+     */
+    fun login() {
+        // 由 Compose Navigation 处理跳转，此处仅作标记方法
+        // 实际导航在 SettingsView 中通过 navController.navigate(Route.TmdbLogin.pattern) 触发
+    }
+
     /**
      * 清除当天通知记录并立即重新发送
      */
@@ -267,7 +362,7 @@ class SettingsViewModel @Inject constructor(
         return try {
             tagRepository.createTag(name, type, color)
         } catch (e: Exception) {
-            Log.e(TAG, "createTag failed for '$name'", e)
+            Logger.e(TAG, "createTag failed: name=$name", e)
             null
         }
     }
@@ -284,6 +379,7 @@ class SettingsViewModel @Inject constructor(
                     ExportState.Success(filePath)
                 },
                 onFailure = { error ->
+                    Logger.e(TAG, "exportData 失败", error)
                     ExportState.Error(error.message ?: getApplication<Application>().getString(R.string.error_export_failed))
                 }
             )
@@ -302,6 +398,7 @@ class SettingsViewModel @Inject constructor(
                     ImportState.Success(importResult)
                 },
                 onFailure = { error ->
+                    Logger.e(TAG, "importData 失败: uri=$uri", error)
                     ImportState.Error(error.message ?: getApplication<Application>().getString(R.string.error_import_failed))
                 }
             )

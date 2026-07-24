@@ -93,4 +93,82 @@ object KeyStoreManager {
             }
             .toMap()
     }
+
+    // ==================== TMDB Token 管理 ====================
+
+    private const val KEY_TMDB_TOKEN = "tmdb_bearer"
+    private const val KEY_TMDB_API_KEY = "tmdb_api_key"
+    private const val KEY_TMDB_V4_TOKEN = "tmdb_v4_read_token"
+
+    /**
+     * 保存 TMDB Bearer Token（v4 access token）
+     */
+    fun saveTmdbToken(context: Context, token: String) {
+        val prefs = getAIEncryptedPreferences(context)
+        prefs.edit { putString(KEY_TMDB_TOKEN, token) }
+    }
+
+    /**
+     * 获取 TMDB Bearer Token
+     */
+    fun getTmdbToken(context: Context): String? {
+        val prefs = getAIEncryptedPreferences(context)
+        return prefs.getString(KEY_TMDB_TOKEN, null)
+    }
+
+    /**
+     * 删除 TMDB Bearer Token
+     */
+    fun deleteTmdbToken(context: Context) {
+        val prefs = getAIEncryptedPreferences(context)
+        prefs.edit { remove(KEY_TMDB_TOKEN) }
+    }
+
+    /**
+     * 保存 TMDB API Key（v3 key，用于 OAuth 登录）
+     */
+    fun saveTmdbApiKey(context: Context, key: String) {
+        val prefs = getAIEncryptedPreferences(context)
+        prefs.edit { putString(KEY_TMDB_API_KEY, key) }
+    }
+
+    /**
+     * 获取 TMDB API Key
+     */
+    fun getTmdbApiKey(context: Context): String? {
+        val prefs = getAIEncryptedPreferences(context)
+        return prefs.getString(KEY_TMDB_API_KEY, null)
+    }
+
+    /**
+     * 删除 TMDB API Key
+     */
+    fun deleteTmdbApiKey(context: Context) {
+        val prefs = getAIEncryptedPreferences(context)
+        prefs.edit { remove(KEY_TMDB_API_KEY) }
+    }
+
+    /**
+     * 保存 TMDB v4 API Read Access Token（用于 v4 auth 端点的 Bearer 认证）
+     */
+    fun saveTmdbV4Token(context: Context, token: String) {
+        val prefs = getAIEncryptedPreferences(context)
+        prefs.edit { putString(KEY_TMDB_V4_TOKEN, token) }
+    }
+
+    /**
+     * 获取 TMDB v4 API Read Access Token
+     */
+    fun getTmdbV4Token(context: Context): String? {
+        val prefs = getAIEncryptedPreferences(context)
+        return prefs.getString(KEY_TMDB_V4_TOKEN, null)
+    }
+
+    /**
+     * 删除 TMDB v4 API Read Access Token
+     */
+    fun deleteTmdbV4Token(context: Context) {
+        val prefs = getAIEncryptedPreferences(context)
+        prefs.edit { remove(KEY_TMDB_V4_TOKEN) }
+    }
 }
