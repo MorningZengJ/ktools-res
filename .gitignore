@@ -11,3 +11,5 @@ local.properties
 .codegraph/
 .kotlin/
 .claude/settings.local.json
+commonMain/
+io/
