@@ -67,19 +67,19 @@ fun DataSelectionContent(
 
     // 计数
     val selectedCount = selectedHolidays.values.count { it } +
-            if (hasConfig && configSelected.value) 1 else 0 +
-            if (hasWatchlist && watchlistSelected.value) 1 else 0 +
-            if (hasProfile && profileSelected.value) 1 else 0 +
-            if (hasSettings && settingsSelected.value) 1 else 0 +
-            if (hasCheckin && checkinSelected.value) 1 else 0 +
-            if (hasAIConfigs && aiConfigsSelected.value) 1 else 0
+            (if (hasConfig && configSelected.value) 1 else 0) +
+            (if (hasWatchlist && watchlistSelected.value) 1 else 0) +
+            (if (hasProfile && profileSelected.value) 1 else 0) +
+            (if (hasSettings && settingsSelected.value) 1 else 0) +
+            (if (hasCheckin && checkinSelected.value) 1 else 0) +
+            (if (hasAIConfigs && aiConfigsSelected.value) 1 else 0)
     val totalCount = holidays.size +
-            if (hasConfig) 1 else 0 +
-            if (hasWatchlist) 1 else 0 +
-            if (hasProfile) 1 else 0 +
-            if (hasSettings) 1 else 0 +
-            if (hasCheckin) 1 else 0 +
-            if (hasAIConfigs) 1 else 0
+            (if (hasConfig) 1 else 0) +
+            (if (hasWatchlist) 1 else 0) +
+            (if (hasProfile) 1 else 0) +
+            (if (hasSettings) 1 else 0) +
+            (if (hasCheckin) 1 else 0) +
+            (if (hasAIConfigs) 1 else 0)
 
     Column(
         modifier = Modifier

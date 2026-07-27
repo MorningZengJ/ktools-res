@@ -3,6 +3,9 @@ package com.morningzeng.ktools.ui.compose.sync
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -66,6 +69,13 @@ fun SelectAllRow(
 /**
  * 分组头组件
  *
+ * @param icon 图标
+ * @param title 标题
+ * @param selected 选中状态
+ * @param expanded 展开状态，null 表示不支持展开/折叠
+ * @param onToggle 选中切换回调
+ * @param onExpandToggle 展开/折叠切换回调
+ *
  * @author Morning Zeng
  * @since 2026-06-04
  */
@@ -74,7 +84,9 @@ fun GroupHeader(
     icon: ImageVector,
     title: String,
     selected: Boolean,
-    onToggle: () -> Unit
+    expanded: Boolean? = null,
+    onToggle: () -> Unit,
+    onExpandToggle: (() -> Unit)? = null
 ) {
     Surface(
         modifier = Modifier
@@ -107,6 +119,18 @@ fun GroupHeader(
                 checked = selected,
                 onCheckedChange = { onToggle() }
             )
+            if (expanded != null && onExpandToggle != null) {
+                IconButton(
+                    onClick = onExpandToggle,
+                    modifier = Modifier.size(Dimens.iconSm)
+                ) {
+                    Icon(
+                        imageVector = if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
     }
 }

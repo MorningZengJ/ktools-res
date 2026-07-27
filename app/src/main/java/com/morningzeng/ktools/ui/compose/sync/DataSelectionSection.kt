@@ -1,5 +1,6 @@
 package com.morningzeng.ktools.ui.compose.sync
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,7 +12,7 @@ import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
@@ -39,33 +40,42 @@ fun HolidayGroupSection(
     onToggleItem: (String, Boolean) -> Unit
 ) {
     val allSelected = holidays.all { selectedMap[it.syncId] == true }
-    val noneSelected = holidays.none { selectedMap[it.syncId] == true }
+    var expanded by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Dimens.spacingXs)
     ) {
-        // 分组头
+        // 分组头（支持折叠）
         GroupHeader(
             icon = Icons.Outlined.DateRange,
             title = stringResource(R.string.sync_group_holidays, holidays.size),
             selected = allSelected,
-            onToggle = { onToggleGroup(!allSelected) }
+            expanded = expanded,
+            onToggle = { onToggleGroup(!allSelected) },
+            onExpandToggle = { expanded = !expanded }
         )
 
-        // 节假日列表
-        holidays.forEach { holiday ->
-            val tagNames = holidayTags
-                .filter { it.holidaySyncId == holiday.syncId }
-                .flatMap { it.tagNames }
-            val isSelected = selectedMap[holiday.syncId] ?: false
+        // 节假日列表（可折叠）
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(Dimens.spacingXs)
+            ) {
+                holidays.forEach { holiday ->
+                    val tagNames = holidayTags
+                        .filter { it.holidaySyncId == holiday.syncId }
+                        .flatMap { it.tagNames }
+                    val isSelected = selectedMap[holiday.syncId] ?: false
 
-            SyncDataItem(
-                title = holiday.title,
-                subtitle = formatHolidaySubtitle(holiday, tagNames),
-                selected = isSelected,
-                onToggle = { onToggleItem(holiday.syncId, !isSelected) }
-            )
+                    SyncDataItem(
+                        title = holiday.title,
+                        subtitle = formatHolidaySubtitle(holiday, tagNames),
+                        selected = isSelected,
+                        onToggle = { onToggleItem(holiday.syncId, !isSelected) }
+                    )
+                }
+            }
         }
     }
 }
