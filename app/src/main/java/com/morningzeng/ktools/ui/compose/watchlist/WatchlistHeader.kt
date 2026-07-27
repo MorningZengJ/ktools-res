@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.WatchStatus
 import com.morningzeng.ktools.enums.WatchlistTab
+import com.morningzeng.ktools.enums.WatchlistDisplayMode
 import com.morningzeng.ktools.enums.color
 import com.morningzeng.ktools.ui.theme.Dimens
 
@@ -64,6 +65,8 @@ fun WatchlistHeader(
     onTabSelect: (WatchlistTab) -> Unit,
     totalCount: Int,
     statusCounts: Map<WatchStatus, Int>,
+    displayMode: WatchlistDisplayMode,
+    onToggleDisplayMode: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var isSearchExpanded by remember { mutableStateOf(false) }
@@ -159,13 +162,26 @@ fun WatchlistHeader(
             }
         }
 
-        // 筛选下拉选择器
-        WatchlistFilterSelector(
-            currentTab = currentTab,
-            onTabSelect = onTabSelect,
-            totalCount = totalCount,
-            statusCounts = statusCounts,
-        )
+        // 筛选下拉选择器 + 显示模式切换
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // 筛选下拉选择器（占满剩余空间）
+            WatchlistFilterSelector(
+                currentTab = currentTab,
+                onTabSelect = onTabSelect,
+                totalCount = totalCount,
+                statusCounts = statusCounts,
+                modifier = Modifier.weight(1f),
+            )
+
+            // 显示模式切换按钮
+            WatchlistDisplayModeToggle(
+                currentMode = displayMode,
+                onToggle = onToggleDisplayMode,
+            )
+        }
     }
 }
 

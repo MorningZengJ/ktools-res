@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -41,10 +45,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.WatchStatus
 import com.morningzeng.ktools.enums.WatchlistTab
+import com.morningzeng.ktools.enums.WatchlistDisplayMode
 import com.morningzeng.ktools.model.TopBarTitleData
 import com.morningzeng.ktools.model.entity.WatchlistItem
 import com.morningzeng.ktools.ui.compose.watchlist.MediaCard
 import com.morningzeng.ktools.ui.compose.watchlist.WatchlistEmptyState
+import com.morningzeng.ktools.ui.compose.watchlist.WatchlistGridCard
 import com.morningzeng.ktools.ui.compose.watchlist.WatchlistHeader
 import com.morningzeng.ktools.ui.compose.watchlist.WatchlistLoadingState
 import com.morningzeng.ktools.ui.navigation.LocalNavController
@@ -77,6 +83,7 @@ fun WatchlistView(
     val currentTab by viewModel.selectedTab.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val isInitialLoading by viewModel.isInitialLoading.collectAsState()
+    val displayMode by viewModel.displayMode.collectAsState()
 
     // 错误/成功 Snackbar
     LaunchedEffect(Unit) {
@@ -145,72 +152,143 @@ fun WatchlistView(
 
                 // 有内容（或搜索无结果）
                 else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        state = rememberLazyListState(),
-                        contentPadding = PaddingValues(
-                            start = Dimens.spacingMd,
-                            end = Dimens.spacingMd,
-                            top = Dimens.spacingSm,
-                            bottom = Dimens.spacingFabBottom,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
-                    ) {
-                        // Header（统计 + 搜索 + 筛选）
-                        item(key = "header") {
-                            WatchlistHeader(
-                                searchQuery = searchQuery,
-                                onSearchQueryChange = viewModel::setSearchQuery,
-                                onClearSearch = { viewModel.clearSearch() },
-                                currentTab = currentTab,
-                                onTabSelect = viewModel::selectTab,
-                                totalCount = totalCount,
-                                statusCounts = statusCounts,
-                            )
-                        }
-
-                        // 搜索无结果提示
-                        if (hasNoResults) {
-                            item(key = "no_results") {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(top = Dimens.spacingXl),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.watchlist_no_results),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    when (displayMode) {
+                        WatchlistDisplayMode.LIST -> {
+                            // ── 列表模式 ──
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                state = rememberLazyListState(),
+                                contentPadding = PaddingValues(
+                                    start = Dimens.spacingMd,
+                                    end = Dimens.spacingMd,
+                                    top = Dimens.spacingSm,
+                                    bottom = Dimens.spacingFabBottom,
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+                            ) {
+                                item(key = "header") {
+                                    WatchlistHeader(
+                                        searchQuery = searchQuery,
+                                        onSearchQueryChange = viewModel::setSearchQuery,
+                                        onClearSearch = { viewModel.clearSearch() },
+                                        currentTab = currentTab,
+                                        onTabSelect = viewModel::selectTab,
+                                        totalCount = totalCount,
+                                        statusCounts = statusCounts,
+                                        displayMode = displayMode,
+                                        onToggleDisplayMode = viewModel::toggleDisplayMode,
                                     )
+                                }
+
+                                if (hasNoResults) {
+                                    item(key = "no_results") {
+                                        WatchlistNoResultsHint()
+                                    }
+                                }
+
+                                itemsIndexed(
+                                    items = displayedItems,
+                                    key = { _, item -> item.id },
+                                ) { index, item ->
+                                    val shouldAnimate = index < AnimationDurations.maxListAnimationItems
+
+                                    if (shouldAnimate) {
+                                        AnimatedVisibility(
+                                            visible = true,
+                                            enter = fadeIn(
+                                                animationSpec = tween(
+                                                    durationMillis = AnimationDurations.listItemDuration,
+                                                    delayMillis = index * AnimationDurations.waterfallDelay,
+                                                ),
+                                            ) + slideInVertically(
+                                                animationSpec = tween(
+                                                    durationMillis = AnimationDurations.listItemDuration,
+                                                    delayMillis = index * AnimationDurations.waterfallDelay,
+                                                ),
+                                                initialOffsetY = { it / 2 },
+                                            ),
+                                        ) {
+                                            MediaCard(
+                                                item = item,
+                                                onClick = {
+                                                    navController.navigate(
+                                                        Route.WatchlistDetail.createRoute(
+                                                            item.tmdbId,
+                                                            item.mediaType,
+                                                        ),
+                                                    )
+                                                },
+                                                onStatusChange = { status ->
+                                                    scope.launch { viewModel.updateWatchStatus(item, status) }
+                                                },
+                                            )
+                                        }
+                                    } else {
+                                        MediaCard(
+                                            item = item,
+                                            onClick = {
+                                                navController.navigate(
+                                                    Route.WatchlistDetail.createRoute(
+                                                        item.tmdbId,
+                                                        item.mediaType,
+                                                    ),
+                                                )
+                                            },
+                                            onStatusChange = { status ->
+                                                scope.launch { viewModel.updateWatchStatus(item, status) }
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
 
-                        // 列表项（交错入场动画）
-                        itemsIndexed(
-                            items = displayedItems,
-                            key = { _, item -> item.id },
-                        ) { index, item ->
-                            val shouldAnimate = index < AnimationDurations.maxListAnimationItems
-
-                            if (shouldAnimate) {
-                                AnimatedVisibility(
-                                    visible = true,
-                                    enter = fadeIn(
-                                        animationSpec = tween(
-                                            durationMillis = AnimationDurations.listItemDuration,
-                                            delayMillis = index * AnimationDurations.waterfallDelay,
-                                        ),
-                                    ) + slideInVertically(
-                                        animationSpec = tween(
-                                            durationMillis = AnimationDurations.listItemDuration,
-                                            delayMillis = index * AnimationDurations.waterfallDelay,
-                                        ),
-                                        initialOffsetY = { it / 2 },
-                                    ),
+                        WatchlistDisplayMode.GRID -> {
+                            // ── 网格模式 ──
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(2),
+                                state = rememberLazyGridState(),
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+                                verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+                                contentPadding = PaddingValues(
+                                    start = Dimens.spacingMd,
+                                    end = Dimens.spacingMd,
+                                    top = Dimens.spacingSm,
+                                    bottom = Dimens.spacingFabBottom,
+                                ),
+                            ) {
+                                item(
+                                    key = "header",
+                                    span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) },
                                 ) {
-                                    MediaCard(
+                                    WatchlistHeader(
+                                        searchQuery = searchQuery,
+                                        onSearchQueryChange = viewModel::setSearchQuery,
+                                        onClearSearch = { viewModel.clearSearch() },
+                                        currentTab = currentTab,
+                                        onTabSelect = viewModel::selectTab,
+                                        totalCount = totalCount,
+                                        statusCounts = statusCounts,
+                                        displayMode = displayMode,
+                                        onToggleDisplayMode = viewModel::toggleDisplayMode,
+                                    )
+                                }
+
+                                if (hasNoResults) {
+                                    item(
+                                        key = "no_results",
+                                        span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) },
+                                    ) {
+                                        WatchlistNoResultsHint()
+                                    }
+                                }
+
+                                items(
+                                    items = displayedItems,
+                                    key = { it.id },
+                                ) { item ->
+                                    WatchlistGridCard(
                                         item = item,
                                         onClick = {
                                             navController.navigate(
@@ -225,21 +303,6 @@ fun WatchlistView(
                                         },
                                     )
                                 }
-                            } else {
-                                MediaCard(
-                                    item = item,
-                                    onClick = {
-                                        navController.navigate(
-                                            Route.WatchlistDetail.createRoute(
-                                                item.tmdbId,
-                                                item.mediaType,
-                                            ),
-                                        )
-                                    },
-                                    onStatusChange = { status ->
-                                        scope.launch { viewModel.updateWatchStatus(item, status) }
-                                    },
-                                )
                             }
                         }
                     }
@@ -283,6 +346,26 @@ fun WatchlistView(
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
+
+// ═══════════════════════════════════════════
+//  搜索无结果提示
+// ═══════════════════════════════════════════
+
+@Composable
+private fun WatchlistNoResultsHint() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(top = Dimens.spacingXl),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.watchlist_no_results),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

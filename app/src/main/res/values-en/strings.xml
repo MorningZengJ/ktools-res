@@ -953,4 +953,7 @@
     <string name="watchlist_empty_title">Your Cinephile Journal</string>
     <string name="watchlist_discover">Discover Films</string>
     <string name="watchlist_no_results">No matching titles found</string>
+    <string name="watchlist_display_mode_list">List view</string>
+    <string name="watchlist_display_mode_grid">Grid view</string>
+    <string name="watchlist_toggle_display_mode">Toggle display mode</string>
 </resources>

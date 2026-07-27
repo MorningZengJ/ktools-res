@@ -74,6 +74,7 @@ object Constants {
         val lastNotificationDateKey = stringPreferencesKey("last_notification_date")
         val reminderHourKey = intPreferencesKey("reminder_hour")
         val advanceDaysKey = intPreferencesKey("advance_days")
+        val watchlistDisplayModeKey = stringPreferencesKey("watchlist_display_mode")
     }
 
     object Sync {

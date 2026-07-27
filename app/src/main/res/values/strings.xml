@@ -991,4 +991,7 @@
     <string name="watchlist_empty_title">你的观影手记</string>
     <string name="watchlist_discover">发现影视</string>
     <string name="watchlist_no_results">没有找到匹配的影视</string>
+    <string name="watchlist_display_mode_list">列表模式</string>
+    <string name="watchlist_display_mode_grid">网格模式</string>
+    <string name="watchlist_toggle_display_mode">切换显示模式</string>
 </resources>

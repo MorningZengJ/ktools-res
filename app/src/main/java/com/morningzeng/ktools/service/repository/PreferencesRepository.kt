@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.morningzeng.ktools.enums.ThemeMode
 import com.morningzeng.ktools.enums.ThemePreset
+import com.morningzeng.ktools.enums.WatchlistDisplayMode
 import com.morningzeng.ktools.model.dto.JustMySocksConfigDTO
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.ProfileData
@@ -269,6 +270,51 @@ class PreferencesRepository @Inject constructor(
             preferences[Constants.JustMySocks.hostKey] = host
             preferences[Constants.JustMySocks.serviceKey] = serviceId
             preferences[Constants.JustMySocks.idKey] = subscriptionId
+        }
+    }
+
+    // ==================== 影视清单显示模式 ====================
+
+    /**
+     * 获取影视清单显示模式
+     */
+    suspend fun getWatchlistDisplayMode(): WatchlistDisplayMode {
+        return try {
+            val modeName = readNullable(Constants.Settings.watchlistDisplayModeKey)
+            if (modeName != null) {
+                WatchlistDisplayMode.valueOf(modeName)
+            } else {
+                WatchlistDisplayMode.LIST
+            }
+        } catch (e: Exception) {
+            WatchlistDisplayMode.LIST
+        }
+    }
+
+    /**
+     * 设置影视清单显示模式
+     */
+    suspend fun setWatchlistDisplayMode(mode: WatchlistDisplayMode) {
+        dataStore.edit { preferences ->
+            preferences[Constants.Settings.watchlistDisplayModeKey] = mode.name
+        }
+    }
+
+    /**
+     * 影视清单显示模式 Flow
+     */
+    fun watchlistDisplayModeFlow(): Flow<WatchlistDisplayMode> {
+        return dataStore.data.map { preferences ->
+            try {
+                val modeName = preferences[Constants.Settings.watchlistDisplayModeKey]
+                if (modeName != null) {
+                    WatchlistDisplayMode.valueOf(modeName)
+                } else {
+                    WatchlistDisplayMode.LIST
+                }
+            } catch (e: Exception) {
+                WatchlistDisplayMode.LIST
+            }
         }
     }
 

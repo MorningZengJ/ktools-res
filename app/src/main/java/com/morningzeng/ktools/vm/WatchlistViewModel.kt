@@ -9,6 +9,7 @@ import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.MediaType
 import com.morningzeng.ktools.enums.WatchStatus
 import com.morningzeng.ktools.enums.WatchlistTab
+import com.morningzeng.ktools.enums.WatchlistDisplayMode
 import com.morningzeng.ktools.model.Constants
 import app.moviebase.tmdb.model.TmdbConfiguration
 import app.moviebase.tmdb.model.TmdbGenresResponse
@@ -83,6 +84,9 @@ class WatchlistViewModel @Inject constructor(
         .map { list -> list.map { "${it.tmdbId}_${it.mediaType.name}" }.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
+    private val _displayMode = MutableStateFlow(WatchlistDisplayMode.LIST)
+    val displayMode: StateFlow<WatchlistDisplayMode> = _displayMode.asStateFlow()
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
@@ -150,6 +154,7 @@ class WatchlistViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             _currentLanguage.value = watchlistRepository.currentLanguage()
+            _displayMode.value = preferencesRepository.getWatchlistDisplayMode()
             loadTrending()
             loadGenres()
             loadConfiguration()
@@ -167,6 +172,24 @@ class WatchlistViewModel @Inject constructor(
     }
 
     // ──────────── Actions ────────────
+
+    fun toggleDisplayMode() {
+        val newMode = when (_displayMode.value) {
+            WatchlistDisplayMode.LIST -> WatchlistDisplayMode.GRID
+            WatchlistDisplayMode.GRID -> WatchlistDisplayMode.LIST
+        }
+        _displayMode.value = newMode
+        viewModelScope.launch {
+            preferencesRepository.setWatchlistDisplayMode(newMode)
+        }
+    }
+
+    fun setDisplayMode(mode: WatchlistDisplayMode) {
+        _displayMode.value = mode
+        viewModelScope.launch {
+            preferencesRepository.setWatchlistDisplayMode(mode)
+        }
+    }
 
     fun setSearchQuery(query: String) {
         _searchQuery.value = query
