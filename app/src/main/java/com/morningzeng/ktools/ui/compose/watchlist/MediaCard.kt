@@ -59,9 +59,7 @@ fun MediaCard(
                     .clip(RoundedCornerShape(Dimens.radiusMd))
             ) {
                 AsyncImage(
-                    model = item.posterPath?.let {
-                        "https://image.tmdb.org/t/p/w185$it"
-                    },
+                    model = TmdbImageUrl.posterList(item.posterPath),
                     contentDescription = item.title,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,

@@ -57,8 +57,8 @@ class WatchlistRepository @Inject constructor(
 
     // ──────────── TMDB API ────────────
 
-    suspend fun searchMulti(query: String, language: String): OperationResult<TmdbMultiPageResult> =
-        safeApiCall("searchMulti") { tmdb3.search.findMulti(query = query, page = 1, language = language) }
+    suspend fun searchMulti(query: String, language: String, page: Int = 1): OperationResult<TmdbMultiPageResult> =
+        safeApiCall("searchMulti") { tmdb3.search.findMulti(query = query, page = page, language = language) }
 
     suspend fun getMovieDetail(movieId: Int, language: String): OperationResult<TmdbMovieDetail> =
         safeApiCall("getMovieDetail") {
@@ -92,19 +92,19 @@ class WatchlistRepository @Inject constructor(
     suspend fun getPerson(personId: Int, language: String): OperationResult<TmdbPersonDetail> =
         safeApiCall("getPerson") { tmdb3.people.getDetails(personId = personId, language = language) }
 
-    suspend fun getTrending(language: String): OperationResult<TmdbMultiPageResult> = safeApiCall("getTrending") {
+    suspend fun getTrending(language: String, page: Int = 1): OperationResult<TmdbMultiPageResult> = safeApiCall("getTrending") {
         val movies = tmdb3.trending.getTrendingMovies(
             timeWindow = TmdbTimeWindow.WEEK,
-            page = 1,
+            page = page,
             language = language
         )
         val shows = tmdb3.trending.getTrendingShows(
             timeWindow = TmdbTimeWindow.WEEK,
-            page = 1,
+            page = page,
             language = language
         )
         TmdbMultiPageResult(
-            page = 1,
+            page = page,
             results = (movies.results + shows.results).distinctBy { it.id },
             totalResults = movies.totalResults + shows.totalResults,
             totalPages = maxOf(movies.totalPages, shows.totalPages)
@@ -115,6 +115,7 @@ class WatchlistRepository @Inject constructor(
         language: String,
         sortBy: String = "popularity.desc",
         withGenres: String? = null,
+        page: Int = 1,
     ): OperationResult<TmdbPageResult<out TmdbMediaListItem>> {
         val parts = sortBy.split(".", limit = 2)
         val sortField = parts.getOrNull(0) ?: "popularity"
@@ -137,13 +138,14 @@ class WatchlistRepository @Inject constructor(
                 TmdbDiscoverFilter(items = genreString.split(","))
             }
         )
-        return safeApiCall("discoverMovies") { tmdb3.discover.discoverMovie(page = 1, language = language, discover = discover) }
+        return safeApiCall("discoverMovies") { tmdb3.discover.discoverMovie(page = page, language = language, discover = discover) }
     }
 
     suspend fun discoverTv(
         language: String,
         sortBy: String = "popularity.desc",
         withGenres: String? = null,
+        page: Int = 1,
     ): OperationResult<TmdbPageResult<out TmdbMediaListItem>> {
         val parts = sortBy.split(".", limit = 2)
         val sortField = parts.getOrNull(0) ?: "popularity"
@@ -164,7 +166,7 @@ class WatchlistRepository @Inject constructor(
                 TmdbDiscoverFilter(items = genreString.split(","))
             }
         )
-        return safeApiCall("discoverTv") { tmdb3.discover.discoverShow(page = 1, language = language, discover = discover) }
+        return safeApiCall("discoverTv") { tmdb3.discover.discoverShow(page = page, language = language, discover = discover) }
     }
 
     suspend fun getMovieGenres(language: String): OperationResult<TmdbGenresResponse> =

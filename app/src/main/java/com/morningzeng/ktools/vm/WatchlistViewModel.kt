@@ -1,7 +1,6 @@
 package com.morningzeng.ktools.vm
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -13,6 +12,9 @@ import com.morningzeng.ktools.model.Constants
 import app.moviebase.tmdb.model.TmdbConfiguration
 import app.moviebase.tmdb.model.TmdbGenresResponse
 import app.moviebase.tmdb.model.TmdbMediaListItem
+import app.moviebase.tmdb.model.TmdbMovie
+import app.moviebase.tmdb.model.TmdbSearchableListItem
+import app.moviebase.tmdb.model.TmdbShow
 import app.moviebase.tmdb.model.TmdbMovieDetail
 import app.moviebase.tmdb.model.TmdbMultiPageResult
 import app.moviebase.tmdb.model.TmdbPageResult
@@ -20,6 +22,7 @@ import app.moviebase.tmdb.model.TmdbPersonDetail
 import app.moviebase.tmdb.model.TmdbSeasonDetail
 import app.moviebase.tmdb.model.TmdbShowDetail
 import com.morningzeng.ktools.model.entity.WatchlistItem
+import com.morningzeng.ktools.model.seal.GridState
 import com.morningzeng.ktools.model.seal.OperationResult
 import com.morningzeng.ktools.model.seal.UiMessage
 import com.morningzeng.ktools.service.repository.PreferencesRepository
@@ -48,10 +51,9 @@ import javax.inject.Inject
 @OptIn(FlowPreview::class)
 @HiltViewModel
 class WatchlistViewModel @Inject constructor(
-    application: Application,
     private val watchlistRepository: WatchlistRepository,
     private val preferencesRepository: PreferencesRepository,
-) : AndroidViewModel(application) {
+) : ViewModel() {
 
     companion object {
         private const val TAG = "WatchlistVM"
@@ -86,14 +88,16 @@ class WatchlistViewModel @Inject constructor(
     private val _addSheetSearchQuery = MutableStateFlow("")
     val addSheetSearchQuery: StateFlow<String> = _addSheetSearchQuery.asStateFlow()
 
-    private val _addSheetSearchResults = MutableStateFlow<OperationResult<TmdbMultiPageResult>>(OperationResult.Loading)
-    val addSheetSearchResults: StateFlow<OperationResult<TmdbMultiPageResult>> = _addSheetSearchResults.asStateFlow()
+    private val _addSheetSearchState = MutableStateFlow(GridState<TmdbSearchableListItem>())
+    val addSheetSearchState: StateFlow<GridState<TmdbSearchableListItem>> = _addSheetSearchState.asStateFlow()
 
-    private val _trending = MutableStateFlow<OperationResult<TmdbMultiPageResult>>(OperationResult.Loading)
-    val trending: StateFlow<OperationResult<TmdbMultiPageResult>> = _trending.asStateFlow()
+    private val _trendingState = MutableStateFlow(GridState<TmdbSearchableListItem>())
+    val trendingState: StateFlow<GridState<TmdbSearchableListItem>> = _trendingState.asStateFlow()
 
-    private val _browseResults = MutableStateFlow<OperationResult<TmdbPageResult<out TmdbMediaListItem>>>(OperationResult.Loading)
-    val browseResults: StateFlow<OperationResult<TmdbPageResult<out TmdbMediaListItem>>> = _browseResults.asStateFlow()
+    private val _browseState = MutableStateFlow(GridState<TmdbMediaListItem>())
+    val browseState: StateFlow<GridState<TmdbMediaListItem>> = _browseState.asStateFlow()
+
+    private val _browseMediaType = MutableStateFlow(MediaType.MOVIE)
 
     private val _movieGenres = MutableStateFlow<OperationResult<TmdbGenresResponse>>(OperationResult.Loading)
     val movieGenres: StateFlow<OperationResult<TmdbGenresResponse>> = _movieGenres.asStateFlow()
@@ -123,6 +127,11 @@ class WatchlistViewModel @Inject constructor(
 
     // ──────────── UI State ────────────
 
+    /** 页面级加载中（初始加载、刷新等场景） */
+    private val _isInitialLoading = MutableStateFlow(true)
+    val isInitialLoading: StateFlow<Boolean> = _isInitialLoading.asStateFlow()
+
+    /** 操作级加载中（添加、删除、修改时的按钮等待） */
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
@@ -141,27 +150,15 @@ class WatchlistViewModel @Inject constructor(
             loadGenres()
             loadConfiguration()
         }
+        setupSearch(_searchQuery, _searchResults)
+        setupAddSheetSearch()
+        // 监听 watchlist 数据到达后关闭初始加载状态
         viewModelScope.launch {
-            _searchQuery
-                .debounce(SEARCH_DEBOUNCE_MS)
-                .filter { it.length >= 2 }
-                .collect { query ->
-                    _searchResults.value = OperationResult.Loading
-                    val language = _currentLanguage.value
-                    val result = watchlistRepository.searchMulti(query, language)
-                    _searchResults.value = result
+            watchlist.collect { items ->
+                if (_isInitialLoading.value) {
+                    _isInitialLoading.value = false
                 }
-        }
-        viewModelScope.launch {
-            _addSheetSearchQuery
-                .debounce(SEARCH_DEBOUNCE_MS)
-                .filter { it.length >= 2 }
-                .collect { query ->
-                    _addSheetSearchResults.value = OperationResult.Loading
-                    val language = _currentLanguage.value
-                    val result = watchlistRepository.searchMulti(query, language)
-                    _addSheetSearchResults.value = result
-                }
+            }
         }
     }
 
@@ -177,7 +174,7 @@ class WatchlistViewModel @Inject constructor(
 
     fun resetAddSheetState() {
         _addSheetSearchQuery.value = ""
-        _addSheetSearchResults.value = OperationResult.Loading
+        _addSheetSearchState.value = GridState<TmdbSearchableListItem>()
     }
 
     fun searchForAddSheet(query: String) {
@@ -277,6 +274,17 @@ class WatchlistViewModel @Inject constructor(
         _success.emit(UiMessage.Raw("Removed from watchlist"))
     }
 
+    /**
+     * 根据 tmdbId 和 mediaType 从清单移除条目。
+     * 如果条目不存在则静默返回。
+     */
+    suspend fun removeFromWatchlist(tmdbId: Int, mediaType: MediaType) {
+        val item = watchlistRepository.getWatchlistItem(tmdbId, mediaType).first()
+        if (item != null) {
+            removeFromWatchlist(item)
+        }
+    }
+
     suspend fun toggleWatched(item: WatchlistItem) {
         val updated = item.copy(
             watched = !item.watched,
@@ -348,34 +356,203 @@ class WatchlistViewModel @Inject constructor(
 
     fun loadTrending() {
         viewModelScope.launch {
-            _trending.value = OperationResult.Loading
+            _trendingState.value = GridState<TmdbSearchableListItem>(isLoading = true)
             val language = _currentLanguage.value
-            _trending.value = watchlistRepository.getTrending(language)
-            if (_trending.value is OperationResult.Error) {
-                Logger.w(TAG, "loadTrending 失败: language=$language")
+            val result = watchlistRepository.getTrending(language)
+            result.onSuccess { data ->
+                _trendingState.value = GridState<TmdbSearchableListItem>(
+                    items = data.results.filter { it is TmdbMovie || it is TmdbShow },
+                    currentPage = 1,
+                    totalPages = data.totalPages,
+                )
+            }.onError { msg ->
+                _trendingState.value = GridState<TmdbSearchableListItem>(error = msg)
             }
         }
     }
 
     fun discoverMovies(sortBy: String = "popularity.desc", withGenres: String? = null) {
+        _browseMediaType.value = MediaType.MOVIE
         viewModelScope.launch {
-            _browseResults.value = OperationResult.Loading
+            _browseState.value = GridState<TmdbMediaListItem>(isLoading = true)
             val language = _currentLanguage.value
-            _browseResults.value = watchlistRepository.discoverMovies(language, sortBy, withGenres)
-            if (_browseResults.value is OperationResult.Error) {
-                Logger.w(TAG, "discoverMovies 失败: language=$language, sortBy=$sortBy, genres=$withGenres")
+            val result = watchlistRepository.discoverMovies(language, sortBy, withGenres, page = 1)
+            result.onSuccess { data ->
+                @Suppress("UNCHECKED_CAST")
+                val typedResult = data as TmdbPageResult<TmdbMediaListItem>
+                _browseState.value = GridState<TmdbMediaListItem>(
+                    items = typedResult.results,
+                    currentPage = 1,
+                    totalPages = typedResult.totalPages,
+                )
+            }.onError { msg ->
+                _browseState.value = GridState<TmdbMediaListItem>(error = msg)
             }
         }
     }
 
     fun discoverTv(sortBy: String = "popularity.desc", withGenres: String? = null) {
+        _browseMediaType.value = MediaType.TV
         viewModelScope.launch {
-            _browseResults.value = OperationResult.Loading
+            _browseState.value = GridState<TmdbMediaListItem>(isLoading = true)
             val language = _currentLanguage.value
-            _browseResults.value = watchlistRepository.discoverTv(language, sortBy, withGenres)
-            if (_browseResults.value is OperationResult.Error) {
-                Logger.w(TAG, "discoverTv 失败: language=$language, sortBy=$sortBy, genres=$withGenres")
+            val result = watchlistRepository.discoverTv(language, sortBy, withGenres, page = 1)
+            result.onSuccess { data ->
+                @Suppress("UNCHECKED_CAST")
+                val typedResult = data as TmdbPageResult<TmdbMediaListItem>
+                _browseState.value = GridState<TmdbMediaListItem>(
+                    items = typedResult.results,
+                    currentPage = 1,
+                    totalPages = typedResult.totalPages,
+                )
+            }.onError { msg ->
+                _browseState.value = GridState<TmdbMediaListItem>(error = msg)
             }
+        }
+    }
+
+    /**
+     * 添加页面搜索结果搜索管道：监听输入变化 → 重置 GridState → 请求第 1 页。
+     */
+    private fun setupAddSheetSearch() {
+        viewModelScope.launch {
+            _addSheetSearchQuery
+                .debounce(SEARCH_DEBOUNCE_MS)
+                .collect { query ->
+                    if (query.length < 2) {
+                        _addSheetSearchState.value = GridState<TmdbSearchableListItem>()
+                        return@collect
+                    }
+                    _addSheetSearchState.value = GridState<TmdbSearchableListItem>(isLoading = true)
+                    val language = _currentLanguage.value
+                    val result = watchlistRepository.searchMulti(query, language, page = 1)
+                    result.onSuccess { data ->
+                        _addSheetSearchState.value = GridState<TmdbSearchableListItem>(
+                            items = data.results.filter { it is TmdbMovie || it is TmdbShow },
+                            currentPage = 1,
+                            totalPages = data.totalPages,
+                        )
+                    }.onError { msg ->
+                        _addSheetSearchState.value = GridState<TmdbSearchableListItem>(error = msg)
+                    }
+                }
+        }
+    }
+
+    fun loadMoreSearchResults() {
+        val state = _addSheetSearchState.value
+        val query = _addSheetSearchQuery.value
+        if (state.isLoadingMore || !state.hasMore || query.length < 2) return
+        viewModelScope.launch {
+            _addSheetSearchState.value = GridState(
+                items = state.items,
+                currentPage = state.currentPage,
+                totalPages = state.totalPages,
+                isLoadingMore = true,
+            )
+            val language = _currentLanguage.value
+            val nextPage = state.currentPage + 1
+            val result = watchlistRepository.searchMulti(query, language, page = nextPage)
+            result.onSuccess { data ->
+                val valid = data.results.filter { it is TmdbMovie || it is TmdbShow }
+                _addSheetSearchState.value = GridState<TmdbSearchableListItem>(
+                    items = (state.items + valid).distinctBy { it.id },
+                    currentPage = nextPage,
+                    totalPages = data.totalPages,
+                )
+            }.onError { msg ->
+                _addSheetSearchState.value = GridState(
+                    items = state.items,
+                    currentPage = state.currentPage,
+                    totalPages = state.totalPages,
+                    error = msg,
+                )
+            }
+        }
+    }
+
+    fun loadMoreTrending() {
+        val state = _trendingState.value
+        if (state.isLoadingMore || !state.hasMore) return
+        viewModelScope.launch {
+            _trendingState.value = GridState(
+                items = state.items,
+                currentPage = state.currentPage,
+                totalPages = state.totalPages,
+                isLoadingMore = true,
+            )
+            val language = _currentLanguage.value
+            val nextPage = state.currentPage + 1
+            val result = watchlistRepository.getTrending(language, page = nextPage)
+            result.onSuccess { data ->
+                val valid = data.results.filter { it is TmdbMovie || it is TmdbShow }
+                _trendingState.value = GridState<TmdbSearchableListItem>(
+                    items = (state.items + valid).distinctBy { it.id },
+                    currentPage = nextPage,
+                    totalPages = data.totalPages,
+                )
+            }.onError { msg ->
+                _trendingState.value = GridState(
+                    items = state.items,
+                    currentPage = state.currentPage,
+                    totalPages = state.totalPages,
+                    error = msg,
+                )
+            }
+        }
+    }
+
+    fun loadMoreBrowseResults() {
+        val state = _browseState.value
+        if (state.isLoadingMore || !state.hasMore) return
+        viewModelScope.launch {
+            _browseState.value = GridState(
+                items = state.items,
+                currentPage = state.currentPage,
+                totalPages = state.totalPages,
+                isLoadingMore = true,
+            )
+            val language = _currentLanguage.value
+            val nextPage = state.currentPage + 1
+            val result = when (_browseMediaType.value) {
+                MediaType.MOVIE -> watchlistRepository.discoverMovies(language, page = nextPage)
+                MediaType.TV -> watchlistRepository.discoverTv(language, page = nextPage)
+            }
+            result.onSuccess { data ->
+                @Suppress("UNCHECKED_CAST")
+                val typedResult = data as TmdbPageResult<TmdbMediaListItem>
+                _browseState.value = GridState<TmdbMediaListItem>(
+                    items = (state.items + typedResult.results).distinctBy { it.id },
+                    currentPage = nextPage,
+                    totalPages = typedResult.totalPages,
+                )
+            }.onError { msg ->
+                _browseState.value = GridState(
+                    items = state.items,
+                    currentPage = state.currentPage,
+                    totalPages = state.totalPages,
+                    error = msg,
+                )
+            }
+        }
+    }
+
+    /**
+     * 建立防抖搜索管道：监听 source，防抖 400ms 后执行搜索并写入 target。
+     * 与 [setupSearch] 配合消除重复搜索逻辑。
+     */
+    private fun setupSearch(
+        source: MutableStateFlow<String>,
+        target: MutableStateFlow<OperationResult<TmdbMultiPageResult>>,
+    ) {
+        viewModelScope.launch {
+            source
+                .debounce(SEARCH_DEBOUNCE_MS)
+                .filter { it.length >= 2 }
+                .collect { query ->
+                    target.value = OperationResult.Loading
+                    target.value = watchlistRepository.searchMulti(query, _currentLanguage.value)
+                }
         }
     }
 

@@ -899,4 +899,6 @@
     <string name="watchlist_added">Added to watchlist</string>
     <string name="watchlist_removed">Removed from watchlist</string>
     <string name="watchlist_load_detail_failed">Failed to load details</string>
+    <string name="watchlist_detail_expand">More</string>
+    <string name="watchlist_detail_collapse">Less</string>
 </resources>

@@ -937,4 +937,6 @@
     <string name="watchlist_added">已添加到清单</string>
     <string name="watchlist_removed">已从清单移除</string>
     <string name="watchlist_load_detail_failed">加载详情失败</string>
+    <string name="watchlist_detail_expand">展开</string>
+    <string name="watchlist_detail_collapse">收起</string>
 </resources>

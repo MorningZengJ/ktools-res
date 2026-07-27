@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -80,6 +81,7 @@ fun WatchlistView(
     val searchResults by viewModel.searchResults.collectAsState()
     val currentTab by viewModel.selectedTab.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    val isInitialLoading by viewModel.isInitialLoading.collectAsState()
     var showAddSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -162,7 +164,14 @@ fun WatchlistView(
             }
 
             // 列表内容
-            if (watchlist.isEmpty()) {
+            if (isInitialLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else if (watchlist.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,

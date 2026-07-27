@@ -1,20 +1,13 @@
 package com.morningzeng.ktools.ui.view.watchlist
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,28 +31,31 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.MediaType
-import app.moviebase.tmdb.model.TmdbCast
 import app.moviebase.tmdb.model.TmdbEpisode
 import app.moviebase.tmdb.model.TmdbMovieDetail
 import app.moviebase.tmdb.model.TmdbSeasonDetail
 import app.moviebase.tmdb.model.TmdbShowDetail
 import com.morningzeng.ktools.model.entity.WatchlistItem
 import com.morningzeng.ktools.model.seal.OperationResult
-import com.morningzeng.ktools.ui.compose.watchlist.CastMemberItem
+import com.morningzeng.ktools.ui.compose.watchlist.CastSection
+import com.morningzeng.ktools.ui.compose.watchlist.HeroBackdrop
 import com.morningzeng.ktools.ui.compose.watchlist.MediaCard
+import com.morningzeng.ktools.ui.compose.watchlist.MediaInfoHeader
 import com.morningzeng.ktools.ui.compose.watchlist.MediaPoster
+import com.morningzeng.ktools.ui.compose.watchlist.OverviewSection
+import com.morningzeng.ktools.ui.compose.watchlist.RecommendationsSection
+import com.morningzeng.ktools.ui.compose.watchlist.TmdbImageUrl
 import com.morningzeng.ktools.ui.compose.watchlist.VoteBadge
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.navigation.Route
@@ -90,6 +86,7 @@ fun WatchlistDetailView(
                 is OperationResult.Success -> {
                     val detail = result.data
                     MovieDetailContent(
+                        tmdbId = tmdbId,
                         detail = detail,
                         viewModel = viewModel,
                         onBack = { navController.popBackStack() },
@@ -113,6 +110,7 @@ fun WatchlistDetailView(
                 is OperationResult.Success -> {
                     val detail = result.data
                     TvDetailContent(
+                        tmdbId = tmdbId,
                         detail = detail,
                         viewModel = viewModel,
                         onBack = { navController.popBackStack() },
@@ -135,11 +133,13 @@ fun WatchlistDetailView(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MovieDetailContent(
+    tmdbId: Int,
     detail: TmdbMovieDetail,
     viewModel: WatchlistViewModel,
     onBack: () -> Unit,
     navController: androidx.navigation.NavHostController,
 ) {
+    val scope = rememberCoroutineScope()
     Scaffold(
         topBar = {
             TopAppBar(
@@ -150,7 +150,12 @@ fun MovieDetailContent(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { /* TODO: remove */ }) {
+                    IconButton(onClick = {
+                        scope.launch {
+                            viewModel.removeFromWatchlist(tmdbId, MediaType.MOVIE)
+                            navController.popBackStack()
+                        }
+                    }) {
                         Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.watchlist_remove))
                     }
                 },
@@ -163,110 +168,42 @@ fun MovieDetailContent(
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState()),
         ) {
-            // Hero backdrop
-            detail.backdropPath?.let { path ->
-                MediaPoster(
-                    model = "https://image.tmdb.org/t/p/w780$path",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp),
-                    contentScale = ContentScale.Crop,
-                )
-            }
+            HeroBackdrop(backdropPath = detail.backdropPath)
 
-            // Poster + Title + Meta
-            Row(modifier = Modifier.padding(Dimens.spacingMd)) {
-                MediaPoster(
-                    model = detail.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" },
-                    modifier = Modifier.size(width = 120.dp, height = 180.dp),
-                )
-                Column(modifier = Modifier.padding(start = Dimens.spacingMd)) {
-                    Text(
-                        text = detail.title ?: "",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Light,
-                    )
-                    detail.originalTitle?.let {
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(Dimens.spacingSm))
-                    detail.releaseDate?.year?.let { year ->
-                        Text(text = year.toString(), style = MaterialTheme.typography.bodySmall)
-                    }
+            MediaInfoHeader(
+                posterPath = detail.posterPath,
+                title = detail.title ?: "",
+                originalTitle = detail.originalTitle,
+                year = detail.releaseDate?.year?.toString(),
+                subtitleRow = {
                     detail.runtime?.let { runtime ->
                         Text(text = "$runtime min", style = MaterialTheme.typography.bodySmall)
                     }
-                    VoteBadge(voteAverage = detail.voteAverage)
-                }
-            }
+                },
+                voteAverage = detail.voteAverage,
+            )
 
-            // Synopsis
-            detail.overview?.let { overview ->
-                var expanded by remember { mutableStateOf(false) }
-                Text(
-                    text = overview,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = if (expanded) Int.MAX_VALUE else 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = Dimens.spacingMd),
-                )
-                TextButton(onClick = { expanded = !expanded }) {
-                    Text(text = if (expanded) "收起" else "展开")
-                }
-            }
+            OverviewSection(overview = detail.overview)
 
-            // Cast
-            detail.credits?.cast?.take(10)?.let { castList ->
-                Text(
-                    text = stringResource(R.string.watchlist_detail_cast),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(Dimens.spacingMd),
-                )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
-                    contentPadding = PaddingValues(horizontal = Dimens.spacingMd),
-                ) {
-                    items(castList) { cast ->
-                        CastMemberItem(cast = cast) {
-                            viewModel.loadPerson(cast.id)
-                        }
-                    }
-                }
-            }
+            CastSection(
+                cast = detail.credits?.cast,
+                onPersonClick = { personId -> viewModel.loadPerson(personId) },
+            )
 
-            // Recommendations
-            detail.recommendations?.results?.take(10)?.let { recList ->
-                Text(
-                    text = stringResource(R.string.watchlist_detail_recommendations),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(Dimens.spacingMd),
-                )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
-                    contentPadding = PaddingValues(horizontal = Dimens.spacingMd),
-                ) {
-                    items(recList) { rec ->
-                        MediaCard(
-                            item = WatchlistItem(
-                                tmdbId = rec.id,
-                                mediaType = MediaType.MOVIE,
-                                title = rec.title ?: "",
-                                posterPath = rec.posterPath,
-                                releaseDate = rec.releaseDate?.toString(),
-                                voteAverage = rec.voteAverage,
-                            ),
-                            onClick = {
-                                val route = Route.WatchlistDetail.createRoute(rec.id, MediaType.MOVIE)
-                                navController.navigate(route)
-                            },
-                        )
-                    }
-                }
-            }
+            RecommendationsSection(
+                recommendations = detail.recommendations?.results,
+                mediaType = MediaType.MOVIE,
+                toWatchlistItem = { rec ->
+                    WatchlistItem(
+                        tmdbId = rec.id,
+                        mediaType = MediaType.MOVIE,
+                        title = rec.title ?: "",
+                        posterPath = rec.posterPath,
+                        releaseDate = rec.releaseDate?.toString(),
+                        voteAverage = rec.voteAverage,
+                    )
+                },
+            )
         }
     }
 }
@@ -274,11 +211,13 @@ fun MovieDetailContent(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TvDetailContent(
+    tmdbId: Int,
     detail: TmdbShowDetail,
     viewModel: WatchlistViewModel,
     onBack: () -> Unit,
     navController: androidx.navigation.NavHostController,
 ) {
+    val scope = rememberCoroutineScope()
     var expandedSeason by remember { mutableStateOf<Int?>(null) }
 
     Scaffold(
@@ -291,7 +230,12 @@ fun TvDetailContent(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { /* TODO: remove */ }) {
+                    IconButton(onClick = {
+                        scope.launch {
+                            viewModel.removeFromWatchlist(tmdbId, MediaType.TV)
+                            navController.popBackStack()
+                        }
+                    }) {
                         Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.watchlist_remove))
                     }
                 },
@@ -304,64 +248,25 @@ fun TvDetailContent(
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState()),
         ) {
-            // Hero backdrop
-            detail.backdropPath?.let { path ->
-                MediaPoster(
-                    model = "https://image.tmdb.org/t/p/w780$path",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp),
-                    contentScale = ContentScale.Crop,
-                )
-            }
+            HeroBackdrop(backdropPath = detail.backdropPath)
 
-            // Poster + Title + Meta
-            Row(modifier = Modifier.padding(Dimens.spacingMd)) {
-                MediaPoster(
-                    model = detail.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" },
-                    modifier = Modifier.size(width = 120.dp, height = 180.dp),
-                )
-                Column(modifier = Modifier.padding(start = Dimens.spacingMd)) {
-                    Text(
-                        text = detail.name ?: "",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Light,
-                    )
-                    detail.originalName?.let {
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(Dimens.spacingSm))
-                    detail.firstAirDate?.year?.let { year ->
-                        Text(text = year.toString(), style = MaterialTheme.typography.bodySmall)
-                    }
+            MediaInfoHeader(
+                posterPath = detail.posterPath,
+                title = detail.name ?: "",
+                originalTitle = detail.originalName,
+                year = detail.firstAirDate?.year?.toString(),
+                subtitleRow = {
                     Text(
                         text = "${detail.numberOfSeasons ?: 0} ${stringResource(R.string.watchlist_detail_seasons)}",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    VoteBadge(voteAverage = detail.voteAverage)
-                }
-            }
+                },
+                voteAverage = detail.voteAverage,
+            )
 
-            // Synopsis
-            detail.overview?.let { overview ->
-                var expanded by remember { mutableStateOf(false) }
-                Text(
-                    text = overview,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = if (expanded) Int.MAX_VALUE else 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = Dimens.spacingMd),
-                )
-                TextButton(onClick = { expanded = !expanded }) {
-                    Text(text = if (expanded) "收起" else "展开")
-                }
-            }
+            OverviewSection(overview = detail.overview)
 
-            // Seasons
+            // Seasons（TV 特有）
             detail.seasons?.filter { it.seasonNumber > 0 }?.let { seasons ->
                 Text(
                     text = stringResource(R.string.watchlist_detail_seasons),
@@ -417,54 +322,25 @@ fun TvDetailContent(
                 }
             }
 
-            // Cast
-            detail.credits?.cast?.take(10)?.let { castList ->
-                Text(
-                    text = stringResource(R.string.watchlist_detail_cast),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(Dimens.spacingMd),
-                )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
-                    contentPadding = PaddingValues(horizontal = Dimens.spacingMd),
-                ) {
-                    items(castList) { cast ->
-                        CastMemberItem(cast = cast) {
-                            viewModel.loadPerson(cast.id)
-                        }
-                    }
-                }
-            }
+            CastSection(
+                cast = detail.credits?.cast,
+                onPersonClick = { personId -> viewModel.loadPerson(personId) },
+            )
 
-            // Recommendations
-            detail.recommendations?.results?.take(10)?.let { recList ->
-                Text(
-                    text = stringResource(R.string.watchlist_detail_recommendations),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(Dimens.spacingMd),
-                )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
-                    contentPadding = PaddingValues(horizontal = Dimens.spacingMd),
-                ) {
-                    items(recList) { rec ->
-                        MediaCard(
-                            item = WatchlistItem(
-                                tmdbId = rec.id,
-                                mediaType = MediaType.TV,
-                                title = rec.name ?: "",
-                                posterPath = rec.posterPath,
-                                releaseDate = rec.firstAirDate?.toString(),
-                                voteAverage = rec.voteAverage,
-                            ),
-                            onClick = {
-                                val route = Route.WatchlistDetail.createRoute(rec.id, MediaType.TV)
-                                navController.navigate(route)
-                            },
-                        )
-                    }
-                }
-            }
+            RecommendationsSection(
+                recommendations = detail.recommendations?.results,
+                mediaType = MediaType.TV,
+                toWatchlistItem = { rec ->
+                    WatchlistItem(
+                        tmdbId = rec.id,
+                        mediaType = MediaType.TV,
+                        title = rec.name ?: "",
+                        posterPath = rec.posterPath,
+                        releaseDate = rec.firstAirDate?.toString(),
+                        voteAverage = rec.voteAverage,
+                    )
+                },
+            )
         }
     }
 }
@@ -485,7 +361,7 @@ fun SeasonEpisodes(
             ) {
                 episode.stillPath?.let { path ->
                     MediaPoster(
-                        model = "https://image.tmdb.org/t/p/w185$path",
+                        model = TmdbImageUrl.posterList(path),
                         modifier = Modifier.size(width = 80.dp, height = 45.dp),
                     )
                 }

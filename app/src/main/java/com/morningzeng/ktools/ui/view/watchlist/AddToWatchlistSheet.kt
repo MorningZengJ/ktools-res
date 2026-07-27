@@ -14,8 +14,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.items as lazyRowItems
+import androidx.compose.material3.CircularProgressIndicator
+import com.morningzeng.ktools.model.seal.OperationResult
+import app.moviebase.tmdb.model.TmdbGenresResponse
+import app.moviebase.tmdb.model.TmdbMovie
+import app.moviebase.tmdb.model.TmdbPosterItem
+import app.moviebase.tmdb.model.TmdbRatingItem
+import app.moviebase.tmdb.model.TmdbSearchableListItem
+import app.moviebase.tmdb.model.TmdbShow
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
@@ -52,18 +66,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.MediaType
 import com.morningzeng.ktools.model.entity.WatchlistItem
-import app.moviebase.tmdb.model.TmdbGenresResponse
-import app.moviebase.tmdb.model.TmdbMovie
-import app.moviebase.tmdb.model.TmdbMultiPageResult
-import app.moviebase.tmdb.model.TmdbPosterItem
-import app.moviebase.tmdb.model.TmdbRatingItem
-import app.moviebase.tmdb.model.TmdbSearchableListItem
-import app.moviebase.tmdb.model.TmdbShow
-import com.morningzeng.ktools.model.seal.OperationResult
-import com.morningzeng.ktools.ui.compose.watchlist.MediaCard
-import com.morningzeng.ktools.ui.compose.watchlist.MediaPoster
-import com.morningzeng.ktools.ui.compose.watchlist.MediaTypeBadge
-import com.morningzeng.ktools.ui.compose.watchlist.VoteBadge
+import com.morningzeng.ktools.model.seal.GridState
+import com.morningzeng.ktools.ui.compose.watchlist.WaterfallMediaCard
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.vm.WatchlistViewModel
 
@@ -74,8 +78,6 @@ fun AddToWatchlistSheet(
     onDismiss: () -> Unit,
 ) {
     var selectedTab by remember { mutableStateOf(AddTab.SEARCH) }
-    val searchResults by viewModel.addSheetSearchResults.collectAsState()
-    val trending by viewModel.trending.collectAsState()
     val movieGenres by viewModel.movieGenres.collectAsState()
     val tvGenres by viewModel.tvGenres.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -187,6 +189,25 @@ fun SearchTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
         }
     }
 
+    val searchState by viewModel.addSheetSearchState.collectAsState()
+    val gridState = rememberLazyGridState()
+
+    // Infinite scroll detection — stable LaunchedEffect(Unit) reads real-time state via snapshotFlow
+    LaunchedEffect(Unit) {
+        snapshotFlow {
+            val layoutInfo = gridState.layoutInfo
+            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val totalItems = layoutInfo.totalItemsCount
+            val nearBottom = totalItems > 0 && lastVisible >= totalItems - 3
+            // Compose snapshot tracking: re-emit when scroll position or loading state changes
+            nearBottom to searchState.isLoadingMore
+        }.collect { (nearBottom, isLoadingMore) ->
+            if (nearBottom && searchState.hasMore && !isLoadingMore && searchState.items.isNotEmpty()) {
+                viewModel.loadMoreSearchResults()
+            }
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         OutlinedTextField(
             value = query,
@@ -204,103 +225,80 @@ fun SearchTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
 
         Spacer(modifier = Modifier.height(Dimens.spacingMd))
 
-        val searchResults by viewModel.addSheetSearchResults.collectAsState()
-        when (val result = searchResults) {
-            is OperationResult.Success -> {
-                val validResults = result.data.results.filter { r ->
-                    r is TmdbMovie || r is TmdbShow
-                }
-                if (validResults.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = stringResource(R.string.watchlist_empty))
-                    }
-                } else {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
-                        contentPadding = PaddingValues(horizontal = Dimens.spacingMd),
-                    ) {
-                        items(validResults) { result ->
-                            val mediaType = when (result) {
-                                is TmdbMovie -> MediaType.MOVIE
-                                is TmdbShow -> MediaType.TV
-                                else -> MediaType.MOVIE
-                            }
-                            SearchResultCard(
-                                result = result,
-                                mediaType = mediaType,
-                                onClick = { pendingClick = result.id to mediaType },
-                            )
-                        }
-                    }
-                }
-            }
-            is OperationResult.Error -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = "Error: ${result.message}")
-                }
-            }
-            OperationResult.Loading -> {
+        when {
+            searchState.isLoading && searchState.items.isEmpty() -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(text = "Loading...")
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun SearchResultCard(
-    result: TmdbSearchableListItem,
-    mediaType: MediaType,
-    onClick: () -> Unit,
-) {
-    val posterPath = (result as? TmdbPosterItem)?.posterPath
-    val voteAverage = (result as? TmdbRatingItem)?.voteAverage
-    val title = when (result) {
-        is TmdbMovie -> result.title ?: ""
-        is TmdbShow -> result.name ?: ""
-        else -> ""
-    }
-    val year = when (result) {
-        is TmdbMovie -> result.releaseDate?.year?.toString()
-        is TmdbShow -> result.firstAirDate?.year?.toString()
-        else -> null
-    }
-    Surface(
-        onClick = onClick,
-        modifier = Modifier
-            .size(width = 140.dp, height = 220.dp)
-            .clip(RoundedCornerShape(Dimens.radiusMd)),
-    ) {
-        Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(160.dp)
-            ) {
-                MediaPoster(
-                    model = posterPath?.let { "https://image.tmdb.org/t/p/w342$it" },
-                    modifier = Modifier.fillMaxSize(),
-                )
-                MediaTypeBadge(
-                    mediaType = mediaType,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(Dimens.spacingXs),
-                )
-            }
-            Column(modifier = Modifier.padding(Dimens.spacingSm)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                year?.let { yearStr ->
-                    Text(text = yearStr, style = MaterialTheme.typography.labelSmall)
+            searchState.error != null && searchState.items.isEmpty() -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(text = "Error: ${searchState.error}")
                 }
-                VoteBadge(voteAverage = voteAverage)
+            }
+            searchState.items.isEmpty() -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(text = stringResource(R.string.watchlist_empty))
+                }
+            }
+            else -> {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    state = gridState,
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+                    contentPadding = PaddingValues(
+                        horizontal = Dimens.spacingMd,
+                        vertical = Dimens.spacingSm,
+                    ),
+                ) {
+                    items(
+                        items = searchState.items,
+                        key = { "${it.id}_${it::class.simpleName}" }
+                    ) { result ->
+                        val mediaType = when (result) {
+                            is TmdbMovie -> MediaType.MOVIE
+                            is TmdbShow -> MediaType.TV
+                            else -> MediaType.MOVIE
+                        }
+                        val title = when (result) {
+                            is TmdbMovie -> result.title ?: ""
+                            is TmdbShow -> result.name ?: ""
+                            else -> ""
+                        }
+                        val year = when (result) {
+                            is TmdbMovie -> result.releaseDate?.year?.toString()
+                            is TmdbShow -> result.firstAirDate?.year?.toString()
+                            else -> null
+                        }
+                        WaterfallMediaCard(
+                            posterPath = (result as? app.moviebase.tmdb.model.TmdbPosterItem)?.posterPath,
+                            title = title,
+                            year = year,
+                            voteAverage = (result as? app.moviebase.tmdb.model.TmdbRatingItem)?.voteAverage,
+                            mediaType = mediaType,
+                            onClick = { pendingClick = result.id to mediaType },
+                        )
+                    }
+
+                    // Bottom loading indicator
+                    if (searchState.isLoadingMore) {
+                        item(span = { GridItemSpan(2) }) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = Dimens.spacingMd),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                androidx.compose.material3.CircularProgressIndicator(
+                                    modifier = Modifier.size(Dimens.iconXl),
+                                    strokeWidth = 2.dp,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -323,17 +321,56 @@ fun TrendingTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
         }
     }
 
-    val trending by viewModel.trending.collectAsState()
-    when (val result = trending) {
-        is OperationResult.Success -> {
-            val validResults = result.data.results.filter { r ->
-                r is TmdbMovie || r is TmdbShow
+    val trendingState by viewModel.trendingState.collectAsState()
+    val gridState = rememberLazyGridState()
+
+    // Infinite scroll detection — stable LaunchedEffect(Unit) reads real-time state via snapshotFlow
+    LaunchedEffect(Unit) {
+        snapshotFlow {
+            val layoutInfo = gridState.layoutInfo
+            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val totalItems = layoutInfo.totalItemsCount
+            val nearBottom = totalItems > 0 && lastVisible >= totalItems - 3
+            nearBottom to trendingState.isLoadingMore
+        }.collect { (nearBottom, isLoadingMore) ->
+            if (nearBottom && trendingState.hasMore && !isLoadingMore && trendingState.items.isNotEmpty()) {
+                viewModel.loadMoreTrending()
             }
-            LazyRow(
+        }
+    }
+
+    when {
+        trendingState.isLoading && trendingState.items.isEmpty() -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = "Loading...")
+            }
+        }
+        trendingState.error != null && trendingState.items.isEmpty() -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = "Error: ${trendingState.error}")
+            }
+        }
+        trendingState.items.isEmpty() -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(text = stringResource(R.string.watchlist_empty))
+            }
+        }
+        else -> {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                state = gridState,
+                modifier = Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
-                contentPadding = PaddingValues(horizontal = Dimens.spacingMd),
+                verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+                contentPadding = PaddingValues(
+                    horizontal = Dimens.spacingMd,
+                    vertical = Dimens.spacingSm,
+                ),
             ) {
-                items(validResults) { result ->
+                items(
+                    items = trendingState.items,
+                    key = { "${it.id}_${it::class.simpleName}" }
+                ) { result ->
                     val mediaType = when (result) {
                         is TmdbMovie -> MediaType.MOVIE
                         is TmdbShow -> MediaType.TV
@@ -344,33 +381,37 @@ fun TrendingTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
                         is TmdbShow -> result.name ?: ""
                         else -> ""
                     }
-                    val releaseDate = when (result) {
-                        is TmdbMovie -> result.releaseDate?.toString()
-                        is TmdbShow -> result.firstAirDate?.toString()
+                    val year = when (result) {
+                        is TmdbMovie -> result.releaseDate?.year?.toString()
+                        is TmdbShow -> result.firstAirDate?.year?.toString()
                         else -> null
                     }
-                    MediaCard(
-                        item = WatchlistItem(
-                            tmdbId = result.id,
-                            mediaType = mediaType,
-                            title = title,
-                            posterPath = (result as? TmdbPosterItem)?.posterPath,
-                            releaseDate = releaseDate,
-                            voteAverage = (result as? TmdbRatingItem)?.voteAverage,
-                        ),
+                    WaterfallMediaCard(
+                        posterPath = (result as? app.moviebase.tmdb.model.TmdbPosterItem)?.posterPath,
+                        title = title,
+                        year = year,
+                        voteAverage = (result as? app.moviebase.tmdb.model.TmdbRatingItem)?.voteAverage,
+                        mediaType = mediaType,
                         onClick = { pendingClick = result.id to mediaType },
                     )
                 }
-            }
-        }
-        is OperationResult.Error -> {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = "Error: ${result.message}")
-            }
-        }
-        OperationResult.Loading -> {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(text = "Loading...")
+
+                // Bottom loading indicator
+                if (trendingState.isLoadingMore) {
+                    item(span = { GridItemSpan(2) }) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = Dimens.spacingMd),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(Dimens.iconXl),
+                                strokeWidth = 2.dp,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -391,6 +432,24 @@ fun BrowseTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
                 }
             } finally {
                 pendingClick = null
+            }
+        }
+    }
+
+    val browseState by viewModel.browseState.collectAsState()
+    val gridState = rememberLazyGridState()
+
+    // Infinite scroll detection — stable LaunchedEffect(Unit) reads real-time state via snapshotFlow
+    LaunchedEffect(Unit) {
+        snapshotFlow {
+            val layoutInfo = gridState.layoutInfo
+            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            val totalItems = layoutInfo.totalItemsCount
+            val nearBottom = totalItems > 0 && lastVisible >= totalItems - 3
+            nearBottom to browseState.isLoadingMore
+        }.collect { (nearBottom, isLoadingMore) ->
+            if (nearBottom && browseState.hasMore && !isLoadingMore && browseState.items.isNotEmpty()) {
+                viewModel.loadMoreBrowseResults()
             }
         }
     }
@@ -435,7 +494,7 @@ fun BrowseTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
                     horizontalArrangement = Arrangement.spacedBy(Dimens.spacingXs),
                     contentPadding = PaddingValues(horizontal = Dimens.spacingMd),
                 ) {
-                    items(gv.data.genres) { genre ->
+                    lazyRowItems(gv.data.genres) { genre ->
                         FilterChip(
                             selected = selectedGenreId == genre.id,
                             onClick = {
@@ -459,53 +518,74 @@ fun BrowseTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
         Spacer(modifier = Modifier.height(Dimens.spacingMd))
 
         // Results
-        val discoverResults by viewModel.browseResults.collectAsState()
-        when (val dr = discoverResults) {
-            is OperationResult.Success -> {
-                val results = dr.data.results
-                if (results.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = stringResource(R.string.watchlist_empty))
+        when {
+            browseState.isLoading && browseState.items.isEmpty() -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            }
+            browseState.error != null && browseState.items.isEmpty() -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(text = "Error: ${browseState.error}")
+                }
+            }
+            browseState.items.isEmpty() -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(text = stringResource(R.string.watchlist_empty))
+                }
+            }
+            else -> {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    state = gridState,
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
+                    contentPadding = PaddingValues(
+                        horizontal = Dimens.spacingMd,
+                        vertical = Dimens.spacingSm,
+                    ),
+                ) {
+                    items(
+                        items = browseState.items,
+                        key = { "browse-${it.id}" }
+                    ) { result ->
+                        val title = when (result) {
+                            is TmdbMovie -> result.title ?: ""
+                            is TmdbShow -> result.name ?: ""
+                            else -> ""
+                        }
+                        val year = when (result) {
+                            is TmdbMovie -> result.releaseDate?.year?.toString()
+                            is TmdbShow -> result.firstAirDate?.year?.toString()
+                            else -> null
+                        }
+                        WaterfallMediaCard(
+                            posterPath = result.posterPath,
+                            title = title,
+                            year = year,
+                            voteAverage = result.voteAverage,
+                            mediaType = selectedMediaType,
+                            onClick = { pendingClick = result.id to selectedMediaType },
+                        )
                     }
-                } else {
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
-                        contentPadding = PaddingValues(horizontal = Dimens.spacingMd),
-                    ) {
-                        items(results) { result ->
-                            val title = when (result) {
-                                is TmdbMovie -> result.title ?: ""
-                                is TmdbShow -> result.name ?: ""
-                                else -> ""
+
+                    // Bottom loading indicator
+                    if (browseState.isLoadingMore) {
+                        item(span = { GridItemSpan(2) }) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = Dimens.spacingMd),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(Dimens.iconXl),
+                                    strokeWidth = 2.dp,
+                                )
                             }
-                            val releaseDate = when (result) {
-                                is TmdbMovie -> result.releaseDate?.toString()
-                                is TmdbShow -> result.firstAirDate?.toString()
-                                else -> null
-                            }
-                            MediaCard(
-                                item = WatchlistItem(
-                                    tmdbId = result.id,
-                                    mediaType = selectedMediaType,
-                                    title = title,
-                                    posterPath = result.posterPath,
-                                    releaseDate = releaseDate,
-                                    voteAverage = result.voteAverage,
-                                ),
-                                onClick = { pendingClick = result.id to selectedMediaType },
-                            )
                         }
                     }
-                }
-            }
-            is OperationResult.Error -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = "Error: ${dr.message}")
-                }
-            }
-            OperationResult.Loading -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(text = "Loading...")
                 }
             }
         }

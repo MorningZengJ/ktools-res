@@ -57,7 +57,7 @@ fun CastMemberItem(
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
-                    .data(cast.profilePath?.let { "https://image.tmdb.org/t/p/w185$it" })
+                    .data(TmdbImageUrl.build(cast.profilePath, "w185"))
                     .crossfade(true)
                     .build(),
                 contentDescription = cast.name,
