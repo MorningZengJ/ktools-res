@@ -8,9 +8,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -146,6 +148,22 @@ fun AvatarMenu(
                     onClick = {
                         expanded = false
                         onNavigate(Route.Settings.pattern)
+                    }
+                )
+                MenuActionItem(
+                    icon = Icons.AutoMirrored.Outlined.Send,
+                    label = stringResource(Route.AppShare.titleRes),
+                    onClick = {
+                        expanded = false
+                        onNavigate(Route.AppShare.pattern)
+                    }
+                )
+                MenuActionItem(
+                    icon = Icons.Outlined.VpnKey,
+                    label = stringResource(Route.JustMySocks.titleRes),
+                    onClick = {
+                        expanded = false
+                        onNavigate(Route.JustMySocks.pattern)
                     }
                 )
 

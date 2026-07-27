@@ -54,7 +54,6 @@ sealed class Route(
         pattern = "just_my_socks",
         titleRes = R.string.nav_just_my_socks,
         icon = IconType.PI(R.drawable.outline_vpn_key_24),
-        showInBottomBar = true,
         showInDrawer = true,
     )
 
@@ -69,7 +68,6 @@ sealed class Route(
         pattern = "app_share",
         titleRes = R.string.nav_app_share,
         icon = IconType.VI(Icons.AutoMirrored.Outlined.Send),
-        showInBottomBar = true,
         showInDrawer = true,
     )
 
@@ -179,7 +177,7 @@ sealed class Route(
     companion object {
         /** 所有出现在底部导航栏的路由 */
         val bottomBarRoutes: List<Route>
-            get() = listOf(Holiday, AppShare, Watchlist, Checkin, JustMySocks)
+            get() = listOf(Holiday, Checkin, Watchlist)
 
         /** 所有出现在抽屉导航中的路由 */
         val drawerRoutes: List<Route>
