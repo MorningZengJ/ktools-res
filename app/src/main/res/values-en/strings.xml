@@ -905,4 +905,12 @@
     <string name="watchlist_add_wishlist">Add to Wishlist</string>
     <string name="watchlist_heart_add">Add to wishlist</string>
     <string name="watchlist_heart_remove">Remove from wishlist</string>
+    <string name="watchlist_search_placeholder">Search your collection…</string>
+    <string name="watchlist_search_results">%d results</string>
+    <string name="watchlist_stat_collection">Collection</string>
+    <string name="watchlist_stat_unwatched">To Watch</string>
+    <string name="watchlist_loading_message">Loading your collection…</string>
+    <string name="watchlist_empty_title">Your Cinephile Journal</string>
+    <string name="watchlist_discover">Discover Films</string>
+    <string name="watchlist_no_results">No matching titles found</string>
 </resources>

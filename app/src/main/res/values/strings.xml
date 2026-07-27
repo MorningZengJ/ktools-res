@@ -943,4 +943,12 @@
     <string name="watchlist_add_wishlist">添加心愿</string>
     <string name="watchlist_heart_add">添加到心愿单</string>
     <string name="watchlist_heart_remove">从心愿单移除</string>
+    <string name="watchlist_search_placeholder">搜索你的收藏…</string>
+    <string name="watchlist_search_results">%d 个结果</string>
+    <string name="watchlist_stat_collection">收藏</string>
+    <string name="watchlist_stat_unwatched">待看</string>
+    <string name="watchlist_loading_message">正在加载你的收藏…</string>
+    <string name="watchlist_empty_title">你的观影手记</string>
+    <string name="watchlist_discover">发现影视</string>
+    <string name="watchlist_no_results">没有找到匹配的影视</string>
 </resources>
