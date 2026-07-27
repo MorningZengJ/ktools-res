@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -47,6 +48,8 @@ class SyncManager @Inject constructor(
 
     companion object {
         private const val TAG = "SyncManager"
+        private const val MAX_RETRIES = 3
+        private const val RETRY_DELAY_MS = 1000L
     }
 
     private val _syncState = MutableStateFlow<SyncState>(SyncState.Idle)
@@ -136,42 +139,67 @@ class SyncManager @Inject constructor(
         _syncState.value = SyncState.SendingProgress(state.targetDevice.name, TransferProgress())
 
         scope.launch {
-            try {
-                val filteredData = dataSyncService.buildFilteredSyncData(
-                    state.localData,
-                    selection.selectedHolidayIds,
-                    selection.config
-                )
-                connection.send(filteredData) { progress ->
-                    _syncState.value = SyncState.SendingProgress(
-                        state.targetDevice.name,
-                        progress
+            var lastError: Exception? = null
+            for (attempt in 1..MAX_RETRIES) {
+                try {
+                    val filteredData = dataSyncService.buildFilteredSyncData(
+                        state.localData,
+                        selection.selectedHolidayIds,
+                        selection.config
                     )
-                }
-                Log.d(TAG, "Data sent: ${filteredData.holidays.size} holidays")
-
-                _syncState.value = SyncState.SendComplete(
-                    deviceName = state.targetDevice.name,
-                    sentHolidays = filteredData.holidays.size,
-                    sentConfig = selection.config.hasAny()
-                )
-                scope.launch {
-                    historyRepository.save(
-                        SyncHistory(
-                            remoteDeviceName = state.targetDevice.name,
-                            direction = SyncDirection.SENT,
-                            mergeMode = MergeMode.INCREMENTAL,
-                            holidaysAdded = filteredData.holidays.size,
-                            configUpdated = selection.config.hasAny()
+                    connection.send(filteredData) { progress ->
+                        _syncState.value = SyncState.SendingProgress(
+                            state.targetDevice.name,
+                            progress
                         )
+                    }
+                    Log.d(TAG, "Data sent: ${filteredData.holidays.size} holidays, ${filteredData.watchlistItems.size} watchlist")
+
+                    val sentConfigs = buildList {
+                        if (selection.config.includeSocksConfig && filteredData.justMySocksConfig != null)
+                            add("just_my_socks")
+                        if (selection.config.includeProfile && filteredData.profile != null)
+                            add("profile")
+                        if (selection.config.includeSettings && filteredData.settings != null)
+                            add("settings")
+                        if (selection.config.includeCheckin && filteredData.checkinSites != null)
+                            add("checkin")
+                        if (selection.config.includeAIConfigs && filteredData.aiConfigs != null)
+                            add("ai_configs")
+                        if (selection.config.includeWatchlist)
+                            add("watchlist")
+                    }
+
+                    _syncState.value = SyncState.SendComplete(
+                        deviceName = state.targetDevice.name,
+                        sentHolidays = filteredData.holidays.size,
+                        sentWatchlist = filteredData.watchlistItems.size,
+                        sentConfigs = sentConfigs
                     )
+                    scope.launch {
+                        historyRepository.save(
+                            SyncHistory(
+                                remoteDeviceName = state.targetDevice.name,
+                                direction = SyncDirection.SENT,
+                                mergeMode = MergeMode.INCREMENTAL,
+                                holidaysAdded = filteredData.holidays.size,
+                                configUpdated = sentConfigs.isNotEmpty()
+                            )
+                        )
+                    }
+                    return@launch  // success, exit retry loop
+                } catch (e: Exception) {
+                    lastError = e
+                    if (attempt < MAX_RETRIES) {
+                        Log.w(TAG, "Send attempt $attempt/$MAX_RETRIES failed, retrying in ${RETRY_DELAY_MS * attempt}ms", e)
+                        delay(RETRY_DELAY_MS * attempt)
+                    }
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, "Send failed", e)
-                _syncState.value = SyncState.Error(R.string.error_send_failed)
-            } finally {
-                cleanupConnection()
             }
+            // All retries exhausted
+            Log.e(TAG, "Send failed after $MAX_RETRIES attempts", lastError)
+            _syncState.value = SyncState.Error(R.string.error_send_failed)
+            cleanupConnection()
         }
     }
 

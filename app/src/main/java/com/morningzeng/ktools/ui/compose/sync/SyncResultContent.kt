@@ -88,7 +88,7 @@ fun SendResultContent(
                     label = stringResource(R.string.sync_group_holidays, state.sentHolidays),
                     value = stringResource(R.string.sync_result_sent, state.sentHolidays)
                 )
-                if (state.sentConfig) {
+                if (state.sentConfigs.isNotEmpty()) {
                     ResultRow(
                         icon = Icons.Outlined.Settings,
                         label = stringResource(R.string.sync_group_config),

@@ -2,6 +2,7 @@ package com.morningzeng.ktools.model.dto
 
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
+import com.morningzeng.ktools.model.entity.WatchlistItem
 
 /**
  * 同步合并冲突预览
@@ -24,7 +25,13 @@ data class SyncConflictPreview(
     /** 将要更新的设置项描述 */
     val settingsChanges: List<String> = emptyList(),
     /** 将要更新的个人信息描述 */
-    val profileChanges: List<String> = emptyList()
+    val profileChanges: List<String> = emptyList(),
+    /** 将要新增的影视清单 */
+    val watchlistToAdd: List<WatchlistItem> = emptyList(),
+    /** 将要更新的影视清单 */
+    val watchlistToUpdate: List<WatchlistItem> = emptyList(),
+    /** 影视清单中跳过（已是最新）的项 */
+    val watchlistToSkip: List<WatchlistItem> = emptyList(),
 ) {
     /** 是否有任何变更 */
     val hasChanges: Boolean
@@ -35,8 +42,11 @@ data class SyncConflictPreview(
                 || configChanges.isNotEmpty()
                 || settingsChanges.isNotEmpty()
                 || profileChanges.isNotEmpty()
+                || watchlistToAdd.isNotEmpty()
+                || watchlistToUpdate.isNotEmpty()
 
     /** 变更总数（用于摘要显示） */
     val totalChanges: Int
-        get() = holidaysToAdd.size + holidaysToUpdate.size + holidaysToDelete.size + tagsToCreate.size
+        get() = holidaysToAdd.size + holidaysToUpdate.size + holidaysToDelete.size + tagsToCreate.size +
+                watchlistToAdd.size + watchlistToUpdate.size
 }

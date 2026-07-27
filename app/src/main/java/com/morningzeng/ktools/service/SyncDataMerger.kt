@@ -10,6 +10,7 @@ import com.morningzeng.ktools.model.entity.CheckinSite
 import com.morningzeng.ktools.model.entity.Holiday
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.model.entity.HolidayTagRelation
+import com.morningzeng.ktools.model.entity.WatchlistItem
 import com.morningzeng.ktools.model.seal.MergeMode
 import com.morningzeng.ktools.enums.ThemeMode
 import com.morningzeng.ktools.enums.ThemePreset
@@ -18,6 +19,7 @@ import com.morningzeng.ktools.service.repository.CheckinRepository
 import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
+import com.morningzeng.ktools.service.repository.WatchlistRepository
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -37,7 +39,8 @@ class SyncDataMerger @Inject constructor(
     private val tagRepository: TagRepository,
     private val preferencesRepository: PreferencesRepository,
     private val checkinRepository: CheckinRepository,
-    private val aiServiceRepository: AIServiceRepository
+    private val aiServiceRepository: AIServiceRepository,
+    private val watchlistRepository: WatchlistRepository
 ) {
 
     // ==================== 标签合并 ====================
@@ -200,6 +203,14 @@ class SyncDataMerger @Inject constructor(
             preferencesRepository.setAdvanceDays(it)
             changes.add("advance_days")
         }
+        settings.tmdbLanguage?.let {
+            preferencesRepository.setTmdbLanguage(it)
+            changes.add("tmdb_language")
+        }
+        settings.lastNotificationDate?.let {
+            preferencesRepository.setLastNotificationDate(it)
+            changes.add("last_notification_date")
+        }
         return SettingsMergeResult(changes = changes)
     }
 
@@ -266,6 +277,50 @@ class SyncDataMerger @Inject constructor(
         return count
     }
 
+    // ==================== 影视清单合并 ====================
+
+    /**
+     * 合并影视清单数据
+     *
+     * 按 (tmdbId, mediaType) 配对，syncUpdatedAt 最后写入胜。
+     */
+    suspend fun mergeWatchlistItems(
+        items: List<WatchlistItem>?,
+        includeWatchlist: Boolean,
+        overwriteConflicts: Boolean = false
+    ): WatchlistMergeResult {
+        if (!includeWatchlist || items.isNullOrEmpty()) return WatchlistMergeResult()
+
+        if (overwriteConflicts) {
+            val deleted = watchlistRepository.count()
+            watchlistRepository.deleteAll()
+            for (item in items) {
+                watchlistRepository.insert(item.copy(id = 0))
+            }
+            return WatchlistMergeResult(added = items.size, deleted = deleted)
+        }
+
+        var added = 0
+        var updated = 0
+        var skipped = 0
+
+        for (item in items) {
+            val existing = watchlistRepository.getByTmdbId(item.tmdbId, item.mediaType)
+            if (existing != null) {
+                if (item.syncUpdatedAt > existing.syncUpdatedAt) {
+                    watchlistRepository.update(item.copy(id = existing.id))
+                    updated++
+                } else {
+                    skipped++
+                }
+            } else {
+                watchlistRepository.insert(item.copy(id = 0))
+                added++
+            }
+        }
+        return WatchlistMergeResult(added = added, updated = updated, skipped = skipped)
+    }
+
     // ==================== 孤儿清理 ====================
 
     /**
@@ -310,4 +365,14 @@ data class SettingsMergeResult(
 data class CheckinMergeResult(
     val sitesImported: Int = 0,
     val authsImported: Int = 0
+)
+
+/**
+ * 影视清单合并结果
+ */
+data class WatchlistMergeResult(
+    val added: Int = 0,
+    val updated: Int = 0,
+    val skipped: Int = 0,
+    val deleted: Int = 0,
 )

@@ -1,6 +1,7 @@
 package com.morningzeng.ktools.config
 
 import com.morningzeng.ktools.dao.HolidayDAO
+import com.morningzeng.ktools.dao.WatchlistDAO
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,21 +17,33 @@ import javax.inject.Singleton
  */
 @Singleton
 class SyncDataInitializer @Inject constructor(
-    private val holidayDAO: HolidayDAO
+    private val holidayDAO: HolidayDAO,
+    private val watchlistDAO: WatchlistDAO
 ) {
     /**
      * 检查并补全缺少 syncId / updatedAt 的记录
      */
     suspend fun initializeIfNeeded() {
-        val incomplete = holidayDAO.getWithoutSyncId()
-        if (incomplete.isEmpty()) return
-
         val now = System.currentTimeMillis()
-        for (holiday in incomplete) {
+
+        // Holiday 记录
+        val incompleteHolidays = holidayDAO.getWithoutSyncId()
+        for (holiday in incompleteHolidays) {
             holidayDAO.update(
                 holiday.copy(
                     syncId = UUID.randomUUID().toString(),
                     updatedAt = now
+                )
+            )
+        }
+
+        // WatchlistItem 记录
+        val incompleteWatchlist = watchlistDAO.getWithoutSyncId()
+        for (item in incompleteWatchlist) {
+            watchlistDAO.update(
+                item.copy(
+                    syncId = UUID.randomUUID().toString(),
+                    syncUpdatedAt = now
                 )
             )
         }

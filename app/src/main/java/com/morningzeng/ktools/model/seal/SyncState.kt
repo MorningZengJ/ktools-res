@@ -58,7 +58,8 @@ sealed class SyncState {
     data class SendComplete(
         val deviceName: String,
         val sentHolidays: Int,
-        val sentConfig: Boolean
+        val sentWatchlist: Int = 0,
+        val sentConfigs: List<String> = emptyList()
     ) : SyncState()
 
     /** 接收完成 */

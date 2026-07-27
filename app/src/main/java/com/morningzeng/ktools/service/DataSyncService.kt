@@ -23,6 +23,7 @@ import com.morningzeng.ktools.service.repository.CheckinRepository
 import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
+import com.morningzeng.ktools.service.repository.WatchlistRepository
 import kotlinx.coroutines.flow.first
 import java.util.UUID
 import javax.inject.Inject
@@ -47,7 +48,8 @@ class DataSyncService @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
     private val merger: SyncDataMerger,
     private val checkinRepository: CheckinRepository,
-    private val aiServiceRepository: com.morningzeng.ktools.service.repository.AIServiceRepository
+    private val aiServiceRepository: com.morningzeng.ktools.service.repository.AIServiceRepository,
+    private val watchlistRepository: WatchlistRepository
 ) {
     /**
      * 获取或生成设备 ID
@@ -112,6 +114,8 @@ class DataSyncService @Inject constructor(
             )
         }
 
+        val watchlistItems = watchlistRepository.getAllSync()
+
         return SyncData(
             deviceId = deviceId,
             deviceName = deviceName,
@@ -122,7 +126,8 @@ class DataSyncService @Inject constructor(
             settings = settings,
             checkinSites = checkinSites,
             checkinAuths = checkinAuths,
-            aiConfigs = aiConfigs
+            aiConfigs = aiConfigs,
+            watchlistItems = watchlistItems
         )
     }
 
@@ -179,7 +184,8 @@ class DataSyncService @Inject constructor(
             settings = if (config.includeSettings) original.settings else null,
             checkinSites = if (config.includeCheckin) original.checkinSites else null,
             checkinAuths = if (config.includeCheckin) original.checkinAuths else null,
-            aiConfigs = if (config.includeAIConfigs) original.aiConfigs else null
+            aiConfigs = if (config.includeAIConfigs) original.aiConfigs else null,
+            watchlistItems = if (config.includeWatchlist) original.watchlistItems else emptyList()
         )
     }
 
@@ -273,6 +279,19 @@ class DataSyncService @Inject constructor(
             settingsChanges.addAll(changes)
         }
 
+        // 预览影视清单
+        val watchlistToAdd = mutableListOf<com.morningzeng.ktools.model.entity.WatchlistItem>()
+        val watchlistToUpdate = mutableListOf<com.morningzeng.ktools.model.entity.WatchlistItem>()
+        val watchlistToSkip = mutableListOf<com.morningzeng.ktools.model.entity.WatchlistItem>()
+        for (item in remote.watchlistItems) {
+            val existing = watchlistRepository.getByTmdbId(item.tmdbId, item.mediaType)
+            when {
+                existing == null -> watchlistToAdd.add(item)
+                item.syncUpdatedAt > existing.syncUpdatedAt -> watchlistToUpdate.add(item)
+                else -> watchlistToSkip.add(item)
+            }
+        }
+
         return SyncConflictPreview(
             holidaysToAdd = holidaysToAdd,
             holidaysToUpdate = holidaysToUpdate,
@@ -280,7 +299,10 @@ class DataSyncService @Inject constructor(
             tagsToCreate = tagsToCreate.map { HolidayTag(name = it, type = com.morningzeng.ktools.enums.TagType.JOYFUL) },
             configChanges = configChanges,
             settingsChanges = settingsChanges,
-            profileChanges = profileChanges
+            profileChanges = profileChanges,
+            watchlistToAdd = watchlistToAdd,
+            watchlistToUpdate = watchlistToUpdate,
+            watchlistToSkip = watchlistToSkip
         )
     }
 
@@ -290,12 +312,14 @@ class DataSyncService @Inject constructor(
     private suspend fun previewOverwrite(remote: SyncData): SyncConflictPreview {
         val localCount = holidayRepository.count()
         val holidaysToDelete = holidayRepository.getAllSync()
+        val watchlistToDelete = watchlistRepository.getAllSync()
 
         return SyncConflictPreview(
             holidaysToAdd = remote.holidays,
             holidaysToDelete = holidaysToDelete,
             tagsToCreate = emptyList(), // tags are rebuilt, not previewed as "new"
-            configChanges = if (remote.justMySocksConfig != null) listOf("just_my_socks") else emptyList()
+            configChanges = if (remote.justMySocksConfig != null) listOf("just_my_socks") else emptyList(),
+            watchlistToAdd = remote.watchlistItems
         )
     }
 
@@ -350,6 +374,9 @@ class DataSyncService @Inject constructor(
             remote.checkinSites, remote.checkinAuths, config.includeCheckin
         )
         val aiImported = merger.mergeAIConfigs(remote.aiConfigs, config.includeAIConfigs)
+        val watchlistResult = merger.mergeWatchlistItems(
+            remote.watchlistItems, config.includeWatchlist
+        )
 
         val result = SyncResult(
             holidaysAdded = added,
@@ -358,6 +385,9 @@ class DataSyncService @Inject constructor(
             tagsCreated = tagResult.created,
             tagsLinked = tagResult.linked,
             configUpdated = configUpdated,
+            watchlistAdded = watchlistResult.added,
+            watchlistUpdated = watchlistResult.updated,
+            watchlistSkipped = watchlistResult.skipped,
             mergeMode = MergeMode.INCREMENTAL
         )
 
@@ -403,7 +433,12 @@ class DataSyncService @Inject constructor(
         merger.mergeCheckinData(remote.checkinSites, remote.checkinAuths, config.includeCheckin)
         merger.mergeAIConfigs(remote.aiConfigs, config.includeAIConfigs)
 
-        // 6. 清理孤儿标签
+        // 6. 覆盖影视清单
+        val watchlistResult = merger.mergeWatchlistItems(
+            remote.watchlistItems, config.includeWatchlist, overwriteConflicts = true
+        )
+
+        // 7. 清理孤儿标签
         merger.cleanupOrphanedTags()
 
         val result = SyncResult(
@@ -412,6 +447,8 @@ class DataSyncService @Inject constructor(
             tagsCreated = tagResult.created,
             tagsLinked = tagResult.linked,
             configUpdated = configUpdated,
+            watchlistAdded = watchlistResult.added,
+            watchlistDeleted = watchlistResult.deleted,
             mergeMode = MergeMode.OVERWRITE
         )
 
@@ -455,6 +492,8 @@ class DataSyncService @Inject constructor(
                 ?.mapNotNull { it.trim().toLongOrNull() },
             reminderHour = prefs[Constants.Settings.reminderHourKey],
             advanceDays = prefs[Constants.Settings.advanceDaysKey],
+            tmdbLanguage = prefs[Constants.Tmdb.languageKey],
+            lastNotificationDate = prefs[Constants.Settings.lastNotificationDateKey],
         )
     }
 }

@@ -25,6 +25,8 @@ data class ImportOptions(
     val includeSettings: Boolean = true,
     /** 是否导入 AI 配置 */
     val includeAIConfigs: Boolean = true,
+    /** 是否导入影视清单 */
+    val includeWatchlist: Boolean = true,
     /** 冲突时是否覆盖（false 时跳过） */
     val overwriteConflicts: Boolean = false,
 )

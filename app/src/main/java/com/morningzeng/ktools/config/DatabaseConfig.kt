@@ -36,7 +36,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  */
 @Database(
     entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class, JustMySocksHistory::class, CheckinAuth::class, CheckinSite::class, SyncHistory::class, WatchlistItem::class],
-    version = 19,
+    version = 20,
     exportSchema = true
 )
 abstract class DatabaseConfig : RoomDatabase() {
@@ -527,6 +527,20 @@ abstract class DatabaseConfig : RoomDatabase() {
             }
         }
 
+        /**
+         * 迁移 v19 → v20：WatchlistItem 同步字段
+         *
+         * 新增 sync_id 和 sync_updated_at 字段，使 WatchlistItem 支持跨设备同步和导入导出。
+         * sync_id 默认为空字符串，sync_updated_at 默认为 0，应用启动时由 SyncDataInitializer 填充。
+         */
+        private val MIGRATION_19_20 = object : Migration(19, 20) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE watchlist_item ADD COLUMN sync_id TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE watchlist_item ADD COLUMN sync_updated_at INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_watchlist_sync_id ON watchlist_item(sync_id)")
+            }
+        }
+
         /** 每次打开数据库时确保默认 EB 站点存在（含破坏性迁移后的恢复） */
         private val defaultSiteCallback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
@@ -556,7 +570,7 @@ abstract class DatabaseConfig : RoomDatabase() {
                     Constants.DATABASE_NAME
                 )
                     .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20)
                     .addCallback(defaultSiteCallback)
                     .build()
                 INSTANCE = build

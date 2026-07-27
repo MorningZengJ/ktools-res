@@ -2,6 +2,7 @@ package com.morningzeng.ktools.model.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import com.squareup.moshi.JsonClass
 
 /**
  * 签到登录会话持久化实体。
@@ -17,6 +18,7 @@ import androidx.room.Entity
     tableName = "checkin_auth",
     primaryKeys = ["id", "site_id"]
 )
+@JsonClass(generateAdapter = true)
 data class CheckinAuth(
     @ColumnInfo(name = "id")
     val id: Int = 0,

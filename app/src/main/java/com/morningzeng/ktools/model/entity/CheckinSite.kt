@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.squareup.moshi.JsonClass
 
 /**
  * 签到站点配置实体。
@@ -20,6 +21,7 @@ import androidx.room.PrimaryKey
         Index(value = ["base_url"], name = "idx_checkin_site_base_url")
     ]
 )
+@JsonClass(generateAdapter = true)
 data class CheckinSite(
     @PrimaryKey(autoGenerate = true)
     @ColumnInfo(name = "id")

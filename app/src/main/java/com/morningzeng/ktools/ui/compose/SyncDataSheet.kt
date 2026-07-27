@@ -324,12 +324,29 @@ private fun SendResultContent(
                     label = stringResource(R.string.sync_group_holidays, state.sentHolidays),
                     value = stringResource(R.string.sync_result_sent, state.sentHolidays)
                 )
-                if (state.sentConfig) {
+                if (state.sentWatchlist > 0) {
                     ResultRow(
-                        icon = Icons.Outlined.Settings,
-                        label = stringResource(R.string.sync_group_config),
-                        value = stringResource(R.string.sync_result_sent_config)
+                        icon = Icons.Outlined.Star,
+                        label = stringResource(R.string.category_watchlist),
+                        value = stringResource(R.string.sync_result_sent, state.sentWatchlist)
                     )
+                }
+                for (config in state.sentConfigs) {
+                    val labelRes = when (config) {
+                        "just_my_socks" -> R.string.category_jms_config
+                        "profile" -> R.string.category_profile
+                        "settings" -> R.string.category_settings
+                        "checkin" -> R.string.category_checkin
+                        "ai_configs" -> R.string.category_ai_configs
+                        else -> null
+                    }
+                    if (labelRes != null) {
+                        ResultRow(
+                            icon = Icons.Outlined.Settings,
+                            label = stringResource(labelRes),
+                            value = stringResource(R.string.sync_result_sent_config)
+                        )
+                    }
                 }
             }
         }

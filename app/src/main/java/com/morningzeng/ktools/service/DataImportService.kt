@@ -24,6 +24,7 @@ import com.morningzeng.ktools.service.repository.CheckinRepository
 import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
+import com.morningzeng.ktools.service.repository.WatchlistRepository
 import com.morningzeng.ktools.utils.MoshiUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
@@ -47,6 +48,7 @@ class DataImportService @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
     private val checkinRepository: CheckinRepository,
     private val aiServiceRepository: AIServiceRepository,
+    private val watchlistRepository: WatchlistRepository,
     private val dataStore: DataStore<Preferences>
 ) {
     companion object {
@@ -54,7 +56,7 @@ class DataImportService @Inject constructor(
         const val MIN_SUPPORTED_VERSION = 1
 
         /** 当前备份版本 */
-        const val CURRENT_VERSION = 2
+        const val CURRENT_VERSION = 3
     }
 
     // ==================== 基础导入（兼容旧调用） ====================
@@ -129,6 +131,7 @@ class DataImportService @Inject constructor(
         var checkinSitesImported = 0
         var checkinAuthsImported = 0
         var aiConfigsImported = 0
+        var watchlistImported = 0
 
         // 1. 导入标签数据
         val oldTagIdToNewTagIdMap = mutableMapOf<Long, Long>()
@@ -199,7 +202,7 @@ class DataImportService @Inject constructor(
         }
 
         // 4. 导入 JustMySocks 配置
-        if (backupData.justMySocksConfig != null) {
+        if (options.includeSocksConfig && backupData.justMySocksConfig != null) {
             dataStore.edit { preferences ->
                 preferences[Constants.JustMySocks.hostKey] = backupData.justMySocksConfig.host
                 preferences[Constants.JustMySocks.serviceKey] = backupData.justMySocksConfig.serviceId
@@ -240,6 +243,8 @@ class DataImportService @Inject constructor(
             }
             settings.reminderHour?.let { preferencesRepository.setReminderHour(it) }
             settings.advanceDays?.let { preferencesRepository.setAdvanceDays(it) }
+            settings.tmdbLanguage?.let { preferencesRepository.setTmdbLanguage(it) }
+            settings.lastNotificationDate?.let { preferencesRepository.setLastNotificationDate(it) }
             settingsImported = true
         }
 
@@ -277,6 +282,27 @@ class DataImportService @Inject constructor(
             }
         }
 
+        // 9. 导入影视清单
+        if (options.includeWatchlist && backupData.watchlistItems.isNotEmpty()) {
+            val now = System.currentTimeMillis()
+            for (item in backupData.watchlistItems) {
+                val normalized = item.copy(
+                    id = 0,
+                    syncId = item.syncId.ifEmpty { UUID.randomUUID().toString() },
+                    syncUpdatedAt = if (item.syncUpdatedAt > 0) item.syncUpdatedAt else now
+                )
+                val existing = watchlistRepository.getByTmdbId(normalized.tmdbId, normalized.mediaType)
+                if (existing != null) {
+                    if (normalized.syncUpdatedAt > existing.syncUpdatedAt) {
+                        watchlistRepository.update(normalized.copy(id = existing.id))
+                    }
+                } else {
+                    watchlistRepository.insert(normalized)
+                }
+                watchlistImported++
+            }
+        }
+
         return ImportResult(
             holidaysImported = holidaysImported,
             tagsImported = tagsImported,
@@ -286,6 +312,7 @@ class DataImportService @Inject constructor(
             checkinSitesImported = checkinSitesImported,
             checkinAuthsImported = checkinAuthsImported,
             aiConfigsImported = aiConfigsImported,
+            watchlistImported = watchlistImported,
         )
     }
 }
@@ -302,6 +329,7 @@ data class ImportResult(
     val checkinSitesImported: Int = 0,
     val checkinAuthsImported: Int = 0,
     val aiConfigsImported: Int = 0,
+    val watchlistImported: Int = 0,
 ) {
     fun getMessage(context: Context): String {
         val parts = mutableListOf<String>()
@@ -322,6 +350,9 @@ data class ImportResult(
         }
         if (checkinSitesImported > 0) {
             parts.add(context.getString(R.string.import_result_checkin_sites, checkinSitesImported))
+        }
+        if (watchlistImported > 0) {
+            parts.add(context.getString(R.string.import_result_watchlist, watchlistImported))
         }
         return if (parts.isEmpty()) context.getString(R.string.import_result_empty) else parts.joinToString("，")
     }

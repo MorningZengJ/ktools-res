@@ -166,6 +166,29 @@
     <string name="settings_header_subtitle">Personalize your KTools</string>
     <string name="settings_export_short">Export</string>
     <string name="settings_import_short">Import</string>
+    <string name="settings_export_advanced">Advanced Export</string>
+    <string name="settings_import_advanced">Advanced Import</string>
+    <string name="settings_export_category_title">Select Content to Export</string>
+    <string name="settings_import_category_title">Select Content to Import</string>
+    <string name="settings_merge_mode">Merge Strategy</string>
+    <string name="settings_merge_incremental">Incremental Merge</string>
+    <string name="settings_merge_overwrite">Overwrite Import</string>
+    <string name="settings_overwrite_conflicts">Overwrite on conflict</string>
+    <string name="settings_confirm_export">Confirm Export</string>
+    <string name="settings_confirm_import">Confirm Import</string>
+    <string name="settings_advanced_hint">Quick export/import all data, use Advanced for category selection</string>
+    <string name="settings_reselect_file">Select a different file</string>
+
+    <!-- Category Names -->
+    <string name="category_holidays">Holidays</string>
+    <string name="category_tags">Tags</string>
+    <string name="category_watchlist">Watchlist</string>
+    <string name="category_jms_config">Proxy Config</string>
+    <string name="category_profile">Profile</string>
+    <string name="category_settings">Settings</string>
+    <string name="category_checkin">Check-in Data</string>
+    <string name="category_ai_configs">AI Configs</string>
+    <string name="category_unknown">Unknown</string>
     <string name="settings_about">About</string>
     <string name="settings_about_made_with">Crafted with Jetpack Compose</string>
     <string name="settings_version">Version</string>
@@ -195,6 +218,7 @@
     <string name="import_result_profile">Imported profile data</string>
     <string name="import_result_settings">Imported app settings</string>
     <string name="import_result_checkin_sites">Imported %d checkin sites</string>
+    <string name="import_result_watchlist">Imported %d watchlist items</string>
     <string name="import_result_empty">No data to import</string>
 
     <!-- Backup Preview -->
@@ -595,6 +619,8 @@
     <string name="sync_result_config_updated">Config updated</string>
     <string name="sync_result_tags_created">%d tags created</string>
     <string name="sync_result_tags_linked">%d tags linked</string>
+    <string name="sync_result_watchlist_added">%d watchlist added</string>
+    <string name="sync_result_watchlist_updated">%d watchlist updated</string>
     <string name="sync_result_no_changes">Data is up to date, no changes needed</string>
     <string name="sync_result_sent">%d items sent</string>
     <string name="sync_result_sent_config">Sent</string>

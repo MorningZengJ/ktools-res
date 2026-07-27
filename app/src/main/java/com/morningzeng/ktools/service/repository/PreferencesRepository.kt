@@ -320,6 +320,13 @@ class PreferencesRepository @Inject constructor(
         dataStore.edit { it[Constants.Settings.advanceDaysKey] = days }
     }
 
+    /**
+     * 设置 TMDB 界面语言
+     */
+    suspend fun setTmdbLanguage(language: String) {
+        dataStore.edit { it[Constants.Tmdb.languageKey] = language }
+    }
+
     // ==================== 个人信息 ====================
 
     /**

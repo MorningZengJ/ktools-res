@@ -34,4 +34,8 @@ data class BackupSettings(
     val reminderHour: Int? = null,
     /** 提前提醒天数 */
     val advanceDays: Int? = null,
+    /** TMDB 界面语言 */
+    val tmdbLanguage: String? = null,
+    /** 上次通知日期（避免重装后重复通知） */
+    val lastNotificationDate: String? = null,
 )

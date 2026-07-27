@@ -15,6 +15,8 @@ import com.morningzeng.ktools.enums.ThemePreset
 import com.morningzeng.ktools.model.entity.HolidayTag
 import com.morningzeng.ktools.notification.HolidayReminderWorker
 import com.morningzeng.ktools.notification.NotificationConstants
+import com.morningzeng.ktools.model.dto.ExportOptions
+import com.morningzeng.ktools.model.dto.ImportOptions
 import com.morningzeng.ktools.service.DataExportService
 import com.morningzeng.ktools.service.DataImportService
 import com.morningzeng.ktools.service.ImportResult
@@ -417,6 +419,78 @@ class SettingsViewModel @Inject constructor(
      */
     fun resetImportState() {
         _importState.value = ImportState.Idle
+    }
+
+    // ──────────── 高级导出/导入 ────────────
+
+    private val _showAdvancedExportSheet = MutableStateFlow(false)
+    val showAdvancedExportSheet: StateFlow<Boolean> = _showAdvancedExportSheet.asStateFlow()
+
+    private val _showAdvancedImportSheet = MutableStateFlow(false)
+    val showAdvancedImportSheet: StateFlow<Boolean> = _showAdvancedImportSheet.asStateFlow()
+
+    fun openAdvancedExportSheet() {
+        _showAdvancedExportSheet.value = true
+    }
+
+    fun closeAdvancedExportSheet() {
+        _showAdvancedExportSheet.value = false
+    }
+
+    fun openAdvancedImportSheet() {
+        _showAdvancedImportSheet.value = true
+    }
+
+    fun closeAdvancedImportSheet() {
+        _showAdvancedImportSheet.value = false
+    }
+
+    /**
+     * 导出数据（带选项）
+     */
+    fun exportDataWithOptions(options: ExportOptions) {
+        viewModelScope.launch {
+            _exportState.value = ExportState.Loading
+            _showAdvancedExportSheet.value = false
+            val result = dataExportService.exportSelectedData(options)
+            _exportState.value = result.fold(
+                onSuccess = { filePath ->
+                    ExportState.Success(filePath)
+                },
+                onFailure = { error ->
+                    Logger.e(TAG, "exportDataWithOptions 失败", error)
+                    ExportState.Error(error.message ?: getApplication<Application>().getString(R.string.error_export_failed))
+                }
+            )
+        }
+    }
+
+    /**
+     * 导入数据（带选项）
+     */
+    fun importDataWithOptions(uri: Uri, options: ImportOptions) {
+        viewModelScope.launch {
+            _importState.value = ImportState.Loading
+            _showAdvancedImportSheet.value = false
+            val result = dataImportService.importFromUri(uri, options)
+            _importState.value = result.fold(
+                onSuccess = { importResult ->
+                    ImportState.Success(importResult)
+                },
+                onFailure = { error ->
+                    Logger.e(TAG, "importDataWithOptions 失败: uri=$uri", error)
+                    ImportState.Error(error.message ?: getApplication<Application>().getString(R.string.error_import_failed))
+                }
+            )
+        }
+    }
+
+    /** 高级导入中用户选择的文件 URI（待确认后执行导入） */
+    private val _advancedImportUri = MutableStateFlow<Uri?>(null)
+    val advancedImportUri: StateFlow<Uri?> = _advancedImportUri.asStateFlow()
+
+    fun setAdvancedImportUri(uri: Uri?) {
+        _advancedImportUri.value = uri
     }
 }
 

@@ -18,6 +18,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.AIProvider
 import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.model.seal.MergeMode
+import com.morningzeng.ktools.ui.compose.CategorySelectorContent
+import com.morningzeng.ktools.ui.compose.CategorySelectorMode
+import com.morningzeng.ktools.ui.compose.categoryStateToExportOptions
+import com.morningzeng.ktools.ui.compose.categoryStateToImportOptions
+import com.morningzeng.ktools.ui.compose.rememberExportCategoryState
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.ui.theme.AnimationDurations
@@ -39,6 +45,7 @@ import kotlinx.coroutines.launch
  * @author Morning Zeng
  * @since 2025-02-26
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsView(
     settingsViewModel: SettingsViewModel = hiltViewModel(),
@@ -89,6 +96,22 @@ fun SettingsView(
             }
         }
     }
+
+    // 高级导入文件选择器
+    val advancedImportFilePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.data?.let { uri ->
+                settingsViewModel.setAdvancedImportUri(uri)
+            }
+        }
+    }
+
+    // 高级导出/导入 sheet 状态
+    val showAdvancedExportSheet by settingsViewModel.showAdvancedExportSheet.collectAsState()
+    val showAdvancedImportSheet by settingsViewModel.showAdvancedImportSheet.collectAsState()
+    val advancedImportUri by settingsViewModel.advancedImportUri.collectAsState()
 
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -271,7 +294,9 @@ fun SettingsView(
                             type = Constants.MIME_TYPE_JSON
                         }
                         filePickerLauncher.launch(intent)
-                    }
+                    },
+                    onAdvancedExport = { settingsViewModel.openAdvancedExportSheet() },
+                    onAdvancedImport = { settingsViewModel.openAdvancedImportSheet() },
                 )
             }
 
@@ -315,5 +340,134 @@ fun SettingsView(
             onSave = { aiSettingsViewModel.saveEditingConfig() },
             onDismiss = { aiSettingsViewModel.dismissEditDialog() }
         )
+    }
+
+    // ──────────── 高级导出 Sheet ────────────
+    if (showAdvancedExportSheet) {
+        val exportCategoryState = rememberExportCategoryState()
+
+        ModalBottomSheet(
+            onDismissRequest = { settingsViewModel.closeAdvancedExportSheet() }
+        ) {
+            CategorySelectorContent(
+                mode = CategorySelectorMode.EXPORT,
+                toggleState = exportCategoryState,
+                onToggle = { key -> exportCategoryState[key] = !(exportCategoryState[key] ?: true) },
+                onToggleAll = { select ->
+                    exportCategoryState.keys.forEach { exportCategoryState[it] = select }
+                }
+            )
+
+            Button(
+                onClick = {
+                    settingsViewModel.exportDataWithOptions(
+                        categoryStateToExportOptions(exportCategoryState)
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimens.spacingMd, vertical = Dimens.spacingLg)
+            ) {
+                Text(stringResource(R.string.settings_confirm_export))
+            }
+            Spacer(modifier = Modifier.height(Dimens.spacingBottomBar))
+        }
+    }
+
+    // ──────────── 高级导入 Sheet ────────────
+    if (showAdvancedImportSheet) {
+        val importCategoryState = rememberExportCategoryState()
+        var mergeMode by remember { mutableStateOf(MergeMode.INCREMENTAL) }
+        var overwriteConflicts by remember { mutableStateOf(false) }
+        var fileSelected by remember { mutableStateOf(advancedImportUri != null) }
+
+        // 当 URI 改变时同步状态
+        LaunchedEffect(advancedImportUri) {
+            fileSelected = advancedImportUri != null
+        }
+
+        ModalBottomSheet(
+            onDismissRequest = { settingsViewModel.closeAdvancedImportSheet() }
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // 步骤 1：选择文件
+                if (!fileSelected) {
+                    CategorySelectorContent(
+                        mode = CategorySelectorMode.IMPORT,
+                        toggleState = importCategoryState,
+                        onToggle = { key -> importCategoryState[key] = !(importCategoryState[key] ?: true) },
+                        onToggleAll = { select ->
+                            importCategoryState.keys.forEach { importCategoryState[it] = select }
+                        },
+                        showMergeOptions = true,
+                        mergeMode = mergeMode,
+                        onMergeModeChange = { mergeMode = it },
+                        overwriteConflicts = overwriteConflicts,
+                        onOverwriteConflictsChange = { overwriteConflicts = it }
+                    )
+
+                    Button(
+                        onClick = {
+                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = Constants.MIME_TYPE_JSON
+                            }
+                            advancedImportFilePicker.launch(intent)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Dimens.spacingMd, vertical = Dimens.spacingSm)
+                    ) {
+                        Text(stringResource(R.string.settings_import_short))
+                    }
+                } else {
+                    // 步骤 2：确认导入
+                    CategorySelectorContent(
+                        mode = CategorySelectorMode.IMPORT,
+                        toggleState = importCategoryState,
+                        onToggle = { key -> importCategoryState[key] = !(importCategoryState[key] ?: true) },
+                        onToggleAll = { select ->
+                            importCategoryState.keys.forEach { importCategoryState[it] = select }
+                        },
+                        showMergeOptions = true,
+                        mergeMode = mergeMode,
+                        onMergeModeChange = { mergeMode = it },
+                        overwriteConflicts = overwriteConflicts,
+                        onOverwriteConflictsChange = { overwriteConflicts = it }
+                    )
+
+                    Button(
+                        onClick = {
+                            advancedImportUri?.let { uri ->
+                                settingsViewModel.importDataWithOptions(
+                                    uri,
+                                    categoryStateToImportOptions(
+                                        importCategoryState,
+                                        mergeMode,
+                                        overwriteConflicts
+                                    )
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = Dimens.spacingMd, vertical = Dimens.spacingSm)
+                    ) {
+                        Text(stringResource(R.string.settings_confirm_import))
+                    }
+
+                    TextButton(
+                        onClick = {
+                            settingsViewModel.setAdvancedImportUri(null)
+                            fileSelected = false
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(stringResource(R.string.settings_reselect_file))
+                    }
+                }
+                Spacer(modifier = Modifier.height(Dimens.spacingBottomBar))
+            }
+        }
     }
 }

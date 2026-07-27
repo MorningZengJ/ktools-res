@@ -178,6 +178,29 @@
     <string name="settings_header_subtitle">个性化你的 KTools</string>
     <string name="settings_export_short">导出</string>
     <string name="settings_import_short">导入</string>
+    <string name="settings_export_advanced">高级导出</string>
+    <string name="settings_import_advanced">高级导入</string>
+    <string name="settings_export_category_title">选择导出内容</string>
+    <string name="settings_import_category_title">选择导入内容</string>
+    <string name="settings_merge_mode">合并策略</string>
+    <string name="settings_merge_incremental">增量合并</string>
+    <string name="settings_merge_overwrite">覆盖导入</string>
+    <string name="settings_overwrite_conflicts">冲突时覆盖已有数据</string>
+    <string name="settings_confirm_export">确认导出</string>
+    <string name="settings_confirm_import">确认导入</string>
+    <string name="settings_advanced_hint">快速操作导出/导入全部数据，高级选项可选择分类</string>
+    <string name="settings_reselect_file">重新选择文件</string>
+
+    <!-- Category Names -->
+    <string name="category_holidays">节假日</string>
+    <string name="category_tags">标签</string>
+    <string name="category_watchlist">影视清单</string>
+    <string name="category_jms_config">代理配置</string>
+    <string name="category_profile">个人信息</string>
+    <string name="category_settings">应用设置</string>
+    <string name="category_checkin">签到数据</string>
+    <string name="category_ai_configs">AI 配置</string>
+    <string name="category_unknown">未知</string>
     <string name="settings_about_made_with">使用 Jetpack Compose 精心打造</string>
 
     <!-- Settings Messages -->
@@ -200,6 +223,7 @@
     <string name="import_result_profile">导入个人信息</string>
     <string name="import_result_settings">导入应用设置</string>
     <string name="import_result_checkin_sites">导入 %d 个签到站点</string>
+    <string name="import_result_watchlist">导入 %d 条影视清单</string>
     <string name="import_result_empty">没有数据需要导入</string>
 
     <!-- Backup Preview -->
@@ -628,6 +652,8 @@
     <string name="sync_result_config_updated">配置已更新</string>
     <string name="sync_result_tags_created">新建标签 %d 个</string>
     <string name="sync_result_tags_linked">关联标签 %d 条</string>
+    <string name="sync_result_watchlist_added">新增影视 %d 部</string>
+    <string name="sync_result_watchlist_updated">更新影视 %d 部</string>
     <string name="sync_result_no_changes">数据已是最新，无需更新</string>
     <string name="sync_result_sent">已发送 %d 条</string>
     <string name="sync_result_sent_config">已发送</string>

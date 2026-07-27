@@ -13,10 +13,11 @@ data class SyncSelectionConfig(
     val includeProfile: Boolean = true,
     val includeSettings: Boolean = true,
     val includeCheckin: Boolean = true,
-    val includeAIConfigs: Boolean = true
+    val includeAIConfigs: Boolean = true,
+    val includeWatchlist: Boolean = true
 ) {
     /** 是否有任何配置类型被选中 */
     fun hasAny(): Boolean =
         includeSocksConfig || includeProfile || includeSettings ||
-                includeCheckin || includeAIConfigs
+                includeCheckin || includeAIConfigs || includeWatchlist
 }

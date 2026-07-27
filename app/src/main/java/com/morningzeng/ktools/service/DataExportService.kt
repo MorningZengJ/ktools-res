@@ -20,6 +20,7 @@ import com.morningzeng.ktools.service.repository.CheckinRepository
 import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
+import com.morningzeng.ktools.service.repository.WatchlistRepository
 import com.morningzeng.ktools.utils.MoshiUtils
 import com.morningzeng.ktools.R
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -45,13 +46,14 @@ class DataExportService @Inject constructor(
     private val preferencesRepository: PreferencesRepository,
     private val checkinRepository: CheckinRepository,
     private val aiServiceRepository: AIServiceRepository,
+    private val watchlistRepository: WatchlistRepository,
     private val dataStore: DataStore<Preferences>
 ) {
     companion object {
         private const val EXPORT_FILE_PREFIX = "ktools_backup"
         private const val EXPORT_FILE_EXTENSION = ".json"
         private const val EXPORT_DIRECTORY = "KTools"
-        const val CURRENT_VERSION = 2
+        const val CURRENT_VERSION = 3
     }
 
     suspend fun exportAllData(): Result<String> {
@@ -75,6 +77,7 @@ class DataExportService @Inject constructor(
                 checkinRepository.getAllSites().mapNotNull { site -> checkinRepository.getAuth(site.id) }
             } else emptyList()
             val aiConfigs = if (options.includeAIConfigs) aiServiceRepository.getConfigs() else emptyList()
+            val watchlistItems = if (options.includeWatchlist) watchlistRepository.getAllSync() else emptyList()
 
             val backupData = BackupData(
                 version = CURRENT_VERSION,
@@ -87,6 +90,7 @@ class DataExportService @Inject constructor(
                 checkinAuths = checkinAuths,
                 settings = settings,
                 aiConfigs = aiConfigs,
+                watchlistItems = watchlistItems,
             )
 
             val json = MoshiUtils.toJson(backupData)
@@ -129,6 +133,8 @@ class DataExportService @Inject constructor(
                 ?.mapNotNull { it.trim().toLongOrNull() },
             reminderHour = prefs[Constants.Settings.reminderHourKey],
             advanceDays = prefs[Constants.Settings.advanceDaysKey],
+            tmdbLanguage = prefs[Constants.Tmdb.languageKey],
+            lastNotificationDate = prefs[Constants.Settings.lastNotificationDateKey],
         )
     }
 

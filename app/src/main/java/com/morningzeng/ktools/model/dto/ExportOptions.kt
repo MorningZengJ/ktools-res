@@ -14,9 +14,11 @@ data class ExportOptions(
     val includeProfile: Boolean = true,
     val includeSettings: Boolean = true,
     val includeAIConfigs: Boolean = true,
+    val includeWatchlist: Boolean = true,
 ) {
     /** 是否选择了任何数据 */
     fun hasAnySelection(): Boolean =
         includeHolidays || includeTags || includeSocksConfig ||
-                includeCheckin || includeProfile || includeSettings || includeAIConfigs
+                includeCheckin || includeProfile || includeSettings ||
+                includeAIConfigs || includeWatchlist
 }

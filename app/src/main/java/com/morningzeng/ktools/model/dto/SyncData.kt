@@ -6,6 +6,7 @@ import com.morningzeng.ktools.model.ProfileData
 import com.morningzeng.ktools.model.entity.CheckinAuth
 import com.morningzeng.ktools.model.entity.CheckinSite
 import com.morningzeng.ktools.model.entity.Holiday
+import com.morningzeng.ktools.model.entity.WatchlistItem
 import com.squareup.moshi.JsonClass
 
 /**
@@ -15,13 +16,14 @@ import com.squareup.moshi.JsonClass
  *
  * v2 新增：profile、settings、checkinSites、checkinAuths、aiConfigs，
  * 与 BackupData 保持同等覆盖度。
+ * v3 新增：watchlistItems。
  *
  * @author Morning Zeng
  * @since 2026-06-02
  */
 @JsonClass(generateAdapter = true)
 data class SyncData(
-    val version: Int = 2,
+    val version: Int = 3,
     val deviceId: String,
     val deviceName: String,
     val syncTime: Long = System.currentTimeMillis(),
@@ -32,5 +34,6 @@ data class SyncData(
     val settings: BackupSettings? = null,
     val checkinSites: List<CheckinSite>? = null,
     val checkinAuths: List<CheckinAuth>? = null,
-    val aiConfigs: List<AIServiceConfigDTO>? = null
+    val aiConfigs: List<AIServiceConfigDTO>? = null,
+    val watchlistItems: List<WatchlistItem> = emptyList(),
 )

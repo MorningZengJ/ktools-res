@@ -54,7 +54,25 @@ class WatchlistRepository @Inject constructor(
     suspend fun exists(tmdbId: Int, mediaType: MediaType): Boolean =
         watchlistDAO.countByTmdbId(tmdbId, mediaType) > 0
 
+    /** 按 (tmdbId, mediaType) 查找（suspend，供合并逻辑使用） */
+    suspend fun getByTmdbId(tmdbId: Int, mediaType: MediaType): WatchlistItem? =
+        watchlistDAO.getByTmdbId(tmdbId, mediaType)
+
     suspend fun count(): Int = watchlistDAO.count()
+
+    // ──────────── Sync ────────────
+
+    /** 获取所有记录用于同步/导出 */
+    suspend fun getAllSync(): List<WatchlistItem> = watchlistDAO.getAllSync()
+
+    /** 批量删除所有记录 */
+    suspend fun deleteAll() = watchlistDAO.deleteAll()
+
+    /** 增量合并（按 tmdbId + mediaType 配对，syncUpdatedAt 最后写入胜） */
+    suspend fun syncMerge(items: List<WatchlistItem>) = watchlistDAO.syncMerge(items)
+
+    /** 获取缺少 syncId 的记录（初始化用） */
+    suspend fun getWithoutSyncId(): List<WatchlistItem> = watchlistDAO.getWithoutSyncId()
 
     // ──────────── TMDB API ────────────
 

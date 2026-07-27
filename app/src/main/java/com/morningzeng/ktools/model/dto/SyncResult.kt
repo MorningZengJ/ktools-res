@@ -18,6 +18,10 @@ data class SyncResult(
     val tagsCreated: Int = 0,
     val tagsLinked: Int = 0,
     val configUpdated: Boolean = false,
+    val watchlistAdded: Int = 0,
+    val watchlistUpdated: Int = 0,
+    val watchlistSkipped: Int = 0,
+    val watchlistDeleted: Int = 0,
     val mergeMode: MergeMode = MergeMode.INCREMENTAL
 ) {
     fun getMessage(context: Context): String {
@@ -42,6 +46,12 @@ data class SyncResult(
         }
         if (configUpdated) {
             parts.add(context.getString(R.string.sync_result_config_updated))
+        }
+        if (watchlistAdded > 0) {
+            parts.add(context.getString(R.string.sync_result_watchlist_added, watchlistAdded))
+        }
+        if (watchlistUpdated > 0) {
+            parts.add(context.getString(R.string.sync_result_watchlist_updated, watchlistUpdated))
         }
         return if (parts.isEmpty()) {
             context.getString(R.string.sync_result_no_changes)
