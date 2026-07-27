@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
+import com.morningzeng.ktools.enums.WatchStatus
 import com.morningzeng.ktools.enums.WatchlistTab
 import com.morningzeng.ktools.model.TopBarTitleData
 import com.morningzeng.ktools.model.entity.WatchlistItem
@@ -106,8 +107,8 @@ fun WatchlistView(
 
     // 统计计数
     val totalCount = fullWatchlist.size
-    val unwatchedCount by remember(fullWatchlist) {
-        derivedStateOf { fullWatchlist.count { !it.watched } }
+    val statusCounts by remember(fullWatchlist) {
+        derivedStateOf { fullWatchlist.groupingBy { it.watchStatus }.eachCount() }
     }
     val isSearchActive = searchQuery.isNotEmpty()
     val hasNoResults = isSearchActive && displayedItems.isEmpty() && !isInitialLoading
@@ -164,7 +165,7 @@ fun WatchlistView(
                                 currentTab = currentTab,
                                 onTabSelect = viewModel::selectTab,
                                 totalCount = totalCount,
-                                unwatchedCount = unwatchedCount,
+                                statusCounts = statusCounts,
                             )
                         }
 
@@ -219,6 +220,9 @@ fun WatchlistView(
                                                 ),
                                             )
                                         },
+                                        onStatusChange = { status ->
+                                            scope.launch { viewModel.updateWatchStatus(item, status) }
+                                        },
                                     )
                                 }
                             } else {
@@ -231,6 +235,9 @@ fun WatchlistView(
                                                 item.mediaType,
                                             ),
                                         )
+                                    },
+                                    onStatusChange = { status ->
+                                        scope.launch { viewModel.updateWatchStatus(item, status) }
                                     },
                                 )
                             }

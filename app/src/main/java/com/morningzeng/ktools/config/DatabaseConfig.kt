@@ -25,6 +25,7 @@ import com.morningzeng.ktools.model.entity.JustMySocksHistory
 import com.morningzeng.ktools.model.entity.SyncHistory
 import com.morningzeng.ktools.model.entity.WatchlistItem
 import com.morningzeng.ktools.enums.MediaType
+import com.morningzeng.ktools.enums.WatchStatus
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 /**
@@ -35,7 +36,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  */
 @Database(
     entities = [Holiday::class, HolidayTag::class, HolidayTagRelation::class, JustMySocksHistory::class, CheckinAuth::class, CheckinSite::class, SyncHistory::class, WatchlistItem::class],
-    version = 18,
+    version = 19,
     exportSchema = true
 )
 abstract class DatabaseConfig : RoomDatabase() {
@@ -475,6 +476,57 @@ abstract class DatabaseConfig : RoomDatabase() {
             }
         }
 
+        /**
+         * 迁移 v18 → v19：观看状态从布尔值升级为 5 态枚举
+         *
+         * 1. 新增 watch_status 文本列（Room 原生枚举序列化为 TEXT）
+         * 2. 迁移旧数据：watched=1 → 'WATCHED'，watched=0 保持默认 'WANT_TO_WATCH'
+         * 3. 通过重建表移除 watched 列并更新索引（兼容 minSdk=26）
+         */
+        private val MIGRATION_18_19 = object : Migration(18, 19) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // 1. 添加新列
+                db.execSQL("ALTER TABLE watchlist_item ADD COLUMN watch_status TEXT NOT NULL DEFAULT 'WANT_TO_WATCH'")
+
+                // 2. 迁移数据：watched=1 → WATCHED
+                db.execSQL("UPDATE watchlist_item SET watch_status = 'WATCHED' WHERE watched = 1")
+
+                // 3. 重建表以移除 watched 列
+                db.execSQL("""
+                    CREATE TABLE watchlist_item_new (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        tmdb_id INTEGER NOT NULL,
+                        media_type TEXT NOT NULL,
+                        title TEXT NOT NULL,
+                        original_title TEXT,
+                        poster_path TEXT,
+                        release_date TEXT,
+                        overview TEXT,
+                        vote_average REAL,
+                        watch_status TEXT NOT NULL DEFAULT 'WANT_TO_WATCH',
+                        user_notes TEXT,
+                        user_rating REAL,
+                        created_at INTEGER NOT NULL DEFAULT 0,
+                        updated_at INTEGER NOT NULL DEFAULT 0
+                    )
+                """)
+                db.execSQL("""
+                    INSERT INTO watchlist_item_new
+                    SELECT id, tmdb_id, media_type, title, original_title, poster_path,
+                           release_date, overview, vote_average, watch_status,
+                           user_notes, user_rating, created_at, updated_at
+                    FROM watchlist_item
+                """)
+                db.execSQL("DROP TABLE watchlist_item")
+                db.execSQL("ALTER TABLE watchlist_item_new RENAME TO watchlist_item")
+
+                // 4. 重建索引
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_watchlist_tmdb ON watchlist_item(tmdb_id, media_type)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_watchlist_watch_status ON watchlist_item(watch_status)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS idx_watchlist_created ON watchlist_item(created_at)")
+            }
+        }
+
         /** 每次打开数据库时确保默认 EB 站点存在（含破坏性迁移后的恢复） */
         private val defaultSiteCallback = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
@@ -504,7 +556,7 @@ abstract class DatabaseConfig : RoomDatabase() {
                     Constants.DATABASE_NAME
                 )
                     .openHelperFactory(SupportOpenHelperFactory(passphrase.toByteArray()))
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19)
                     .addCallback(defaultSiteCallback)
                     .build()
                 INSTANCE = build
@@ -517,5 +569,6 @@ abstract class DatabaseConfig : RoomDatabase() {
 
         @TypeConverter
         fun mediaTypeToString(type: MediaType): String = type.name
+
     }
 }

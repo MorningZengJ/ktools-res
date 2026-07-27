@@ -912,12 +912,17 @@
     <string name="nav_watchlist">影视清单</string>
     <string name="watchlist_search_hint">搜索影视…</string>
     <string name="watchlist_tab_all">全部</string>
-    <string name="watchlist_tab_unwatched">想看</string>
-    <string name="watchlist_tab_watched">已看</string>
     <string name="watchlist_add">添加到清单</string>
     <string name="watchlist_remove">移除</string>
-    <string name="watchlist_mark_watched">标记已看</string>
-    <string name="watchlist_mark_unwatched">标记想看</string>
+
+    <!-- 观看状态 -->
+    <string name="watch_status_want_to_watch">想看</string>
+    <string name="watch_status_watching">在看</string>
+    <string name="watch_status_watched">已看</string>
+    <string name="watch_status_dropped">抛弃</string>
+    <string name="watch_status_on_hold">搁置</string>
+    <string name="watch_status_updated">已标记为「%s」</string>
+
     <string name="watchlist_detail_cast">演员</string>
     <string name="watchlist_detail_recommendations">推荐</string>
     <string name="watchlist_detail_seasons">季</string>
@@ -946,7 +951,6 @@
     <string name="watchlist_search_placeholder">搜索你的收藏…</string>
     <string name="watchlist_search_results">%d 个结果</string>
     <string name="watchlist_stat_collection">收藏</string>
-    <string name="watchlist_stat_unwatched">待看</string>
     <string name="watchlist_loading_message">正在加载你的收藏…</string>
     <string name="watchlist_empty_title">你的观影手记</string>
     <string name="watchlist_discover">发现影视</string>

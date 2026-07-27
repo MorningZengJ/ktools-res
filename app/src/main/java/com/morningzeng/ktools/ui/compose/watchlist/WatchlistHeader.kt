@@ -9,6 +9,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,9 +20,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.Icon
@@ -43,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.morningzeng.ktools.R
+import com.morningzeng.ktools.enums.WatchStatus
 import com.morningzeng.ktools.enums.WatchlistTab
 import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.theme.Dimens
@@ -62,7 +66,7 @@ fun WatchlistHeader(
     currentTab: WatchlistTab,
     onTabSelect: (WatchlistTab) -> Unit,
     totalCount: Int,
-    unwatchedCount: Int,
+    statusCounts: Map<WatchStatus, Int>,
     modifier: Modifier = Modifier,
 ) {
     var isSearchExpanded by remember { mutableStateOf(false) }
@@ -76,7 +80,7 @@ fun WatchlistHeader(
         // 统计横幅
         WatchlistStatBar(
             totalCount = totalCount,
-            unwatchedCount = unwatchedCount,
+            statusCounts = statusCounts,
         )
 
         // 可折叠搜索栏
@@ -178,11 +182,12 @@ fun WatchlistHeader(
 
 /**
  * 收藏统计横幅，带「胶卷齿孔」左侧色条。
+ * 显示收藏总数及有内容的各状态计数。
  */
 @Composable
 private fun WatchlistStatBar(
     totalCount: Int,
-    unwatchedCount: Int,
+    statusCounts: Map<WatchStatus, Int>,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -208,23 +213,31 @@ private fun WatchlistStatBar(
                     ),
             )
 
-            // 统计内容
+            // 统计内容（水平可滚动）
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = Dimens.spacingMd, vertical = Dimens.spacingSm),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                horizontalArrangement = Arrangement.spacedBy(Dimens.spacingMd),
             ) {
+                // 收藏总数
                 StatItem(
                     icon = Icons.Outlined.Videocam,
                     label = stringResource(R.string.watchlist_stat_collection),
                     count = totalCount,
                 )
-                StatItem(
-                    icon = Icons.Outlined.Search,
-                    label = stringResource(R.string.watchlist_stat_unwatched),
-                    count = unwatchedCount,
-                )
+                // 各状态计数（仅非零显示）
+                WatchStatus.entries.forEach { status ->
+                    val count = statusCounts[status] ?: 0
+                    if (count > 0) {
+                        StatItem(
+                            icon = status.icon,
+                            label = stringResource(status.labelRes),
+                            count = count,
+                        )
+                    }
+                }
             }
         }
     }
@@ -271,6 +284,7 @@ private fun StatItem(
 
 /**
  * 自定义药丸形筛选标签行，替代 M3 [androidx.compose.material3.FilterChip]。
+ * 横向可滚动以容纳全部 6 个标签。
  */
 @Composable
 private fun WatchlistFilterRow(
@@ -279,24 +293,18 @@ private fun WatchlistFilterRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(Dimens.spacingSm),
     ) {
-        FilterPill(
-            label = stringResource(R.string.watchlist_tab_all),
-            isSelected = currentTab == WatchlistTab.ALL,
-            onClick = { onTabSelect(WatchlistTab.ALL) },
-        )
-        FilterPill(
-            label = stringResource(R.string.watchlist_tab_unwatched),
-            isSelected = currentTab == WatchlistTab.UNWATCHED,
-            onClick = { onTabSelect(WatchlistTab.UNWATCHED) },
-        )
-        FilterPill(
-            label = stringResource(R.string.watchlist_tab_watched),
-            isSelected = currentTab == WatchlistTab.WATCHED,
-            onClick = { onTabSelect(WatchlistTab.WATCHED) },
-        )
+        WatchlistTab.entries.forEach { tab ->
+            FilterPill(
+                label = stringResource(tab.labelRes),
+                isSelected = currentTab == tab,
+                onClick = { onTabSelect(tab) },
+            )
+        }
     }
 }
 

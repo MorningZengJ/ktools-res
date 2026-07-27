@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +30,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.morningzeng.ktools.enums.WatchStatus
 import com.morningzeng.ktools.model.entity.WatchlistItem
 import com.morningzeng.ktools.ui.theme.AnimationDurations
 import com.morningzeng.ktools.ui.theme.Dimens
@@ -40,15 +40,18 @@ import com.morningzeng.ktools.ui.theme.Dimens
  *
  * 采用非对称布局：左侧海报（5:8），右侧为元数据区域。
  * 支持按压缩放反馈和图片轮廓线。
+ * 状态徽章可点击切换观看状态。
  */
 @Composable
 fun MediaCard(
     item: WatchlistItem,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    onStatusChange: (WatchStatus) -> Unit = {},
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     var isPressed by remember { mutableStateOf(false) }
+    var showStatusMenu by remember { mutableStateOf(false) }
 
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.97f else 1f,
@@ -127,22 +130,18 @@ fun MediaCard(
                     )
                 }
 
-                // 观看状态
-                if (item.watched) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Outlined.CheckCircle,
-                            contentDescription = null,
-                            modifier = Modifier.size(Dimens.iconTiny),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            text = "已看",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = Dimens.spacingXxxs),
-                        )
-                    }
+                // 观看状态徽章（可点击切换）
+                Box {
+                    WatchStatusBadge(
+                        status = item.watchStatus,
+                        onClick = { showStatusMenu = true },
+                    )
+                    WatchStatusMenu(
+                        expanded = showStatusMenu,
+                        onDismissRequest = { showStatusMenu = false },
+                        currentStatus = item.watchStatus,
+                        onStatusSelected = onStatusChange,
+                    )
                 }
             }
         }

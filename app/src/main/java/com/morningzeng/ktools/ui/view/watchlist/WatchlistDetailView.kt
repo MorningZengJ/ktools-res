@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.MediaType
+import com.morningzeng.ktools.enums.WatchStatus
 import app.moviebase.tmdb.model.TmdbEpisode
 import app.moviebase.tmdb.model.TmdbMovieDetail
 import app.moviebase.tmdb.model.TmdbSeasonDetail
@@ -52,6 +53,8 @@ import com.morningzeng.ktools.ui.compose.watchlist.CastSection
 import com.morningzeng.ktools.ui.compose.watchlist.HeroBackdrop
 import com.morningzeng.ktools.ui.compose.watchlist.MediaCard
 import com.morningzeng.ktools.ui.compose.watchlist.MediaInfoHeader
+import com.morningzeng.ktools.ui.compose.watchlist.WatchStatusBadge
+import com.morningzeng.ktools.ui.compose.watchlist.WatchStatusMenu
 import com.morningzeng.ktools.ui.compose.watchlist.MediaPoster
 import com.morningzeng.ktools.ui.compose.watchlist.OverviewSection
 import com.morningzeng.ktools.ui.compose.watchlist.RecommendationsSection
@@ -62,6 +65,7 @@ import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.WatchlistViewModel
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -140,6 +144,11 @@ fun MovieDetailContent(
     navController: androidx.navigation.NavHostController,
 ) {
     val scope = rememberCoroutineScope()
+    val watchlistItem by viewModel.watchlist
+        .map { list -> list.firstOrNull { it.tmdbId == tmdbId && it.mediaType == MediaType.MOVIE } }
+        .collectAsState(initial = null)
+    var showStatusMenu by remember { mutableStateOf(false) }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -150,6 +159,23 @@ fun MovieDetailContent(
                     }
                 },
                 actions = {
+                    // 观看状态徽章
+                    watchlistItem?.let { item ->
+                        Box {
+                            WatchStatusBadge(
+                                status = item.watchStatus,
+                                onClick = { showStatusMenu = true },
+                            )
+                            WatchStatusMenu(
+                                expanded = showStatusMenu,
+                                onDismissRequest = { showStatusMenu = false },
+                                currentStatus = item.watchStatus,
+                                onStatusSelected = { status ->
+                                    scope.launch { viewModel.updateWatchStatus(item, status) }
+                                },
+                            )
+                        }
+                    }
                     IconButton(onClick = {
                         scope.launch {
                             viewModel.removeFromWatchlist(tmdbId, MediaType.MOVIE)
@@ -219,6 +245,10 @@ fun TvDetailContent(
 ) {
     val scope = rememberCoroutineScope()
     var expandedSeason by remember { mutableStateOf<Int?>(null) }
+    val watchlistItem by viewModel.watchlist
+        .map { list -> list.firstOrNull { it.tmdbId == tmdbId && it.mediaType == MediaType.TV } }
+        .collectAsState(initial = null)
+    var showStatusMenu by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -230,6 +260,23 @@ fun TvDetailContent(
                     }
                 },
                 actions = {
+                    // 观看状态徽章
+                    watchlistItem?.let { item ->
+                        Box {
+                            WatchStatusBadge(
+                                status = item.watchStatus,
+                                onClick = { showStatusMenu = true },
+                            )
+                            WatchStatusMenu(
+                                expanded = showStatusMenu,
+                                onDismissRequest = { showStatusMenu = false },
+                                currentStatus = item.watchStatus,
+                                onStatusSelected = { status ->
+                                    scope.launch { viewModel.updateWatchStatus(item, status) }
+                                },
+                            )
+                        }
+                    }
                     IconButton(onClick = {
                         scope.launch {
                             viewModel.removeFromWatchlist(tmdbId, MediaType.TV)

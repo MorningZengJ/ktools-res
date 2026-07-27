@@ -874,12 +874,17 @@
     <string name="nav_watchlist">Watchlist</string>
     <string name="watchlist_search_hint">Search movies &amp; TV…</string>
     <string name="watchlist_tab_all">All</string>
-    <string name="watchlist_tab_unwatched">Want to Watch</string>
-    <string name="watchlist_tab_watched">Watched</string>
     <string name="watchlist_add">Add to Watchlist</string>
     <string name="watchlist_remove">Remove</string>
-    <string name="watchlist_mark_watched">Mark as Watched</string>
-    <string name="watchlist_mark_unwatched">Mark as Unwatched</string>
+
+    <!-- Watch Status -->
+    <string name="watch_status_want_to_watch">Want to Watch</string>
+    <string name="watch_status_watching">Watching</string>
+    <string name="watch_status_watched">Watched</string>
+    <string name="watch_status_dropped">Dropped</string>
+    <string name="watch_status_on_hold">On Hold</string>
+    <string name="watch_status_updated">Marked as %s</string>
+
     <string name="watchlist_detail_cast">Cast</string>
     <string name="watchlist_detail_recommendations">Recommendations</string>
     <string name="watchlist_detail_seasons">Seasons</string>
@@ -908,7 +913,6 @@
     <string name="watchlist_search_placeholder">Search your collection…</string>
     <string name="watchlist_search_results">%d results</string>
     <string name="watchlist_stat_collection">Collection</string>
-    <string name="watchlist_stat_unwatched">To Watch</string>
     <string name="watchlist_loading_message">Loading your collection…</string>
     <string name="watchlist_empty_title">Your Cinephile Journal</string>
     <string name="watchlist_discover">Discover Films</string>

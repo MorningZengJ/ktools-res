@@ -15,8 +15,8 @@ interface WatchlistDAO {
     @Query("SELECT * FROM watchlist_item ORDER BY created_at DESC")
     fun getAll(): Flow<List<WatchlistItem>>
 
-    @Query("SELECT * FROM watchlist_item WHERE watched = :watched ORDER BY created_at DESC")
-    fun getByWatched(watched: Boolean): Flow<List<WatchlistItem>>
+    @Query("SELECT * FROM watchlist_item WHERE watch_status = :status ORDER BY created_at DESC")
+    fun getByWatchStatus(status: String): Flow<List<WatchlistItem>>
 
     @Query("SELECT * FROM watchlist_item WHERE tmdb_id = :tmdbId AND media_type = :mediaType LIMIT 1")
     suspend fun getByTmdbId(tmdbId: Int, mediaType: MediaType): WatchlistItem?

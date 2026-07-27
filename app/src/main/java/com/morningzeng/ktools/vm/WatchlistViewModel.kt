@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.MediaType
+import com.morningzeng.ktools.enums.WatchStatus
 import com.morningzeng.ktools.enums.WatchlistTab
 import com.morningzeng.ktools.model.Constants
 import app.moviebase.tmdb.model.TmdbConfiguration
@@ -72,11 +73,9 @@ class WatchlistViewModel @Inject constructor(
         watchlist,
         _selectedTab
     ) { list, tab ->
-        when (tab) {
-            WatchlistTab.ALL -> list
-            WatchlistTab.UNWATCHED -> list.filter { !it.watched }
-            WatchlistTab.WATCHED -> list.filter { it.watched }
-        }
+        tab.filterStatus?.let { status ->
+            list.filter { it.watchStatus == status }
+        } ?: list
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /** 心愿单中所有条目的 ID 集合，key = "${tmdbId}_${mediaType.name}"，用于快速判定搜索结果中的条目是否已在心愿单 */
@@ -290,14 +289,13 @@ class WatchlistViewModel @Inject constructor(
         }
     }
 
-    suspend fun toggleWatched(item: WatchlistItem) {
+    suspend fun updateWatchStatus(item: WatchlistItem, newStatus: WatchStatus) {
         val updated = item.copy(
-            watched = !item.watched,
+            watchStatus = newStatus,
             updatedAt = System.currentTimeMillis()
         )
         watchlistRepository.update(updated)
-        val msg = if (updated.watched) "Marked as watched" else "Marked as unwatched"
-        _success.emit(UiMessage.Raw(msg))
+        _success.emit(UiMessage.Raw("已标记为「${newStatus.displayName}」"))
     }
 
     suspend fun updateNotes(item: WatchlistItem, notes: String) {

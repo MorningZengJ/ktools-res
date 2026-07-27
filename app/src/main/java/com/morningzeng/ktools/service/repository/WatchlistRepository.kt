@@ -4,6 +4,7 @@ import com.morningzeng.ktools.utils.Logger
 import androidx.datastore.preferences.core.Preferences
 import com.morningzeng.ktools.dao.WatchlistDAO
 import com.morningzeng.ktools.enums.MediaType
+import com.morningzeng.ktools.enums.WatchStatus
 import com.morningzeng.ktools.model.Constants
 import com.morningzeng.ktools.model.entity.WatchlistItem
 import com.morningzeng.ktools.model.seal.OperationResult
@@ -37,7 +38,7 @@ class WatchlistRepository @Inject constructor(
 
     fun getWatchlist(): Flow<List<WatchlistItem>> = watchlistDAO.getAll()
 
-    fun getWatchlist(watched: Boolean): Flow<List<WatchlistItem>> = watchlistDAO.getByWatched(watched)
+    fun getWatchlist(status: WatchStatus): Flow<List<WatchlistItem>> = watchlistDAO.getByWatchStatus(status.name)
 
     fun getWatchlistItem(tmdbId: Int, mediaType: MediaType): Flow<WatchlistItem?> =
         watchlistDAO.getByTmdbIdAsFlow(tmdbId, mediaType)
