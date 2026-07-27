@@ -25,7 +25,7 @@ import com.morningzeng.ktools.ui.theme.Dimens
  * 瀑布流网格卡片 — 适用于 [AddToWatchlistSheet] 的两列垂直网格布局。
  *
  * 纵向布局：海报 (2:3) + 底部信息区（标题 + 年份 + 评分），
- * MediaTypeBadge 叠加在海报右上角。
+ * 默认 [MediaTypeBadge] 叠加在海报右上角，可通过 [overlay] 自定义。
  */
 @Composable
 fun WaterfallMediaCard(
@@ -36,6 +36,7 @@ fun WaterfallMediaCard(
     mediaType: MediaType,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    overlay: (@Composable () -> Unit)? = null,
 ) {
     Surface(
         onClick = onClick,
@@ -57,12 +58,16 @@ fun WaterfallMediaCard(
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                 )
-                MediaTypeBadge(
-                    mediaType = mediaType,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(Dimens.spacingXs),
-                )
+                if (overlay != null) {
+                    overlay()
+                } else {
+                    MediaTypeBadge(
+                        mediaType = mediaType,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(Dimens.spacingXs),
+                    )
+                }
             }
             // 信息区域
             Column(

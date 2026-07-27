@@ -79,6 +79,11 @@ class WatchlistViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    /** 心愿单中所有条目的 ID 集合，key = "${tmdbId}_${mediaType.name}"，用于快速判定搜索结果中的条目是否已在心愿单 */
+    val wishlistIds: StateFlow<Set<String>> = watchlist
+        .map { list -> list.map { "${it.tmdbId}_${it.mediaType.name}" }.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 

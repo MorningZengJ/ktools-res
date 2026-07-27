@@ -939,4 +939,8 @@
     <string name="watchlist_load_detail_failed">加载详情失败</string>
     <string name="watchlist_detail_expand">展开</string>
     <string name="watchlist_detail_collapse">收起</string>
+    <string name="watchlist_view_detail">查看详情</string>
+    <string name="watchlist_add_wishlist">添加心愿</string>
+    <string name="watchlist_heart_add">添加到心愿单</string>
+    <string name="watchlist_heart_remove">从心愿单移除</string>
 </resources>

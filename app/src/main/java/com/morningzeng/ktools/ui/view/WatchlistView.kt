@@ -224,6 +224,7 @@ fun WatchlistView(
         AddToWatchlistSheet(
             viewModel = viewModel,
             onDismiss = { showAddSheet = false },
+            navController = navController,
         )
     }
 }

@@ -29,6 +29,7 @@ import app.moviebase.tmdb.model.TmdbPosterItem
 import app.moviebase.tmdb.model.TmdbRatingItem
 import app.moviebase.tmdb.model.TmdbSearchableListItem
 import app.moviebase.tmdb.model.TmdbShow
+import androidx.navigation.NavHostController
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -51,6 +52,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,11 +65,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.launch
 import com.morningzeng.ktools.R
 import com.morningzeng.ktools.enums.MediaType
 import com.morningzeng.ktools.model.entity.WatchlistItem
 import com.morningzeng.ktools.model.seal.GridState
+import com.morningzeng.ktools.ui.compose.watchlist.SelectableMediaCard
 import com.morningzeng.ktools.ui.compose.watchlist.WaterfallMediaCard
+import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.ui.theme.Dimens
 import com.morningzeng.ktools.vm.WatchlistViewModel
 
@@ -76,6 +81,7 @@ import com.morningzeng.ktools.vm.WatchlistViewModel
 fun AddToWatchlistSheet(
     viewModel: WatchlistViewModel,
     onDismiss: () -> Unit,
+    navController: NavHostController,
 ) {
     var selectedTab by remember { mutableStateOf(AddTab.SEARCH) }
     val movieGenres by viewModel.movieGenres.collectAsState()
@@ -155,9 +161,9 @@ fun AddToWatchlistSheet(
                     Spacer(modifier = Modifier.height(Dimens.spacingMd))
 
                     when (selectedTab) {
-                        AddTab.SEARCH -> SearchTab(viewModel = viewModel, onItemAdded = onDismiss)
-                        AddTab.TRENDING -> TrendingTab(viewModel = viewModel, onItemAdded = onDismiss)
-                        AddTab.BROWSE -> BrowseTab(viewModel = viewModel, onItemAdded = onDismiss)
+                        AddTab.SEARCH -> SearchTab(viewModel = viewModel, onItemAdded = onDismiss, navController = navController)
+                        AddTab.TRENDING -> TrendingTab(viewModel = viewModel, onItemAdded = onDismiss, navController = navController)
+                        AddTab.BROWSE -> BrowseTab(viewModel = viewModel, onItemAdded = onDismiss, navController = navController)
                     }
                 }
                 SnackbarHost(
@@ -172,22 +178,10 @@ fun AddToWatchlistSheet(
 enum class AddTab { SEARCH, TRENDING, BROWSE }
 
 @Composable
-fun SearchTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
+fun SearchTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}, navController: NavHostController) {
     var query by remember { mutableStateOf("") }
-    var pendingClick by remember { mutableStateOf<Pair<Int, MediaType>?>(null) }
-
-    LaunchedEffect(pendingClick) {
-        pendingClick?.let { (id, type) ->
-            try {
-                val success = viewModel.addToWatchlist(id, type)
-                if (success) {
-                    onItemAdded()
-                }
-            } finally {
-                pendingClick = null
-            }
-        }
-    }
+    val scope = rememberCoroutineScope()
+    val wishlistIds by viewModel.wishlistIds.collectAsState()
 
     val searchState by viewModel.addSheetSearchState.collectAsState()
     val gridState = rememberLazyGridState()
@@ -272,13 +266,30 @@ fun SearchTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
                             is TmdbShow -> result.firstAirDate?.year?.toString()
                             else -> null
                         }
-                        WaterfallMediaCard(
+                        val tmdbId = result.id
+                        val key = "${tmdbId}_${mediaType.name}"
+                        SelectableMediaCard(
                             posterPath = (result as? app.moviebase.tmdb.model.TmdbPosterItem)?.posterPath,
                             title = title,
                             year = year,
                             voteAverage = (result as? app.moviebase.tmdb.model.TmdbRatingItem)?.voteAverage,
                             mediaType = mediaType,
-                            onClick = { pendingClick = result.id to mediaType },
+                            isInWishlist = key in wishlistIds,
+                            onClick = {
+                                onItemAdded()
+                                navController.navigate(
+                                    Route.WatchlistDetail.createRoute(tmdbId, mediaType)
+                                )
+                            },
+                            onToggleWishlist = {
+                                scope.launch {
+                                    if (key in viewModel.wishlistIds.value) {
+                                        viewModel.removeFromWatchlist(tmdbId, mediaType)
+                                    } else {
+                                        viewModel.addToWatchlist(tmdbId, mediaType)
+                                    }
+                                }
+                            },
                         )
                     }
 
@@ -305,21 +316,9 @@ fun SearchTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
 }
 
 @Composable
-fun TrendingTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
-    var pendingClick by remember { mutableStateOf<Pair<Int, MediaType>?>(null) }
-
-    LaunchedEffect(pendingClick) {
-        pendingClick?.let { (id, type) ->
-            try {
-                val success = viewModel.addToWatchlist(id, type)
-                if (success) {
-                    onItemAdded()
-                }
-            } finally {
-                pendingClick = null
-            }
-        }
-    }
+fun TrendingTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}, navController: NavHostController) {
+    val scope = rememberCoroutineScope()
+    val wishlistIds by viewModel.wishlistIds.collectAsState()
 
     val trendingState by viewModel.trendingState.collectAsState()
     val gridState = rememberLazyGridState()
@@ -386,13 +385,30 @@ fun TrendingTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
                         is TmdbShow -> result.firstAirDate?.year?.toString()
                         else -> null
                     }
-                    WaterfallMediaCard(
+                    val tmdbId = result.id
+                    val key = "${tmdbId}_${mediaType.name}"
+                    SelectableMediaCard(
                         posterPath = (result as? app.moviebase.tmdb.model.TmdbPosterItem)?.posterPath,
                         title = title,
                         year = year,
                         voteAverage = (result as? app.moviebase.tmdb.model.TmdbRatingItem)?.voteAverage,
                         mediaType = mediaType,
-                        onClick = { pendingClick = result.id to mediaType },
+                        isInWishlist = key in wishlistIds,
+                        onClick = {
+                            onItemAdded()
+                            navController.navigate(
+                                Route.WatchlistDetail.createRoute(tmdbId, mediaType)
+                            )
+                        },
+                        onToggleWishlist = {
+                            scope.launch {
+                                if (key in viewModel.wishlistIds.value) {
+                                    viewModel.removeFromWatchlist(tmdbId, mediaType)
+                                } else {
+                                    viewModel.addToWatchlist(tmdbId, mediaType)
+                                }
+                            }
+                        },
                     )
                 }
 
@@ -418,23 +434,11 @@ fun TrendingTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
 }
 
 @Composable
-fun BrowseTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
+fun BrowseTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}, navController: NavHostController) {
     var selectedMediaType by remember { mutableStateOf(MediaType.MOVIE) }
     var selectedGenreId by remember { mutableStateOf<Int?>(null) }
-    var pendingClick by remember { mutableStateOf<Pair<Int, MediaType>?>(null) }
-
-    LaunchedEffect(pendingClick) {
-        pendingClick?.let { (id, type) ->
-            try {
-                val success = viewModel.addToWatchlist(id, type)
-                if (success) {
-                    onItemAdded()
-                }
-            } finally {
-                pendingClick = null
-            }
-        }
-    }
+    val scope = rememberCoroutineScope()
+    val wishlistIds by viewModel.wishlistIds.collectAsState()
 
     val browseState by viewModel.browseState.collectAsState()
     val gridState = rememberLazyGridState()
@@ -560,13 +564,30 @@ fun BrowseTab(viewModel: WatchlistViewModel, onItemAdded: () -> Unit = {}) {
                             is TmdbShow -> result.firstAirDate?.year?.toString()
                             else -> null
                         }
-                        WaterfallMediaCard(
+                        val tmdbId = result.id
+                        val key = "${tmdbId}_${selectedMediaType.name}"
+                        SelectableMediaCard(
                             posterPath = result.posterPath,
                             title = title,
                             year = year,
                             voteAverage = result.voteAverage,
                             mediaType = selectedMediaType,
-                            onClick = { pendingClick = result.id to selectedMediaType },
+                            isInWishlist = key in wishlistIds,
+                            onClick = {
+                                onItemAdded()
+                                navController.navigate(
+                                    Route.WatchlistDetail.createRoute(tmdbId, selectedMediaType)
+                                )
+                            },
+                            onToggleWishlist = {
+                                scope.launch {
+                                    if (key in viewModel.wishlistIds.value) {
+                                        viewModel.removeFromWatchlist(tmdbId, selectedMediaType)
+                                    } else {
+                                        viewModel.addToWatchlist(tmdbId, selectedMediaType)
+                                    }
+                                }
+                            },
                         )
                     }
 

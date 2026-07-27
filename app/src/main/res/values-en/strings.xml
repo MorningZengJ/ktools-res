@@ -901,4 +901,8 @@
     <string name="watchlist_load_detail_failed">Failed to load details</string>
     <string name="watchlist_detail_expand">More</string>
     <string name="watchlist_detail_collapse">Less</string>
+    <string name="watchlist_view_detail">View Details</string>
+    <string name="watchlist_add_wishlist">Add to Wishlist</string>
+    <string name="watchlist_heart_add">Add to wishlist</string>
+    <string name="watchlist_heart_remove">Remove from wishlist</string>
 </resources>
