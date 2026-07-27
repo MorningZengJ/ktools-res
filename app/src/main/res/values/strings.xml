@@ -654,6 +654,12 @@
     <string name="sync_result_tags_linked">关联标签 %d 条</string>
     <string name="sync_result_watchlist_added">新增影视 %d 部</string>
     <string name="sync_result_watchlist_updated">更新影视 %d 部</string>
+    <string name="sync_result_watchlist_added_label">影视新增</string>
+    <string name="sync_result_watchlist_updated_label">影视更新</string>
+    <string name="sync_result_profile_updated">个人信息已更新</string>
+    <string name="sync_result_settings_updated">应用设置已更新</string>
+    <string name="sync_result_checkin_imported">签到数据已导入 %d 个站点</string>
+    <string name="sync_result_ai_imported">AI 配置已导入 %d 个</string>
     <string name="sync_result_no_changes">数据已是最新，无需更新</string>
     <string name="sync_result_sent">已发送 %d 条</string>
     <string name="sync_result_sent_config">已发送</string>
@@ -673,6 +679,10 @@
     <string name="sync_preview_update_label">覆盖更新</string>
     <string name="sync_preview_delete_label">本地删除</string>
     <string name="sync_preview_tags_label">新建标签</string>
+    <string name="sync_preview_watchlist_add_label">影视新增</string>
+    <string name="sync_preview_watchlist_update_label">影视更新</string>
+    <string name="sync_preview_profile_label">个人信息</string>
+    <string name="sync_preview_settings_label">应用设置</string>
     <string name="sync_history_title">同步历史</string>
     <string name="sync_history_sent">发送</string>
     <string name="sync_history_received">接收</string>

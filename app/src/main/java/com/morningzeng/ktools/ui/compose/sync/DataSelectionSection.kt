@@ -5,10 +5,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.HowToReg
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
@@ -142,4 +147,28 @@ private fun formatHolidaySubtitle(holiday: Holiday, tagNames: List<String>): Str
     } else {
         dateStr
     }
+}
+
+/**
+ * 同步分类选择组件
+ *
+ * 用于 watchlist、profile、settings、checkin、aiConfigs 等分类的选择。
+ *
+ * @author Morning Zeng
+ * @since 2026-07-27
+ */
+@Composable
+fun SyncCategorySection(
+    icon: ImageVector,
+    title: String,
+    subtitle: String = "",
+    selected: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
+    GroupHeader(
+        icon = icon,
+        title = if (subtitle.isNotEmpty()) "$title ($subtitle)" else title,
+        selected = selected,
+        onToggle = { onToggle(!selected) }
+    )
 }

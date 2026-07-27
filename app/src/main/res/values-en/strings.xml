@@ -621,6 +621,12 @@
     <string name="sync_result_tags_linked">%d tags linked</string>
     <string name="sync_result_watchlist_added">%d watchlist added</string>
     <string name="sync_result_watchlist_updated">%d watchlist updated</string>
+    <string name="sync_result_watchlist_added_label">Watchlist Added</string>
+    <string name="sync_result_watchlist_updated_label">Watchlist Updated</string>
+    <string name="sync_result_profile_updated">Profile updated</string>
+    <string name="sync_result_settings_updated">Settings updated</string>
+    <string name="sync_result_checkin_imported">Check-in data imported (%d sites)</string>
+    <string name="sync_result_ai_imported">AI configs imported (%d)</string>
     <string name="sync_result_no_changes">Data is up to date, no changes needed</string>
     <string name="sync_result_sent">%d items sent</string>
     <string name="sync_result_sent_config">Sent</string>
@@ -640,6 +646,10 @@
     <string name="sync_preview_update_label">Overwrite updates</string>
     <string name="sync_preview_delete_label">Local deletions</string>
     <string name="sync_preview_tags_label">New tags</string>
+    <string name="sync_preview_watchlist_add_label">New watchlist</string>
+    <string name="sync_preview_watchlist_update_label">Watchlist updates</string>
+    <string name="sync_preview_profile_label">Personal info</string>
+    <string name="sync_preview_settings_label">App settings</string>
     <string name="sync_history_title">Sync History</string>
     <string name="sync_history_sent">Sent</string>
     <string name="sync_history_received">Received</string>

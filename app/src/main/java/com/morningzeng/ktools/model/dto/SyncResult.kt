@@ -22,6 +22,11 @@ data class SyncResult(
     val watchlistUpdated: Int = 0,
     val watchlistSkipped: Int = 0,
     val watchlistDeleted: Int = 0,
+    val profileUpdated: Boolean = false,
+    val settingsUpdated: Boolean = false,
+    val checkinSitesImported: Int = 0,
+    val checkinAuthsImported: Int = 0,
+    val aiConfigsImported: Int = 0,
     val mergeMode: MergeMode = MergeMode.INCREMENTAL
 ) {
     fun getMessage(context: Context): String {
@@ -52,6 +57,18 @@ data class SyncResult(
         }
         if (watchlistUpdated > 0) {
             parts.add(context.getString(R.string.sync_result_watchlist_updated, watchlistUpdated))
+        }
+        if (profileUpdated) {
+            parts.add(context.getString(R.string.sync_result_profile_updated))
+        }
+        if (settingsUpdated) {
+            parts.add(context.getString(R.string.sync_result_settings_updated))
+        }
+        if (checkinSitesImported > 0) {
+            parts.add(context.getString(R.string.sync_result_checkin_imported, checkinSitesImported))
+        }
+        if (aiConfigsImported > 0) {
+            parts.add(context.getString(R.string.sync_result_ai_imported, aiConfigsImported))
         }
         return if (parts.isEmpty()) {
             context.getString(R.string.sync_result_no_changes)

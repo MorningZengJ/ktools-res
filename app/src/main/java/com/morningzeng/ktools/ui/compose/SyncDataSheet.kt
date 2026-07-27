@@ -9,6 +9,9 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.HowToReg
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -192,6 +195,34 @@ private fun ConflictPreviewContent(
                     ResultRow(
                         icon = Icons.Outlined.Settings,
                         label = stringResource(R.string.sync_group_config),
+                        value = stringResource(R.string.sync_result_config_overwritten)
+                    )
+                }
+                if (preview.watchlistToAdd.isNotEmpty()) {
+                    ResultRow(
+                        icon = Icons.Outlined.Star,
+                        label = stringResource(R.string.sync_preview_watchlist_add_label),
+                        value = stringResource(R.string.sync_result_added_count, preview.watchlistToAdd.size)
+                    )
+                }
+                if (preview.watchlistToUpdate.isNotEmpty()) {
+                    ResultRow(
+                        icon = Icons.Outlined.Refresh,
+                        label = stringResource(R.string.sync_preview_watchlist_update_label),
+                        value = stringResource(R.string.sync_result_updated_count, preview.watchlistToUpdate.size)
+                    )
+                }
+                if (preview.profileChanges.isNotEmpty()) {
+                    ResultRow(
+                        icon = Icons.Outlined.Person,
+                        label = stringResource(R.string.sync_preview_profile_label),
+                        value = stringResource(R.string.sync_result_config_overwritten)
+                    )
+                }
+                if (preview.settingsChanges.isNotEmpty()) {
+                    ResultRow(
+                        icon = Icons.Outlined.Settings,
+                        label = stringResource(R.string.sync_preview_settings_label),
                         value = stringResource(R.string.sync_result_config_overwritten)
                     )
                 }
@@ -449,6 +480,56 @@ private fun RecvResultContent(
                         icon = Icons.Outlined.Settings,
                         label = stringResource(R.string.sync_group_config),
                         value = stringResource(R.string.sync_result_config_overwritten)
+                    )
+                }
+                if (result.watchlistAdded > 0) {
+                    ResultRow(
+                        icon = Icons.Outlined.Star,
+                        label = stringResource(R.string.sync_result_watchlist_added_label),
+                        value = stringResource(R.string.sync_result_added_count, result.watchlistAdded)
+                    )
+                }
+                if (result.watchlistUpdated > 0) {
+                    ResultRow(
+                        icon = Icons.Outlined.Refresh,
+                        label = stringResource(R.string.sync_result_watchlist_updated_label),
+                        value = stringResource(R.string.sync_result_updated_count, result.watchlistUpdated)
+                    )
+                }
+                if (result.watchlistDeleted > 0) {
+                    ResultRow(
+                        icon = Icons.Outlined.Delete,
+                        label = stringResource(R.string.sync_result_deleted_label),
+                        value = stringResource(R.string.sync_result_deleted_count, result.watchlistDeleted),
+                        valueColor = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (result.profileUpdated) {
+                    ResultRow(
+                        icon = Icons.Outlined.Person,
+                        label = stringResource(R.string.category_profile),
+                        value = stringResource(R.string.sync_result_config_overwritten)
+                    )
+                }
+                if (result.settingsUpdated) {
+                    ResultRow(
+                        icon = Icons.Outlined.Settings,
+                        label = stringResource(R.string.category_settings),
+                        value = stringResource(R.string.sync_result_config_overwritten)
+                    )
+                }
+                if (result.checkinSitesImported > 0) {
+                    ResultRow(
+                        icon = Icons.Outlined.HowToReg,
+                        label = stringResource(R.string.category_checkin),
+                        value = stringResource(R.string.sync_result_checkin_imported, result.checkinSitesImported)
+                    )
+                }
+                if (result.aiConfigsImported > 0) {
+                    ResultRow(
+                        icon = Icons.Outlined.Psychology,
+                        label = stringResource(R.string.category_ai_configs),
+                        value = stringResource(R.string.sync_result_ai_imported, result.aiConfigsImported)
                     )
                 }
             }

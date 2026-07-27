@@ -388,6 +388,11 @@ class DataSyncService @Inject constructor(
             watchlistAdded = watchlistResult.added,
             watchlistUpdated = watchlistResult.updated,
             watchlistSkipped = watchlistResult.skipped,
+            profileUpdated = profileUpdated,
+            settingsUpdated = settingsResult.changes.isNotEmpty(),
+            checkinSitesImported = checkinResult.sitesImported,
+            checkinAuthsImported = checkinResult.authsImported,
+            aiConfigsImported = aiImported,
             mergeMode = MergeMode.INCREMENTAL
         )
 
@@ -428,10 +433,10 @@ class DataSyncService @Inject constructor(
         val configUpdated = merger.applyJustMySocksConfig(
             remote.justMySocksConfig, config.includeSocksConfig
         )
-        merger.applyProfile(remote.profile, config.includeProfile)
-        merger.applySettings(remote.settings, config.includeSettings)
-        merger.mergeCheckinData(remote.checkinSites, remote.checkinAuths, config.includeCheckin)
-        merger.mergeAIConfigs(remote.aiConfigs, config.includeAIConfigs)
+        val profileUpdated = merger.applyProfile(remote.profile, config.includeProfile)
+        val settingsResult = merger.applySettings(remote.settings, config.includeSettings)
+        val checkinResult = merger.mergeCheckinData(remote.checkinSites, remote.checkinAuths, config.includeCheckin)
+        val aiImported = merger.mergeAIConfigs(remote.aiConfigs, config.includeAIConfigs)
 
         // 6. 覆盖影视清单
         val watchlistResult = merger.mergeWatchlistItems(
@@ -449,6 +454,11 @@ class DataSyncService @Inject constructor(
             configUpdated = configUpdated,
             watchlistAdded = watchlistResult.added,
             watchlistDeleted = watchlistResult.deleted,
+            profileUpdated = profileUpdated,
+            settingsUpdated = settingsResult.changes.isNotEmpty(),
+            checkinSitesImported = checkinResult.sitesImported,
+            checkinAuthsImported = checkinResult.authsImported,
+            aiConfigsImported = aiImported,
             mergeMode = MergeMode.OVERWRITE
         )
 
