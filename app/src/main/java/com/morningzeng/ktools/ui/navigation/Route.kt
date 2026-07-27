@@ -151,6 +151,11 @@ sealed class Route(
             "watchlist_detail/$tmdbId/${mediaType.name}"
     }
 
+    data object WatchlistAdd : Route(
+        pattern = "watchlist_add",
+        fullscreen = true,
+    )
+
     // ==================== TMDB 登录 ====================
 
     data object TmdbLogin : Route(

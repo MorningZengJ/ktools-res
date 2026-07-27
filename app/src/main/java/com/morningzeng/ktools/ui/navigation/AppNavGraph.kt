@@ -25,6 +25,7 @@ import com.morningzeng.ktools.ui.view.ProfileView
 import com.morningzeng.ktools.ui.view.TagManagerView
 import com.morningzeng.ktools.ui.view.WatchlistView
 import com.morningzeng.ktools.ui.view.crop.ImageCropView
+import com.morningzeng.ktools.ui.view.watchlist.WatchlistAddView
 import com.morningzeng.ktools.ui.view.watchlist.WatchlistDetailView
 import com.morningzeng.ktools.ui.view.tmdb.TmdbLoginScreen
 import com.morningzeng.ktools.utils.MoshiUtils
@@ -128,6 +129,7 @@ fun AppNavGraph(
         }
 
         // === 影视清单子页面 ===
+        composable(Route.WatchlistAdd.pattern) { WatchlistAddView() }
         composable(
             Route.WatchlistDetail.pattern,
             arguments = listOf(

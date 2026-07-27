@@ -37,10 +37,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -56,7 +54,6 @@ import com.morningzeng.ktools.ui.compose.watchlist.VoteBadge
 import com.morningzeng.ktools.ui.navigation.LocalNavController
 import com.morningzeng.ktools.ui.navigation.Route
 import com.morningzeng.ktools.ui.theme.Dimens
-import com.morningzeng.ktools.ui.view.watchlist.AddToWatchlistSheet
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.WatchlistViewModel
 import kotlinx.coroutines.launch
@@ -82,8 +79,6 @@ fun WatchlistView(
     val currentTab by viewModel.selectedTab.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val isInitialLoading by viewModel.isInitialLoading.collectAsState()
-    var showAddSheet by remember { mutableStateOf(false) }
-
     LaunchedEffect(Unit) {
         viewModel.error.collect { message ->
             scope.launch { snackbarHostState.showSnackbar(message.toString()) }
@@ -102,7 +97,7 @@ fun WatchlistView(
             FloatingActionButton(
                 onClick = {
                     viewModel.resetAddSheetState()
-                    showAddSheet = true
+                    navController.navigate(Route.WatchlistAdd.pattern)
                 },
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
             ) {
@@ -219,12 +214,5 @@ fun WatchlistView(
                 }
             }
         }
-    }
-    if (showAddSheet) {
-        AddToWatchlistSheet(
-            viewModel = viewModel,
-            onDismiss = { showAddSheet = false },
-            navController = navController,
-        )
     }
 }
