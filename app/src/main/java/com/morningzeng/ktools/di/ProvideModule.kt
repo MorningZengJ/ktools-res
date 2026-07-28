@@ -13,11 +13,13 @@ import com.morningzeng.ktools.dao.TagDAO
 import com.morningzeng.ktools.dao.SyncHistoryDAO
 import com.morningzeng.ktools.dao.WatchlistDAO
 import com.morningzeng.ktools.di.annotations.CheckinRetrofit
+import com.morningzeng.ktools.di.annotations.GitHubRetrofit
 import com.morningzeng.ktools.di.annotations.JustMySocksRetrofit
 import com.morningzeng.ktools.di.annotations.TestOkHttpClient
 import app.moviebase.tmdb.Tmdb3
 import app.moviebase.tmdb.Tmdb4
 import com.morningzeng.ktools.model.Constants
+import com.morningzeng.ktools.service.retrofit.GitHubApiService
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -168,6 +170,28 @@ object ProvideModule {
             .client(client)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
+    }
+
+    @Provides
+    @Singleton
+    @GitHubRetrofit
+    fun provideGitHubRetrofit(
+        okHttpClient: OkHttpClient,
+        moshi: Moshi
+    ): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl(Constants.Update.GITHUB_API_BASE_URL)
+            .client(okHttpClient)
+            .addConverterFactory(MoshiConverterFactory.create(moshi))
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideGitHubApiService(
+        @GitHubRetrofit retrofit: Retrofit
+    ): GitHubApiService {
+        return retrofit.create(GitHubApiService::class.java)
     }
 
     @Provides

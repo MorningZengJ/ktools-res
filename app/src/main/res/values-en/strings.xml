@@ -957,4 +957,23 @@
     <string name="watchlist_display_mode_list">List view</string>
     <string name="watchlist_display_mode_grid">Grid view</string>
     <string name="watchlist_toggle_display_mode">Toggle display mode</string>
+
+    <!-- Update -->
+    <string name="settings_update">Check for Updates</string>
+    <string name="update_idle_message">Click the check update button to see if there are new versions</string>
+    <string name="update_check">Check for Updates</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_available">New version %1$s available</string>
+    <string name="update_file_size">File size: %1$s</string>
+    <string name="update_up_to_date">You are using the latest version</string>
+    <string name="update_skipped">Version skipped</string>
+    <string name="update_error">Failed to check for updates: %1$s</string>
+    <string name="update_downloading">Downloading: %1$s</string>
+    <string name="update_download">Download Update</string>
+    <string name="update_install">Install Update</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_skip">Skip this version</string>
+    <string name="update_later">Later</string>
+    <string name="update_ok">OK</string>
+    <string name="update_cancel">Cancel</string>
 </resources>

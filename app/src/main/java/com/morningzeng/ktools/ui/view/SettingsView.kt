@@ -34,6 +34,7 @@ import com.morningzeng.ktools.vm.ExportState
 import com.morningzeng.ktools.vm.ImportState
 import com.morningzeng.ktools.vm.MainViewModel
 import com.morningzeng.ktools.vm.SettingsViewModel
+import com.morningzeng.ktools.vm.UpdateViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -52,6 +53,7 @@ fun SettingsView(
     aiSettingsViewModel: AISettingsViewModel = hiltViewModel()
 ) {
     val mainViewModel: MainViewModel = hiltViewModel()
+    val updateViewModel: UpdateViewModel = hiltViewModel()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val exportState by settingsViewModel.exportState.collectAsState()
@@ -72,6 +74,12 @@ fun SettingsView(
     val tmdbApiKey by settingsViewModel.tmdbApiKey.collectAsState()
     val tmdbV4Token by settingsViewModel.tmdbV4Token.collectAsState()
     val navController = LocalNavController.current
+
+    // 更新检查状态
+    val updateCheckState by updateViewModel.checkState.collectAsState()
+    val updateDownloadState by updateViewModel.downloadState.collectAsState()
+    val updateInfo by updateViewModel.updateInfo.collectAsState()
+    val updateDownloadProgress by updateViewModel.downloadProgress.collectAsState()
 
     // AI 设置状态
     val aiIsEnabled by aiSettingsViewModel.isEnabled.collectAsState()
@@ -178,7 +186,7 @@ fun SettingsView(
     // 瀑布入场动画控制
     var visibleSectionCount by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
-        repeat(7) { index ->
+        repeat(8) { index ->
             delay(AnimationDurations.waterfallDelay.toLong())
             visibleSectionCount = index + 1
         }
@@ -300,8 +308,23 @@ fun SettingsView(
                 )
             }
 
-            // 关于卡片
+            // 更新检查卡片
             SettingsSection(visible = visibleSectionCount > 6) {
+                UpdateCard(
+                    checkState = updateCheckState,
+                    downloadState = updateDownloadState,
+                    updateInfo = updateInfo,
+                    downloadProgress = updateDownloadProgress,
+                    onCheckUpdate = { updateViewModel.checkForUpdate() },
+                    onDownload = { updateViewModel.downloadUpdate() },
+                    onInstall = { updateViewModel.installUpdate() },
+                    onSkipVersion = { updateViewModel.skipCurrentVersion() },
+                    onResetState = { updateViewModel.resetState() }
+                )
+            }
+
+            // 关于卡片
+            SettingsSection(visible = visibleSectionCount > 7) {
                 AboutCard()
             }
 

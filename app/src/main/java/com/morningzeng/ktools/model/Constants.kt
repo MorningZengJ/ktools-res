@@ -153,4 +153,27 @@ object Constants {
         const val DEFAULT_LANGUAGE = "zh-CN"
         const val FALLBACK_LANGUAGE = "en-US"
     }
+
+    /**
+     * 应用更新相关常量
+     */
+    object Update {
+        /** GitHub 仓库所有者 */
+        const val REPO_OWNER = "MorningZengJ"
+
+        /** GitHub 仓库名称（发版仓库） */
+        const val REPO_NAME = "ktools-res"
+
+        /** GitHub API 基础地址 */
+        const val GITHUB_API_BASE_URL = "https://api.github.com/"
+
+        /** APK 下载目录 */
+        const val DOWNLOAD_DIR = "KTools/Updates"
+
+        /** DataStore 键：上次检查更新时间 */
+        val lastCheckTimeKey = longPreferencesKey("update_last_check_time")
+
+        /** DataStore 键：跳过的版本 */
+        val skippedVersionKey = stringPreferencesKey("update_skipped_version")
+    }
 }
