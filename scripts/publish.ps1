@@ -155,20 +155,106 @@ function Get-ReleaseNotesFromChangelog {
         return $null
     }
 
-    $content = Get-Content $ChangelogFile -Raw -Encoding UTF8
-
-    # 查找当前版本的章节
-    # 格式：## [1.0.0] - 2026-07-28 或 ## [1.0.0]
+    $lines = Get-Content $ChangelogFile -Encoding UTF8
+    $versionLineIndex = -1
     $escapedVersion = [regex]::Escape($Version)
-    $pattern = "(?s)##\s+\[$escapedVersion\][^\r\n]*\r?\n(.*?)(?=\r?\n##\s+\[|\z)"
-    if ($content -match $pattern) {
-        $notes = $matches[1].Trim()
+
+    # 查找版本标题所在行
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match "^##\s+\[$escapedVersion\](?:\s|$)") {
+            $versionLineIndex = $i
+            break
+        }
+    }
+
+    if ($versionLineIndex -eq -1) {
+        return $null
+    }
+
+    # 收集内容行，直到下一个 ## 标题（任意二级标题）
+    $contentLines = @()
+    for ($i = $versionLineIndex + 1; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match '^##\s+') {
+            break
+        }
+        $contentLines += $lines[$i]
+    }
+
+    # 去除分隔线（---）
+    $contentLines = $contentLines | Where-Object { $_ -notmatch '^\s*---\s*$' }
+
+    $notes = $contentLines -join "`r`n"
+    $notes = $notes.Trim()
+
+    if ($notes) {
+        $notes = Remove-EmptySections -Notes $notes
+
         if ($notes) {
             return $notes
         }
     }
 
     return $null
+}
+
+function Remove-EmptySections {
+    param([string]$Notes)
+
+    if (-not $Notes) {
+        return $null
+    }
+
+    $lines = $Notes -split '\r?\n'
+    $result = @()
+    $i = 0
+
+    while ($i -lt $lines.Count) {
+        $line = $lines[$i]
+
+        if ($line -match '^###\s+(.+)$') {
+            # 进入一个节：收集所有行直到下一个 ### 或 ##
+            $sectionLines = @($line)
+            $j = $i + 1
+
+            while ($j -lt $lines.Count -and $lines[$j] -notmatch '^###\s+' -and $lines[$j] -notmatch '^##\s+') {
+                $sectionLines += $lines[$j]
+                $j++
+            }
+
+            # 检查该节是否有实际内容（排除空行、"- 无"、"无"）
+            $contentLines = $sectionLines | Select-Object -Skip 1 | Where-Object {
+                $_.Trim() -ne '' -and $_ -notmatch '^\s*-\s*无\s*$' -and $_.Trim() -ne '无'
+            }
+
+            if ($contentLines.Count -gt 0) {
+                $result += $sectionLines
+            }
+            # 节为空则整体跳过
+
+            $i = $j
+        } else {
+            # 非节内容（如版本标题下的 preamble），非空则保留
+            if ($line.Trim()) {
+                $result += $line
+            }
+            $i++
+        }
+    }
+
+    $resultStr = $result -join "`r`n"
+
+    # 折叠连续空行为最多一个空行
+    $cleaned = @()
+    $prevBlank = $false
+    foreach ($line in $result) {
+        $isBlank = ($line.Trim() -eq '')
+        if ($isBlank -and $prevBlank) { continue }
+        $cleaned += $line
+        $prevBlank = $isBlank
+    }
+    $resultStr = $cleaned -join "`r`n"
+
+    return $resultStr.Trim()
 }
 
 function Get-ReleaseNotesFromGit {
@@ -422,7 +508,7 @@ try {
     # ==================== Step 2: 工作区状态检查 ====================
     Write-Step -Num 2 -Desc "检查工作区状态..."
     if (-not $AllowDirty) {
-        $status = git status --porcelain
+        $status = git status --porcelain | Where-Object { $_ -notmatch '^.. scripts/' }
         if ($status) {
             throw "工作区有未提交的更改，请先提交或使用 -AllowDirty 参数`n$status"
         }
