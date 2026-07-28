@@ -16,6 +16,7 @@ import com.morningzeng.ktools.service.repository.CheckinRepository
 import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
+import com.morningzeng.ktools.service.repository.WatchlistRepository
 import io.mockk.MockKAnnotations
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -50,6 +51,9 @@ class SyncDataMergerTest {
     @MockK
     private lateinit var aiServiceRepository: AIServiceRepository
 
+    @MockK
+    private lateinit var watchlistRepository: WatchlistRepository
+
     private lateinit var merger: SyncDataMerger
 
     @Before
@@ -60,7 +64,8 @@ class SyncDataMergerTest {
             tagRepository = tagRepository,
             preferencesRepository = preferencesRepository,
             checkinRepository = checkinRepository,
-            aiServiceRepository = aiServiceRepository
+            aiServiceRepository = aiServiceRepository,
+            watchlistRepository = watchlistRepository
         )
     }
 

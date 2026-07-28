@@ -984,6 +984,7 @@
     <string name="watchlist_add_wishlist">添加心愿</string>
     <string name="watchlist_heart_add">添加到心愿单</string>
     <string name="watchlist_heart_remove">从心愿单移除</string>
+    <string name="watchlist_select_status">选择收藏状态</string>
     <string name="watchlist_search_placeholder">搜索你的收藏…</string>
     <string name="watchlist_search_results">%d 个结果</string>
     <string name="watchlist_stat_collection">收藏</string>

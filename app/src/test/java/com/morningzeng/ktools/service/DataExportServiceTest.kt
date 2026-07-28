@@ -23,6 +23,7 @@ import com.morningzeng.ktools.service.repository.CheckinRepository
 import com.morningzeng.ktools.service.repository.HolidayRepository
 import com.morningzeng.ktools.service.repository.PreferencesRepository
 import com.morningzeng.ktools.service.repository.TagRepository
+import com.morningzeng.ktools.service.repository.WatchlistRepository
 import com.morningzeng.ktools.utils.MoshiUtils
 import io.mockk.*
 import io.mockk.impl.annotations.MockK
@@ -59,6 +60,9 @@ class DataExportServiceTest {
 
     @MockK
     private lateinit var aiServiceRepository: AIServiceRepository
+
+    @MockK
+    private lateinit var watchlistRepository: WatchlistRepository
 
     @MockK
     private lateinit var dataStore: DataStore<Preferences>
@@ -105,6 +109,7 @@ class DataExportServiceTest {
             preferencesRepository = preferencesRepository,
             checkinRepository = checkinRepository,
             aiServiceRepository = aiServiceRepository,
+            watchlistRepository = watchlistRepository,
             dataStore = dataStore
         )
     }

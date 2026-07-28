@@ -946,6 +946,7 @@
     <string name="watchlist_add_wishlist">Add to Wishlist</string>
     <string name="watchlist_heart_add">Add to wishlist</string>
     <string name="watchlist_heart_remove">Remove from wishlist</string>
+    <string name="watchlist_select_status">Select Status</string>
     <string name="watchlist_search_placeholder">Search your collection…</string>
     <string name="watchlist_search_results">%d results</string>
     <string name="watchlist_stat_collection">Collection</string>

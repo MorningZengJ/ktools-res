@@ -162,11 +162,12 @@ fun SearchTab(viewModel: WatchlistViewModel, navController: NavHostController) {
                             },
                             onToggleWishlist = {
                                 scope.launch {
-                                    if (key in viewModel.wishlistIds.value) {
-                                        viewModel.removeFromWatchlist(tmdbId, mediaType)
-                                    } else {
-                                        viewModel.addToWatchlist(tmdbId, mediaType)
-                                    }
+                                    viewModel.removeFromWatchlist(tmdbId, mediaType)
+                                }
+                            },
+                            onAddWithStatus = { status ->
+                                scope.launch {
+                                    viewModel.addToWatchlist(tmdbId, mediaType, status)
                                 }
                             },
                         )
@@ -280,11 +281,12 @@ fun TrendingTab(viewModel: WatchlistViewModel, navController: NavHostController)
                         },
                         onToggleWishlist = {
                             scope.launch {
-                                if (key in viewModel.wishlistIds.value) {
-                                    viewModel.removeFromWatchlist(tmdbId, mediaType)
-                                } else {
-                                    viewModel.addToWatchlist(tmdbId, mediaType)
-                                }
+                                viewModel.removeFromWatchlist(tmdbId, mediaType)
+                            }
+                        },
+                        onAddWithStatus = { status ->
+                            scope.launch {
+                                viewModel.addToWatchlist(tmdbId, mediaType, status)
                             }
                         },
                     )
@@ -458,11 +460,12 @@ fun BrowseTab(viewModel: WatchlistViewModel, navController: NavHostController) {
                             },
                             onToggleWishlist = {
                                 scope.launch {
-                                    if (key in viewModel.wishlistIds.value) {
-                                        viewModel.removeFromWatchlist(tmdbId, selectedMediaType)
-                                    } else {
-                                        viewModel.addToWatchlist(tmdbId, selectedMediaType)
-                                    }
+                                    viewModel.removeFromWatchlist(tmdbId, selectedMediaType)
+                                }
+                            },
+                            onAddWithStatus = { status ->
+                                scope.launch {
+                                    viewModel.addToWatchlist(tmdbId, selectedMediaType, status)
                                 }
                             },
                         )

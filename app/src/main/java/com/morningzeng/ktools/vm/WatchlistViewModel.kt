@@ -222,6 +222,10 @@ class WatchlistViewModel @Inject constructor(
     }
 
     suspend fun addToWatchlist(tmdbId: Int, mediaType: MediaType): Boolean {
+        return addToWatchlist(tmdbId, mediaType, WatchStatus.WANT_TO_WATCH)
+    }
+
+    suspend fun addToWatchlist(tmdbId: Int, mediaType: MediaType, watchStatus: WatchStatus): Boolean {
         if (watchlistRepository.exists(tmdbId, mediaType)) {
             _error.emit(UiMessage.Raw("Already in watchlist"))
             return false
@@ -244,6 +248,7 @@ class WatchlistViewModel @Inject constructor(
                             releaseDate = d.releaseDate?.toString(),
                             overview = d.overview,
                             voteAverage = d.voteAverage,
+                            watchStatus = watchStatus,
                         )
                         watchlistRepository.insert(item)
                         _success.emit(UiMessage.Raw("Added to watchlist"))
@@ -276,6 +281,7 @@ class WatchlistViewModel @Inject constructor(
                             releaseDate = d.firstAirDate?.toString(),
                             overview = d.overview,
                             voteAverage = d.voteAverage,
+                            watchStatus = watchStatus,
                         )
                         watchlistRepository.insert(item)
                         _success.emit(UiMessage.Raw("Added to watchlist"))
