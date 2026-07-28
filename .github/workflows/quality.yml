@@ -1,0 +1,124 @@
+name: Quality Gate
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  build:
+    name: 构建与测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: 缓存 Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: 授予 gradlew 执行权限
+        run: chmod +x gradlew
+
+      - name: 构建 Debug APK
+        run: ./gradlew assembleDebug
+
+      - name: 运行单元测试
+        run: ./gradlew testDebugUnitTest --continue
+
+      - name: 上传 Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
+
+  version:
+    name: 版本检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 检查版本一致性
+        run: |
+          # 从 build.gradle.kts 提取版本
+          VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          VERSION_CODE=$(grep -oP 'versionCode\s*=\s*\K\d+' app/build.gradle.kts)
+
+          echo "版本信息:"
+          echo "  versionName: $VERSION_NAME"
+          echo "  versionCode: $VERSION_CODE"
+
+          # 验证版本格式
+          if [[ ! "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "错误: 版本格式无效: $VERSION_NAME"
+            exit 1
+          fi
+
+          # 计算预期最小 versionCode
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION_NAME"
+          EXPECTED_MIN=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+
+          if [ "$VERSION_CODE" -lt "$EXPECTED_MIN" ]; then
+            echo "错误: versionCode ($VERSION_CODE) 小于预期最小值 ($EXPECTED_MIN)"
+            exit 1
+          fi
+
+          echo "✓ 版本一致性检查通过"
+
+  lint:
+    name: 代码检查
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: 缓存 Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: 授予 gradlew 执行权限
+        run: chmod +x gradlew
+
+      - name: 运行 Android Lint
+        run: ./gradlew lintDebug
+
+      - name: 上传 Lint 报告
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.html
+          retention-days: 7
